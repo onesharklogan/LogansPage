@@ -752,7 +752,7 @@
   {
     "path": "data/bias-provenance.json",
     "bytes": 30044,
-    "sha256": "b5e0a19b26796630856570697f8fd9895258521142f9ba0c23c637c99facba8b"
+    "sha256": "71fd0e32842e7f96dd17b028ac08ac7c7cc594eb3e657f920b5eea1db4c9e9bf"
   },
   {
     "path": "data/candlestick-loading-provenance.json",
@@ -5736,8 +5736,8 @@
   },
   {
     "path": "public/modules/market-direction.html",
-    "bytes": 304037,
-    "sha256": "157f744ca0e1f06b8f314d87b4a1d3e640503044cb9e6bf93132dc63a43904d5"
+    "bytes": 305451,
+    "sha256": "71256fad6c85ec0c152b283ed38fa94932238c14b52a44aa51b8061a33c4d280"
   },
   {
     "path": "public/modules/market-preview-isolation.js",
@@ -5961,8 +5961,8 @@
   },
   {
     "path": "tests/biggest-loss-review.test.mjs",
-    "bytes": 5676,
-    "sha256": "339f01aab115fb499ca1b1559399c4f81763395c95118ebc1dd3572e5cc6fb39"
+    "bytes": 5736,
+    "sha256": "b83eeff179d138a7229d54a2e0a7c2660d3afb05642559a4b7d13ff5f5d5a0d9"
   },
   {
     "path": "tests/calendar-year.test.mjs",
@@ -6206,8 +6206,8 @@
   },
   {
     "path": "tests/overview-ema.test.mjs",
-    "bytes": 2417,
-    "sha256": "96741048c595336d77a173398e3f44ff73ece91411438bdab3a693dc8f923d01"
+    "bytes": 2419,
+    "sha256": "9787fa3155bec1382b86046e9ac916976b0f89c3b6c268bcecc0e8f90d12e984"
   },
   {
     "path": "tests/pattern-finder-link.test.mjs",
@@ -6288,6 +6288,11 @@
     "path": "tests/reference-palette.test.mjs",
     "bytes": 1608,
     "sha256": "805ba9b0de37b3877e498a0930a6a862f7b04360bad3a6a9fa4a64b052716bf4"
+  },
+  {
+    "path": "tests/replay-ema-toggle.test.mjs",
+    "bytes": 2693,
+    "sha256": "2f9fe106b6a1714123aa04a38614f31e81d169bcffc51695e3a0eb9f0ec021fd"
   },
   {
     "path": "tests/retired-teacher.test.mjs",
