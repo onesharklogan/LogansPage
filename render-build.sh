@@ -4,7 +4,7 @@ cd "$(dirname "$0")"
 # Add pattern expectations and compact verified chart archives without changing existing records.
 echo '8ef5a9dd8ca4fd914ada28e1252842a7ddba617053c4b18694097f41ee003ccf  training-center-source.tar.gz' | sha256sum --check --status
 echo '69917e260166a62a494a02c651144c26d4851bbb02dbd9668ce7d64842d38335  training-center-overlay.tar.gz' | sha256sum --check --status
-echo 'a17b867adfae11d726e2a95fb769fd6a8847e5d2af6fb68e387a706687e8ba77  runtime-contents.json' | sha256sum --check --status
+echo '716f3aceeef4fe2a639803a687cbd7ca48ce1937ea474dd1a3475165280c12e3  runtime-contents.json' | sha256sum --check --status
 echo 'a3b614ab06c3740c380b0f035a56d44ce2725343335409fc0c5456d350ef6b0c  training-center-calendar.tar.gz' | sha256sum --check --status
 echo 'f024dca3519a6e3e75f8fd693aa4569a3815b223ee05d1499216323d8c819941  training-center-full-previews.tar.gz' | sha256sum --check --status
 echo '463ef694cd9e33f56a2eecebcc0b469d4e2b1f9bf5ebb524156f905beadeed0c  training-center-encyclopedia.tar.gz' | sha256sum --check --status
@@ -150,6 +150,8 @@ echo 'abed21c73db349c27482735a32f04451f20fd3a5ee0877178b3732d9eb1155e8  daily-pa
 git apply --directory=training-center-app --whitespace=nowarn daily-pattern-card-source-date.patch
 echo '950196611272b1afb9c9ee52d38771f9f0351d9acafab1b6d6f5d44e6b8290a1  daily-replay-ema-toggle.patch' | sha256sum --check --status
 git apply --directory=training-center-app --whitespace=nowarn daily-replay-ema-toggle.patch
+echo '0db5b3c9db1affbf6fe48f4c91cbf3449fbd6d5d7ecfb687f4df2b769cf91057  daily-open-encyclopedia.patch' | sha256sum --check --status
+git apply --directory=training-center-app --whitespace=nowarn daily-open-encyclopedia.patch
 node --input-type=module <<'VERIFY'
 import fs from 'node:fs';import crypto from 'node:crypto';
 const expected=JSON.parse(fs.readFileSync('runtime-contents.json','utf8'));

@@ -131,8 +131,8 @@
   },
   {
     "path": "app/pattern-encyclopedia/page.tsx",
-    "bytes": 311,
-    "sha256": "318c5a6c37a8e6cbd15927b58fa25cb0aeda0d67c8793a619cd503bf4844f31c"
+    "bytes": 314,
+    "sha256": "f7b0118428cc34a4dfb51f1a5cf95e954f7c98785c33d47a8b265595ed096c39"
   },
   {
     "path": "app/pattern-match/page.tsx",
@@ -171,8 +171,8 @@
   },
   {
     "path": "app/training/page.tsx",
-    "bytes": 5139,
-    "sha256": "dfc0bc4a9663af005cba63e1e30a8e4e3d2a3c2163dd455969f777b484e69be7"
+    "bytes": 5142,
+    "sha256": "61143bfee2f73f49656ad28067f25c624c27eae71d6448a691f5330624e3f196"
   },
   {
     "path": "components/account-market-direction.tsx",
@@ -221,8 +221,8 @@
   },
   {
     "path": "components/app-navigation.tsx",
-    "bytes": 4051,
-    "sha256": "b38931585a8639e2d23a66ac06fd35228f91ed930b5dce74322f5ae806afa2c3"
+    "bytes": 4054,
+    "sha256": "7d173f711452109b166c9e74165747da8929cfadda09d338f8cd584c4b7da385"
   },
   {
     "path": "components/appearance-option.tsx",
@@ -326,8 +326,8 @@
   },
   {
     "path": "components/daily-dashboard.tsx",
-    "bytes": 23063,
-    "sha256": "dcef3042467381b7d2b8cbbd745ed725f42701da4f2813aa82a4d552afc59b53"
+    "bytes": 23066,
+    "sha256": "79ecb2081bb03027e3f9f903edf870367ca83b5ed159405ebe2cf669b2bc05e7"
   },
   {
     "path": "components/daily-positivity.module.css",
@@ -545,6 +545,11 @@
     "sha256": "999732884909ba8c258ced4de7e6c8a885df368bc9a9f3759384d21a0df15e8f"
   },
   {
+    "path": "components/open-classification.tsx",
+    "bytes": 1062,
+    "sha256": "c6102f83bbf2acd0f3bbf1750636020adbaeccee3cb3a39e919d4625e9cdc399"
+  },
+  {
     "path": "components/password-sign-in.tsx",
     "bytes": 3712,
     "sha256": "3698b386b9b3fc380b02041bb298802883ca222c84fcdccfdbc753eb8c39aac5"
@@ -561,8 +566,8 @@
   },
   {
     "path": "components/pattern-encyclopedia.tsx",
-    "bytes": 33753,
-    "sha256": "dec05e5b068078b5d49a506f30fa170323cd7c287cc6c1a2db1c8eab9bb7ee0b"
+    "bytes": 34356,
+    "sha256": "a7154479e4ce7b051ae2876f6b2ad889bac759217e9c93fd92d6b3a1af4826b4"
   },
   {
     "path": "components/pattern-match.module.css",
@@ -571,8 +576,8 @@
   },
   {
     "path": "components/pattern-match.tsx",
-    "bytes": 32853,
-    "sha256": "243697bb8f84d844dd2481928e93e4eb62fb023c61f2adef07f378d0c20cd739"
+    "bytes": 32673,
+    "sha256": "33c88ce086e8f26c703041c53ed6fb0b8ca7045e2b23cec1fb25d8afc52a5e71"
   },
   {
     "path": "components/pattern-outcomes.tsx",
@@ -752,7 +757,7 @@
   {
     "path": "data/bias-provenance.json",
     "bytes": 30044,
-    "sha256": "71fd0e32842e7f96dd17b028ac08ac7c7cc594eb3e657f920b5eea1db4c9e9bf"
+    "sha256": "e860eade481eb311338a52425c2388946a7cf43f48b948e44715bf2123e75751"
   },
   {
     "path": "data/candlestick-loading-provenance.json",
@@ -762,7 +767,7 @@
   {
     "path": "data/chart-marker-provenance.json",
     "bytes": 13662,
-    "sha256": "a990a8de42458904f66265bdfae29da7de17900778d3e9bd334d80ea02dc30b3"
+    "sha256": "4b5d63c8cc5a4818ee72468da5c16121e024190b6d1ea59491c8e2ececbb52b5"
   },
   {
     "path": "data/chart-references.json",
@@ -1166,13 +1171,13 @@
   },
   {
     "path": "lib/learner/pattern-encyclopedia.mjs",
-    "bytes": 7638,
-    "sha256": "c2141900c33476b78e609e901bffe0c82c8caf9ee293438ecbb875d42374e0fa"
+    "bytes": 7781,
+    "sha256": "a6af6bb4d2395e1f1f2aac45fbce87cb7e3b9f117ff07edbefbf098389f0933e"
   },
   {
     "path": "lib/learner/pattern-repository.mjs",
-    "bytes": 14111,
-    "sha256": "82d2d555ace5a6ac572edec62d47c400dbe56c9f0c036406ef8b7f54245f70b8"
+    "bytes": 14280,
+    "sha256": "53faeeefe01afed98c2f1e04f73d063fcdaf0b8358d08e87f8db1e38dd08c4ab"
   },
   {
     "path": "lib/learner/practice-markups.mjs",
@@ -1201,8 +1206,8 @@
   },
   {
     "path": "lib/learner/server.mjs",
-    "bytes": 24094,
-    "sha256": "77fdba16680d8c10e9ad6dc9d4dd9c0f1a7875c35e2fec2fca4c2eeed71f5f06"
+    "bytes": 24122,
+    "sha256": "e0384aedc93330f3d9ae1929b99d109448eac185d09f3c44bd6f8a866b9dbe61"
   },
   {
     "path": "lib/learner/stats.mjs",
@@ -1230,19 +1235,24 @@
     "sha256": "8970a6d92c4eb0e5ddf4ca48fc0230512e27ef7dc8ebf595bcd33841da567329"
   },
   {
+    "path": "lib/open-classification.mjs",
+    "bytes": 1001,
+    "sha256": "048bde94f1ac4f6a51466462d2abb7f78f9757e9f12c9fa9dcecf8b9be1ffade"
+  },
+  {
     "path": "lib/pattern-encyclopedia-client.mjs",
-    "bytes": 10079,
-    "sha256": "0dfb02b653e382a25552aa1f711366d35a97159f716ab923e90391fba9f9ebd4"
+    "bytes": 10215,
+    "sha256": "5950fbb256cc6cab59d2486fc9fd83d9cb4c650403c0689c1e8d8708d2988b14"
   },
   {
     "path": "lib/pattern-match.mjs",
-    "bytes": 10499,
-    "sha256": "2512a2530e5b592becb4baf5b9b64ec8a9359e0df92cc4d426d3c9b8cb9a62ba"
+    "bytes": 10679,
+    "sha256": "0714a3b3ee528eabadc44ecc54d1a8bcf838f305f597a62f583ef4c42d228190"
   },
   {
     "path": "lib/pattern-open-type.mjs",
-    "bytes": 1202,
-    "sha256": "d5fa53705e65de528f883627b7b24ac11622b9b5921e84dd8cd9859472eaa586"
+    "bytes": 1213,
+    "sha256": "1a38247979653470d1c3f158af698ea41ab89d9e3db47679d30615033dbe43d9"
   },
   {
     "path": "lib/pattern-outcomes.mjs",
@@ -1256,8 +1266,8 @@
   },
   {
     "path": "lib/pattern-study-snapshot.mjs",
-    "bytes": 2377,
-    "sha256": "8683751a2f1ecb1a2dac4480d11e9ccfe6bad6c3d82ac6d5182246fb915c9d44"
+    "bytes": 2557,
+    "sha256": "ef438af471b1c4e22f2862c690ffb46129e24761bacef69f20fac90adf78515c"
   },
   {
     "path": "lib/portal/admin-guest-visits.mjs",
@@ -1456,8 +1466,8 @@
   },
   {
     "path": "lib/saved-pattern-outcomes.mjs",
-    "bytes": 1140,
-    "sha256": "1e61095516f37f0ba68981e78c2b327d3e84a1758363ef91404c1532be848552"
+    "bytes": 1195,
+    "sha256": "f9b651d42746276f0cc4f370949455b987ea06b681ac8bf7cb3b33fa752dca01"
   },
   {
     "path": "lib/session-calendar.mjs",
@@ -5591,8 +5601,8 @@
   },
   {
     "path": "public/editor/index.html",
-    "bytes": 276950,
-    "sha256": "25b0e65fed161920501b16df26049d4fd06458dd02bdbb49d27fea9333df6e64"
+    "bytes": 276953,
+    "sha256": "7e953ef75b2a252fef2f9cf3f85f8bb4c498c559579de455f26b3824e4fa34cd"
   },
   {
     "path": "public/favicon.svg",
@@ -5626,8 +5636,8 @@
   },
   {
     "path": "public/modules/chart-marker.html",
-    "bytes": 152217,
-    "sha256": "efd3f30dffcf2f14cc5692d33df082bfe6ad3e5d8deac9aad7a9838c11b54aec"
+    "bytes": 152220,
+    "sha256": "cec89fed00c5db171b481a33e7144029c5bd19cf23efce215fc086ff5b15e90c"
   },
   {
     "path": "public/modules/chart-match-handoff.js",
@@ -5736,8 +5746,8 @@
   },
   {
     "path": "public/modules/market-direction.html",
-    "bytes": 305451,
-    "sha256": "71256fad6c85ec0c152b283ed38fa94932238c14b52a44aa51b8061a33c4d280"
+    "bytes": 305454,
+    "sha256": "9a9e10b131b8d3f64dd07afa6f7a98e80ff577c7ff009450ac19b12704ae190f"
   },
   {
     "path": "public/modules/market-preview-isolation.js",
@@ -5827,7 +5837,7 @@
   {
     "path": "scripts/check-release.mjs",
     "bytes": 15854,
-    "sha256": "d966197f45c02affd4df300a4ad1f6f074c6ba5315b771107adf77389006e4c9"
+    "sha256": "4859f3abe774a8656559d6c12a27a63af34d513bae39724a88ed40727e582e64"
   },
   {
     "path": "scripts/create-candle-loading.py",
@@ -6045,6 +6055,11 @@
     "sha256": "f525c36591a1eda5b7cbaeffa1f3a3350c6303a500c0efdfe9d1eac407aa8440"
   },
   {
+    "path": "tests/daily-open-encyclopedia.test.mjs",
+    "bytes": 4736,
+    "sha256": "2fb797f8d8a759204126a47a49c03139ed8aebd2aeec28f4ded1fa8d6178173e"
+  },
+  {
     "path": "tests/daily-positivity-ui.test.mjs",
     "bytes": 4746,
     "sha256": "35a816ec3bbd67514fe959529d06e43be98f99d1d0e0101f169d3fb64e44795b"
@@ -6091,8 +6106,8 @@
   },
   {
     "path": "tests/daily-trading-slide.test.mjs",
-    "bytes": 9006,
-    "sha256": "a5cfe942772bfff8c94a211681baeaeaaa1e9abb06b338c172137aa63eb40078"
+    "bytes": 9009,
+    "sha256": "056613cab51f39050c50f9376f3b5563acc92512bea4559dd4655f63aeef0a10"
   },
   {
     "path": "tests/daily-unified-navigation.test.mjs",
@@ -6116,8 +6131,8 @@
   },
   {
     "path": "tests/encyclopedia-navigation.test.mjs",
-    "bytes": 1999,
-    "sha256": "5ba3a1f17ed55dc9d935757e98944f0f577cd458dc3702423c24fa2cfcf472be"
+    "bytes": 2005,
+    "sha256": "17a8c34e431fa5be049d604ab12d7d4b51433a994b88bd31dcd4df47e00e2e35"
   },
   {
     "path": "tests/es-november.test.mjs",
@@ -6216,8 +6231,8 @@
   },
   {
     "path": "tests/pattern-open-type.test.mjs",
-    "bytes": 2923,
-    "sha256": "e967d92b8a6b25b271440620862bf75cfa1effefcb9903cbff21c05eff8c2141"
+    "bytes": 2927,
+    "sha256": "afe8b8fa6b1ee247f20fab61f14a972e991f6ef5f3e6fea1b94a0e1a82d0abff"
   },
   {
     "path": "tests/pattern-outcome-summary.test.mjs",
@@ -6236,8 +6251,8 @@
   },
   {
     "path": "tests/pattern-source-ui.test.mjs",
-    "bytes": 10023,
-    "sha256": "ee40f6eed9849f30a7cb9c886c84e7b0326c4b899da4d2c1f79b533eacfa33ce"
+    "bytes": 10181,
+    "sha256": "cacef569bbc811c2e0197bec9fa4bec86651dcd460ae7a1b736d4154b5125fb3"
   },
   {
     "path": "tests/pattern-storage-compaction.test.mjs",
