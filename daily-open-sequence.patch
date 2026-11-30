@@ -1,0 +1,259 @@
+diff --git a/components/open-classification.module.css b/components/open-classification.module.css
+new file mode 100644
+index 0000000..b9c48c9
+--- /dev/null
++++ b/components/open-classification.module.css
+@@ -0,0 +1,6 @@
++.fields{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin:12px 0}
++.fields label{display:grid;gap:4px;min-width:0;font-size:.875rem}
++.sequence{display:inline-grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border:0;padding:0;margin:0;min-inline-size:0;max-width:100%}
++.sequence legend{padding:0;margin:0 0 4px;font-weight:700}
++.fields select{width:100%;min-width:0;min-height:44px;border:1px solid var(--appearance-line-3c566b,#3c566b);border-radius:8px;padding:6px;background:var(--appearance-surface-091725,#091725);color:var(--appearance-ink-e6eef5,#e6eef5);font:inherit}
++.fields select:focus-visible{outline:2px solid var(--appearance-line-f6c760,#f6c760);outline-offset:2px}
+diff --git a/components/open-classification.tsx b/components/open-classification.tsx
+index 04c877e..19f0a00 100644
+--- a/components/open-classification.tsx
++++ b/components/open-classification.tsx
+@@ -1,10 +1,18 @@
+-import {GAP_OPTIONS,SEQUENCE_OPTIONS,openClassification,setOpenClassification} from '../lib/open-classification.mjs';
++import {GAP_OPTIONS,MAX_SEQUENCE_STEPS,SEQUENCE_OPTIONS,openClassification,openSequenceSteps,setOpenClassification,setOpenSequenceStep} from '../lib/open-classification.mjs';
++import styles from './open-classification.module.css';
+ 
+ export function OpenClassificationFields({tags,disabled,onChange}:{tags:string[];disabled?:boolean;onChange:(tags:string[])=>void}){
+- const {gap,sequence}=openClassification(tags);
+- return <><label>Gap<select value={gap} disabled={disabled} onChange={e=>onChange(setOpenClassification(tags,'gap',e.target.value))}><option value="">Choose gap</option>{GAP_OPTIONS.map(value=><option key={value}>{value}</option>)}</select></label><label>Open Sequence<select value={sequence} disabled={disabled} onChange={e=>onChange(setOpenClassification(tags,'sequence',e.target.value))}><option value="">Choose open sequence</option>{SEQUENCE_OPTIONS.map(value=><option key={value}>{value}</option>)}</select></label></>;
++ const {gap}=openClassification(tags);
++ const steps=openSequenceSteps(tags);
++ return <div className={styles.fields}>
++  <label>Gap<select value={gap} disabled={disabled} onChange={e=>onChange(setOpenClassification(tags,'gap',e.target.value))}><option value="">Choose gap</option>{GAP_OPTIONS.map(value=><option key={value}>{value}</option>)}</select></label>
++  <fieldset className={styles.sequence} disabled={disabled}><legend>Open Sequence</legend>
++   {Array.from({length:MAX_SEQUENCE_STEPS},(_,index)=><label key={index}>Step {index+1}<select value={steps[index]??''} disabled={index>steps.length} onChange={e=>onChange(setOpenSequenceStep(tags,index,e.target.value))}><option value="">{steps[index]?'Remove step':index===0?'Choose a step':'Optional'}</option>{SEQUENCE_OPTIONS.map(value=><option key={value}>{value}</option>)}</select></label>)}
++  </fieldset>
++ </div>;
+ }
+ export function OpenClassificationSummary({tags}:{tags:string[]}){
+- const {gap,sequence}=openClassification(tags);
+- return <>{gap&&<p><strong>Gap:</strong> {gap}</p>}{sequence&&<p><strong>Open Sequence:</strong> {sequence}</p>}</>;
++ const {gap}=openClassification(tags);
++ const steps=openSequenceSteps(tags);
++ return <>{gap&&<p><strong>Gap:</strong> {gap}</p>}{steps.length>0&&<p><strong>Open Sequence:</strong> {steps.join(' → ')}</p>}</>;
+ }
+diff --git a/components/pattern-encyclopedia.tsx b/components/pattern-encyclopedia.tsx
+index a96a6eb..9e5686e 100644
+--- a/components/pattern-encyclopedia.tsx
++++ b/components/pattern-encyclopedia.tsx
+@@ -1,4 +1,5 @@
+ 'use client';
++import type {ReactNode} from 'react';
+ import {OpenClassificationFields,OpenClassificationSummary} from './open-classification';
+ import {mergeOpeningTags} from '../lib/open-classification.mjs';
+ import {useEffect,useRef,useState} from 'react';
+@@ -28,7 +29,7 @@ const msg=(e:unknown)=>e instanceof Error?e.message:'Request outcome is unknown.
+ function useAccount(){const [state,setState]=useState(learnerClient.getSnapshot);const owner=useRef<ReturnType<typeof learnerClient.captureContext>>(null);useEffect(()=>{const unsubscribe=learnerClient.subscribe((next:ReturnType<typeof learnerClient.getSnapshot>)=>{if(owner.current&&!learnerClient.ownsCapture(owner.current))owner.current=null;setState(next);});void learnerClient.refresh();return()=>{unsubscribe();};},[]);const capture=learnerClient.captureContext();if(capture?.mode==='account')owner.current=capture;if(owner.current&&!learnerClient.ownsCapture(owner.current))owner.current=null;return {ready:accountReady(state)&&learnerClient.guard(capture),retained:!!owner.current,key:String(owner.current?.epoch),capture:owner.current};}
+ function SignIn(){return <section className={styles.panel}><h2>Keep your pattern studies together</h2><p>Sign in to save patterns, flip through matching chart windows and edit your private notes. Saved notes are not included in administrator practice history.</p><p>Google sign-in leaves this page. Unsaved pattern selections and notes are not stored during sign-in. Sign in first, then return to Pattern Finder to select and save your study.</p><button onClick={()=>learnerClient.requestPanel()}>Open account sign-in</button><button onClick={()=>void learnerClient.revalidate()}>Retry account check</button></section>;}
+ function useLeaveWarning(dirty:boolean,pending:boolean,onDirtyChange?:(dirty:boolean)=>void){const current=useRef({dirty,pending});current.current={dirty,pending};useEffect(()=>{onDirtyChange?.(dirty||pending);return()=>onDirtyChange?.(false);},[dirty,pending,onDirtyChange]);useEffect(()=>{const unload=(event:BeforeUnloadEvent)=>{if(current.current.dirty||current.current.pending){event.preventDefault();event.returnValue='';}};const click=(event:MouseEvent)=>{const a=(event.target as Element)?.closest?.('a[href]');if(a&&!leave()){event.preventDefault();event.stopPropagation();}};const navigation=(window as any).navigation;const navigate=(event:any)=>{if(event.navigationType==='traverse'&&event.cancelable&&!leave())event.preventDefault();};navigation?.addEventListener('navigate',navigate);window.addEventListener('beforeunload',unload);document.addEventListener('click',click,true);return()=>{navigation?.removeEventListener('navigate',navigate);window.removeEventListener('beforeunload',unload);document.removeEventListener('click',click,true);};},[]);function leave(){if(current.current.pending)return false;return !current.current.dirty||window.confirm('Discard unsaved pattern notes?');}return leave;}
+-export function PatternChartViewer({snapshot,previewCharts,draft,setDraft,disabled}:{snapshot:PatternSnapshot;previewCharts?:Record<string,any>;draft:Draft;setDraft:(draft:Draft)=>void;disabled:boolean}){
++export function PatternChartViewer({snapshot,previewCharts,sourceClassification}:{snapshot:PatternSnapshot;previewCharts?:Record<string,any>;sourceClassification?:ReactNode}){
+  snapshot=previewCharts?{...snapshot,charts:previewCharts}:snapshot;
+  const examples=[snapshot.source,...snapshot.matches];
+  const candles=(e:Example)=>{const saved=verifiedSavedChart([],e,snapshot);if(!saved)return [];return historicalPrefix(saved.chart,saved.chart.current.length,{useEma:true}).map((c:any,i:number)=>({...c,t:saved.chart.current[i].t}));};
+@@ -36,7 +37,7 @@ export function PatternChartViewer({snapshot,previewCharts,draft,setDraft,disabl
+  <div className={styles.chartRow}>{examples.map((e,i)=>{const bars=candles(e);return <figure key={noteKey(e)} className={i===0?styles.sourceChart:styles.exampleChart} aria-label={i===0?'Source pattern':`Example ${i}`}>
+  {i===0&&<figcaption className={styles.sourceLabel}>Source pattern</figcaption>}
+  {bars.length?<PatternCandles candles={bars} startBar={1} selection={{start:e.startBar,end:e.endBar}} label={`${i===0?'Source':'Example '+i} saved chart full session, matched bars ${e.startBar} to ${e.endBar}`} fullSession/>:<p role="alert">Archived chart data is unavailable. No replacement chart is shown.</p>}
+- </figure>;})}</div></section>;
++ {i===0&&sourceClassification}</figure>;})}</div></section>;
+ }
+ 
+ export function PatternEditor({entry,candidateSnapshot,previewCharts,initialTitle,initialDescription,initialExpectation,initialTradingStyle,initialTags,creationAction=false,hideNavigation=false,onSaved,onClose,onDirtyChange,onPendingChange,onEditingChange}:{entry?:Entry;candidateSnapshot?:PatternSnapshot;previewCharts?:Record<string,any>;initialTitle?:string;initialDescription?:string;initialExpectation?:string;initialTradingStyle?:string;initialTags?:string[];creationAction?:boolean;hideNavigation?:boolean;onEditingChange?:(editing:boolean)=>void;onSaved?:(entry:Entry)=>void;onClose?:()=>void;onDirtyChange?:(dirty:boolean)=>void;onPendingChange?:(pending:boolean)=>void}){
+@@ -66,8 +67,8 @@ export function PatternEditor({entry,candidateSnapshot,previewCharts,initialTitl
+  {editing&&(!savedId&&initialTitle===undefined||!!savedId)?<label>Pattern title<input autoFocus maxLength={120} value={draft.title} disabled={pending||uncertain} onChange={e=>setDraft({...draft,title:e.target.value})}/></label>:<h2 className={styles.patternTitle}>{draft.title||'Save pattern study'}</h2>}
+  {savedId&&!editing&&initialTitle===undefined&&<button ref={editButton} onClick={()=>{changeEditing(true);setStatus('');}}>Edit</button>}
+  {onClose&&<button disabled={pending||uncertain} onClick={()=>{if(leave())onClose();}}>Close editor</button>}{editing&&<button type="button" className={styles.saveTop} disabled={pending||uncertain||!draft.title.trim()||!!savedId&&!dirty} onClick={()=>void save()}>{pending?'Working…':savedId?'Save changes':'Save to encyclopedia'}</button>}</div>
+- {editing&&(savedId||initialTitle===undefined)?<><label>Description<textarea maxLength={10000} value={draft.description} disabled={pending||uncertain} onChange={e=>setDraft({...draft,description:e.target.value})}/></label><label>Expectation<textarea maxLength={10000} value={draft.expectation} disabled={pending||uncertain} onChange={e=>setDraft({...draft,expectation:e.target.value})}/></label><OpenClassificationFields tags={draft.tags} disabled={pending||uncertain} onChange={tags=>setDraft({...draft,tags})}/><TradingStyleSelect value={draft.tradingStyle} disabled={pending||uncertain} onChange={tradingStyle=>setDraft({...draft,tradingStyle})}/></>:<div className={styles.readOnly}><OpenClassificationSummary tags={draft.tags}/><h3>Description</h3><p>{draft.description||'No description yet.'}</p><h3>Expectation</h3><p>{draft.expectation||'No expectation yet.'}</p><h3>Trading Style</h3><p>{draft.tradingStyle||'No trading style yet.'}</p></div>}
+- <PatternChartViewer snapshot={snapshot} previewCharts={previewCharts} draft={draft} setDraft={setDraft} disabled={pending}/>{savedId&&<SavedPatternOutcomes snapshot={snapshot}/>} {error&&<p className={styles.error} role="alert">{error}</p>}{status&&<p role="status">{status}</p>}{remote&&<details><summary>Saved version for comparison</summary><h3>{remote.title}</h3><p>{remote.description}</p><p>{remote.expectation}</p><p>{remote.tradingStyle}</p></details>}
++ {editing&&(savedId||initialTitle===undefined)?<><label>Description<textarea maxLength={10000} value={draft.description} disabled={pending||uncertain} onChange={e=>setDraft({...draft,description:e.target.value})}/></label><label>Expectation<textarea maxLength={10000} value={draft.expectation} disabled={pending||uncertain} onChange={e=>setDraft({...draft,expectation:e.target.value})}/></label><TradingStyleSelect value={draft.tradingStyle} disabled={pending||uncertain} onChange={tradingStyle=>setDraft({...draft,tradingStyle})}/></>:<div className={styles.readOnly}><h3>Description</h3><p>{draft.description||'No description yet.'}</p><h3>Expectation</h3><p>{draft.expectation||'No expectation yet.'}</p><h3>Trading Style</h3><p>{draft.tradingStyle||'No trading style yet.'}</p></div>}
++ <PatternChartViewer snapshot={snapshot} previewCharts={previewCharts} sourceClassification={editing&&(savedId||initialTitle===undefined)?<OpenClassificationFields tags={draft.tags} disabled={pending||uncertain} onChange={tags=>setDraft({...draft,tags})}/>:<OpenClassificationSummary tags={draft.tags}/>} />{savedId&&<SavedPatternOutcomes snapshot={snapshot}/>} {error&&<p className={styles.error} role="alert">{error}</p>}{status&&<p role="status">{status}</p>}{remote&&<details><summary>Saved version for comparison</summary><h3>{remote.title}</h3><p>{remote.description}</p><p>{remote.expectation}</p><p>{remote.tradingStyle}</p></details>}
+  <div className={styles.row}>{savedId&&editing&&<button disabled={pending||uncertain} onClick={cancel}>Cancel</button>}{uncertain&&<><button disabled={pending} onClick={()=>void check()}>Check saved version</button>{write.current&&<button disabled={pending} onClick={()=>void save(true)}>Retry same save request</button>}</>}{savedId&&!hideNavigation&&<a className={styles.savedPatternButton} href={`/pattern-encyclopedia/${savedId}`}>Open saved pattern <span aria-hidden="true">→</span></a>}{!hideNavigation&&<a href="/pattern-encyclopedia">Open encyclopedia</a>}</div>{uncertain&&<p>No automatic retry was sent. Check the saved version to avoid a duplicate or overwriting another edit.</p>}</section>;
+ }
+ export function PatternSavePanel({candidateSnapshot,previewCharts,initialTitle,initialDescription,initialExpectation,initialTradingStyle,initialTags,creationAction=false,hideNavigation=false,onSaved,onClose,onDirtyChange,onPendingChange}:{candidateSnapshot:PatternSnapshot;previewCharts?:Record<string,any>;initialTitle?:string;initialDescription?:string;initialExpectation?:string;initialTradingStyle?:string;initialTags?:string[];creationAction?:boolean;hideNavigation?:boolean;onSaved?:(entry:Entry)=>void;onClose?:()=>void;onDirtyChange?:(dirty:boolean)=>void;onPendingChange?:(pending:boolean)=>void}){const account=useAccount();return <>{account.retained&&<div hidden={!account.ready} inert={!account.ready}><PatternEditor key={account.key} candidateSnapshot={candidateSnapshot} previewCharts={previewCharts} initialTitle={initialTitle} initialDescription={initialDescription} initialExpectation={initialExpectation} initialTradingStyle={initialTradingStyle} initialTags={initialTags} creationAction={creationAction} hideNavigation={hideNavigation} onSaved={onSaved} onClose={onClose} onDirtyChange={onDirtyChange} onPendingChange={onPendingChange}/></div>}{!account.ready&&<SignIn/>}</>;}
+diff --git a/components/pattern-match.tsx b/components/pattern-match.tsx
+index 2166489..3b9d04e 100644
+--- a/components/pattern-match.tsx
++++ b/components/pattern-match.tsx
+@@ -6,7 +6,7 @@ import AppHeader from './app-navigation';
+ import PatternOutcomes from './pattern-outcomes';
+ import {filterOpenSessions} from '../lib/pattern-open-type.mjs';
+ import {OpenClassificationFields} from './open-classification';
+-import {openingSelection} from '../lib/open-classification.mjs';
++import {openingPatternName,openingSelection} from '../lib/open-classification.mjs';
+ import TradingStyleSelect from './trading-style-select';
+ import PatternCandles from './pattern-candles';
+ import TradeSessionCalendar from './trade-session-calendar';
+@@ -44,8 +44,9 @@ export default function PatternMatch(){
+  const [savedDraft,setSavedDraft]=useState(false);
+  const rejected=useRef(new Set<string>());
+  const [sourceChartWidth,setSourceChartWidth]=useState<number|undefined>(undefined);
+- const [title,setTitle]=useState(''),[description,setDescription]=useState(''),[expectation,setExpectation]=useState(''),[tradingStyle,setTradingStyle]=useState(''),[saving,setSaving]=useState(false);
++ const [titleOverride,setTitleOverride]=useState<string|null>(null),[description,setDescription]=useState(''),[expectation,setExpectation]=useState(''),[tradingStyle,setTradingStyle]=useState(''),[saving,setSaving]=useState(false);
+  const [classification,setClassification]=useState<string[]>([]);
++ const generatedTitle=openingPatternName(classification),title=titleOverride??generatedTitle;
+  const savedMetadata=useRef(''),metadataDirty=useRef(false);metadataDirty.current=JSON.stringify([title,description,expectation,tradingStyle,classification])!==savedMetadata.current&&(!!title||!!description||!!expectation||!!tradingStyle||classification.length>0);
+  const [openGap,setOpenGap]=useState(''),[openEma,setOpenEma]=useState('');
+  const randomSessions=useMemo(()=>filterOpenSessions(sourceSessions,{gap:openGap,ema:openEma}),[sourceSessions,openGap,openEma]);
+@@ -74,7 +75,7 @@ export default function PatternMatch(){
+  function invalidate(){rejected.current.clear();setSavedDraft(false);setSelected([]);stop();setMatches([]);setOutcomeMatches([]);setSearched(false);setError('');setStatus('');}
+  // Retain a draft through temporary verification, but never carry an account's
+  // authored text or save candidate into another account or a logged-out visit.
+- useEffect(()=>{let owner=learnerClient.captureContext();if(owner?.mode!=='account')owner=null;const check=()=>{if(owner&&!learnerClient.ownsCapture(owner)){releaseGesture();invalidate();setTitle('');setDescription('');setExpectation('');setTradingStyle('');setClassification([]);setSaving(false);savedMetadata.current='';metadataDirty.current=false;dirtyDraft.current=false;pendingSave.current=false;setPrivateSources([]);setOwnerEpoch(null);owner=null;}const current=learnerClient.captureContext();if(current?.mode==='account'){owner=current;if(mockBrowser())setOwnerEpoch(current.epoch);}};const unsubscribe=learnerClient.subscribe(check);check();if(mockBrowser()&&!owner&&!learnerClient.getSnapshot().revalidating)void learnerClient.refresh();return()=>{unsubscribe();};},[]);
++ useEffect(()=>{let owner=learnerClient.captureContext();if(owner?.mode!=='account')owner=null;const check=()=>{if(owner&&!learnerClient.ownsCapture(owner)){releaseGesture();invalidate();setTitleOverride(null);setDescription('');setExpectation('');setTradingStyle('');setClassification([]);setSaving(false);savedMetadata.current='';metadataDirty.current=false;dirtyDraft.current=false;pendingSave.current=false;setPrivateSources([]);setOwnerEpoch(null);owner=null;}const current=learnerClient.captureContext();if(current?.mode==='account'){owner=current;if(mockBrowser())setOwnerEpoch(current.epoch);}};const unsubscribe=learnerClient.subscribe(check);check();if(mockBrowser()&&!owner&&!learnerClient.getSnapshot().revalidating)void learnerClient.refresh();return()=>{unsubscribe();};},[]);
+  function openCalendar(){if(!alive.current||pendingSave.current||calendarWaiting||!calendarEntries.length||calendarRequest.current!==null)return;cancelGesture();const token=++calendarSequence.current;calendarRequest.current=token;setCalendar(token);}
+  function closeCalendar(token:number){if(!alive.current||calendarRequest.current!==token)return;calendarRequest.current=null;calendarFocus.current=true;setCalendar(null);}
+  useEffect(()=>{if(calendarWaiting&&calendar!==null)closeCalendar(calendar);},[calendarWaiting,calendar]);
+@@ -184,6 +185,8 @@ export default function PatternMatch(){
+     {priorBars.length>0&&<p className={styles.small}>{priorBars.length} prior-session bars shown for context only.{openingGap!==null?` Opening gap: ${openingGap>0?'+':''}${openingGap.toFixed(2)} points.`:''} Current-session selection starts at bar 1.</p>}
+     <p id="pattern-selection-help" className={styles.help}>The selection starts at bar 1. Tap or drag to the last bar, or set the opening length below. Arrow keys adjust the end bar.</p>
+     <div className={styles.sourceChart}><PatternCandles ref={svg} candles={sourceBars} priorCandles={priorBars} selection={Number.isInteger(start)&&Number.isInteger(end)&&start>=1&&end>=start&&end<=total?{start,end}:undefined} label={`${source.reference.date} source chart. Select ending bar for the opening pattern.`} interactive tabIndex={0} aria-describedby="pattern-selection-help" onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerUp} onPointerCancel={cancelGesture} onLostPointerCapture={cancelGesture} onKeyDown={chartKeys}/></div>
++    <OpenClassificationFields tags={classification} disabled={saving||savedDraft} onChange={setClassification}/>
++    {title.trim()&&<p className={styles.small}><strong>Pattern name:</strong> <code>{title.trim()}</code></p>}
+     <label className={styles.slider}>Opening length <input disabled={saving} type="range" min="2" max={Math.min(25,total)} value={valid?end:2} onChange={event=>{cancelGesture();setSelection(openingSelection(Number(event.target.value),total));}} aria-label="Opening length"/><span>{valid?`Bars 1–${end}`:'Choose 2–25 bars'}</span></label>
+     {!valid&&<p role="alert" className={styles.error}>Choose an ending bar from 2 to 25 within this session. The highlighted range is not searched until it is valid.</p>}
+     <div className={styles.actions}><button className={styles.primary} disabled={!query||busy||saving} onClick={()=>void search()}>{busy?'Finding patterns…':'Find 10 matches'}</button>{busy&&<button onClick={()=>{stop();resultEpoch.current=epoch.current;setStatus('Search canceled. Your selection and any previous matches are unchanged.');}}>Cancel search</button>}</div>
+@@ -194,7 +197,7 @@ export default function PatternMatch(){
+     <p>Uncheck examples you do not want, then re-check for more matches. Checked examples stay; omitted examples will not return until you start a new search or change the selection.</p><div className={styles.actions}><button disabled={busy||saving||savedDraft||!matches.some(match=>!selected.includes(matchKey(match)))} onClick={()=>void replaceUnchecked()}>Re-check for more matches</button>{!limited&&<a href="/pattern-encyclopedia">Open encyclopedia</a>}</div><div className={styles.grid}>{matches.map((match,index)=><article className={styles.card} key={`${match.id}:${match.startBar}`}><label className={styles.checkbox}><input type="checkbox" disabled={busy||saving||savedDraft} checked={selected.includes(`${match.id}:${match.startBar}`)} onChange={e=>{setSelected(old=>e.target.checked?[...old,`${match.id}:${match.startBar}`]:old.filter(key=>key!==`${match.id}:${match.startBar}`));}}/>Include in saved study</label><div className={styles.cardHeading}><div><span className={styles.rank}>#{index+1}</span> <time dateTime={match.date}>{match.date}</time></div></div><div className={styles.fullChart} tabIndex={0} role="region" aria-label={`${match.date} full session chart; scroll horizontally on smaller screens`}><PatternCandles candles={resultSessions.get(match.id)?.current??[]} priorCandles={resultSessions.get(match.id)?.prior} startBar={1} selection={{start:match.startBar,end:match.endBar}} label={`Historical match ${index+1}, ${match.date}. Full historical session, ${resultSessions.get(match.id)?.current.length??0} observed bars${resultSessions.get(match.id)?.prior.length?` with ${resultSessions.get(match.id)?.prior.length} prior-session context bars`:""}. Box: bars ${match.startBar} to ${match.endBar}.`} fullSession/></div><div className={styles.cardFooter}><span>Bars {match.startBar}–{match.endBar} · {match.startTime.slice(11,16)}–{match.endTime.slice(11,16)}</span></div><details className={styles.breakdown}><summary>Why this match?</summary><p>Distance by feature, lower is closer. Features use only the pattern and preceding context.</p><ul>{Object.entries(match.components).filter(([,value])=>typeof value==='number').map(([name,value])=><li key={name}>{name}: {(value as number).toFixed(3)}</li>)}</ul></details></article>)}</div>
+    </section>}
+ 
+-   {candidate&&<section className={styles.panel} aria-labelledby="pattern-save-title"><h2 id="pattern-save-title"><span>3</span> Save your pattern</h2><p>Add a title to save these results. Description, expectation and trading style are optional.</p><div className={styles.metadata}><label htmlFor="pattern-title">Title<input id="pattern-title" type="text" maxLength={120} disabled={saving||savedDraft} value={title} onChange={event=>{setTitle(event.target.value);}} placeholder="e.g. Two-bar reversal"/></label><label htmlFor="pattern-description">Description<textarea id="pattern-description" maxLength={10000} rows={3} disabled={saving||savedDraft} value={description} onChange={event=>{setDescription(event.target.value);}} placeholder="What defines this pattern?"/></label><label htmlFor="pattern-expectation">Expectation<textarea id="pattern-expectation" maxLength={10000} rows={3} disabled={saving||savedDraft} value={expectation} onChange={event=>{setExpectation(event.target.value);}} placeholder="What do you expect price to do after this pattern?"/></label><OpenClassificationFields tags={classification} disabled={saving||savedDraft} onChange={setClassification}/><TradingStyleSelect id="pattern-trading-style" disabled={saving||savedDraft} value={tradingStyle} onChange={setTradingStyle}/>{savedDraft&&<p className={styles.small}>Pattern saved. Find matches again to start another study, or open the saved pattern to edit it.</p>}</div><div className={styles.actions}><PatternSavePanel hideNavigation={limited} key={`${epoch.current}:${selected.join(',')}`} creationAction initialTitle={title} initialDescription={description} initialExpectation={expectation} initialTradingStyle={tradingStyle} initialTags={classification} onSaved={entry=>{setSavedDraft(true);setTitle(entry.title);setDescription(entry.description);setExpectation(entry.expectation);setTradingStyle(entry.tradingStyle??'');setClassification(entry.tags);savedMetadata.current=JSON.stringify([entry.title,entry.description,entry.expectation,entry.tradingStyle??'',entry.tags]);metadataDirty.current=false;}} candidateSnapshot={candidate} previewCharts={previewCharts} onDirtyChange={value=>{dirtyDraft.current=value;}} onPendingChange={value=>{pendingSave.current=value;setSaving(value);}}/></div></section>}
++   {candidate&&<section className={styles.panel} aria-labelledby="pattern-save-title"><h2 id="pattern-save-title"><span>3</span> Save your pattern</h2><p>Gap and Open Sequence name your pattern automatically. You can also type your own title.</p><div className={styles.metadata}><label htmlFor="pattern-title">Title<input id="pattern-title" type="text" maxLength={120} disabled={saving||savedDraft} value={title} onChange={event=>{setTitleOverride(event.target.value);}} placeholder="e.g. GD_BO-BR_BO-BL"/></label>{titleOverride!==null&&generatedTitle&&<button type="button" disabled={saving||savedDraft} onClick={()=>setTitleOverride(null)}>Use generated title</button>}<label htmlFor="pattern-description">Description<textarea id="pattern-description" maxLength={10000} rows={3} disabled={saving||savedDraft} value={description} onChange={event=>{setDescription(event.target.value);}} placeholder="What defines this pattern?"/></label><label htmlFor="pattern-expectation">Expectation<textarea id="pattern-expectation" maxLength={10000} rows={3} disabled={saving||savedDraft} value={expectation} onChange={event=>{setExpectation(event.target.value);}} placeholder="What do you expect price to do after this pattern?"/></label><TradingStyleSelect id="pattern-trading-style" disabled={saving||savedDraft} value={tradingStyle} onChange={setTradingStyle}/>{savedDraft&&<p className={styles.small}>Pattern saved. Find matches again to start another study, or open the saved pattern to edit it.</p>}</div><div className={styles.actions}><PatternSavePanel hideNavigation={limited} key={`${epoch.current}:${selected.join(',')}`} creationAction initialTitle={title} initialDescription={description} initialExpectation={expectation} initialTradingStyle={tradingStyle} initialTags={classification} onSaved={entry=>{setSavedDraft(true);setTitleOverride(entry.title===openingPatternName(entry.tags)?null:entry.title);setDescription(entry.description);setExpectation(entry.expectation);setTradingStyle(entry.tradingStyle??'');setClassification(entry.tags);savedMetadata.current=JSON.stringify([entry.title,entry.description,entry.expectation,entry.tradingStyle??'',entry.tags]);metadataDirty.current=false;}} candidateSnapshot={candidate} previewCharts={previewCharts} onDirtyChange={value=>{dirtyDraft.current=value;}} onPendingChange={value=>{pendingSave.current=value;setSaving(value);}}/></div></section>}
+ 
+    <details className={styles.method}><summary>How matching works</summary><p>Each candidate begins at bar 1 and has the same number of bars as your selection. The search compares the close path, relative candle bodies and wicks, bullish/bearish direction, and EMA20 position and slope. Price translation and positive scale are removed; bearish patterns are not flipped into bullish ones.</p><p>EMA20 retains the original historical warmup. No candles after a candidate’s last matched bar, later returns, trade results or future pivots enter its distance. Scores describe feature similarity only and are not calibrated probabilities. Results stay in this page’s memory and are cleared when you leave. Saved studies stay in your private encyclopedia.</p></details>
+   </>}
+diff --git a/lib/open-classification.mjs b/lib/open-classification.mjs
+index ca59a9b..af1656c 100644
+--- a/lib/open-classification.mjs
++++ b/lib/open-classification.mjs
+@@ -1,13 +1,39 @@
+ export const GAP_OPTIONS=Object.freeze(['Gap Up','Gap Down','No Gap']);
+-export const SEQUENCE_OPTIONS=Object.freeze(['TR-BL','TR','BO BL','BO BR']);
+-const groups={gap:['Gap: ',GAP_OPTIONS],sequence:['Open Sequence: ',SEQUENCE_OPTIONS]};
++export const SEQUENCE_OPTIONS=Object.freeze(['TR BL','TR BR','TR','BO BL','BO BR']);
++export const MAX_SEQUENCE_STEPS=3;
++const separator=' > ';
++const gapPrefix='Gap: ',sequencePrefix='Open Sequence: ';
++function sequenceParts(value){
++ const parts=value ? value.split(separator).map(step=>step==='TR-BL'?'TR BL':step) : [];
++ return parts.length<=MAX_SEQUENCE_STEPS&&parts.every(step=>SEQUENCE_OPTIONS.includes(step)) ? parts : null;
++}
+ export function openClassification(tags){
+- return Object.fromEntries(Object.entries(groups).map(([key,[prefix,options]])=>[key,options.find(value=>tags.includes(prefix+value))??'']));
++ const gap=GAP_OPTIONS.find(value=>tags.includes(gapPrefix+value))??'';
++ const steps=tags.filter(tag=>tag.startsWith(sequencePrefix)).map(tag=>sequenceParts(tag.slice(sequencePrefix.length))).find(parts=>parts?.length)??[];
++ return {gap,sequence:steps.join(separator)};
++}
++export function openSequenceSteps(tags){
++ return sequenceParts(openClassification(tags).sequence)??[];
++}
++const gapCodes=Object.freeze({'Gap Up':'GU','Gap Down':'GD','No Gap':'NG'});
++export function openingPatternName(tags){
++ const {gap}=openClassification(tags);
++ const steps=openSequenceSteps(tags);
++ return gap&&steps.length?[gapCodes[gap],...steps.map(step=>step.replace(' ','-'))].join('_'):'';
+ }
+ export function setOpenClassification(tags,key,value){
+- const [prefix,options]=groups[key];
+- if(value!==''&&!options.includes(value))throw new Error('Unknown opening classification.');
+- return [...tags.filter(tag=>!tag.startsWith(prefix)),...(value?[prefix+value]:[])];
++ const prefix=key==='gap'?gapPrefix:sequencePrefix;
++ const canonical=key==='gap'?(value===''||GAP_OPTIONS.includes(value)?value:null):sequenceParts(value)?.join(separator);
++ if(canonical==null)throw new Error('Unknown opening classification.');
++ return [...tags.filter(tag=>!tag.startsWith(prefix)),...(canonical?[prefix+canonical]:[])];
++}
++export function setOpenSequenceStep(tags,index,value){
++ const steps=openSequenceSteps(tags);
++ if(!Number.isInteger(index)||index<0||index>steps.length||index>=MAX_SEQUENCE_STEPS||
++  (value!==''&&!SEQUENCE_OPTIONS.includes(value)))throw new Error('Unknown opening sequence step.');
++ if(value==='')steps.splice(index,1);
++ else steps[index]=value;
++ return setOpenClassification(tags,'sequence',steps.join(separator));
+ }
+ export function mergeOpeningTags(base,edited){
+  const {gap,sequence}=openClassification(edited);
+diff --git a/tests/daily-open-encyclopedia.test.mjs b/tests/daily-open-encyclopedia.test.mjs
+index 32ecaa1..b6d099e 100644
+--- a/tests/daily-open-encyclopedia.test.mjs
++++ b/tests/daily-open-encyclopedia.test.mjs
+@@ -4,7 +4,7 @@ import fs from 'node:fs';
+ import {buildPatternWindow,rankPatternMatches} from '../lib/pattern-match.mjs';
+ import {patternStudySnapshot} from '../lib/pattern-study-snapshot.mjs';
+ import {validatePattern} from '../lib/learner/pattern-encyclopedia.mjs';
+-import {openingSelection,openClassification,setOpenClassification,mergeOpeningTags} from '../lib/open-classification.mjs';
++import {openingSelection,openClassification,setOpenClassification,mergeOpeningTags,openSequenceSteps,setOpenSequenceStep,SEQUENCE_OPTIONS,openingPatternName} from '../lib/open-classification.mjs';
+ import {PGlite} from '@electric-sql/pglite';
+ import {PatternRepository} from '../lib/learner/pattern-repository.mjs';
+ import {randomUUID} from 'node:crypto';
+@@ -19,8 +19,12 @@ test('opening mode ranks at most one candidate per historical day and saves the
+  await assert.rejects(rankPatternMatches(buildPatternWindow(rows.at(-1),2,16),rows,{openingOnly:true}),/bar 1/);
+  const sessions=rows.map(r=>({...r,reference:{...r.reference,sha256:'a'.repeat(64)}}));
+  const snapshot=patternStudySnapshot(q,result.matches.slice(0,10),sessions,{openingOnly:true,earlierOnly:false});
+- const pattern={id:randomUUID(),title:'Opening study',notes:'',tags:['Gap: Gap Up','Open Sequence: BO BR'],exampleNotes:{},snapshot};
+- assert.equal(validatePattern(pattern,Date.now()).snapshot.searchOptions.openingOnly,true);
++ const tags=['Gap: Gap Up','Open Sequence: BO BR > BO BL > TR BR'];
++ const pattern={id:randomUUID(),title:openingPatternName(tags),notes:'',tags,exampleNotes:{},snapshot};
++ const validated=validatePattern(pattern,Date.now());
++ assert.equal(validated.snapshot.searchOptions.openingOnly,true);
++ assert.equal(validated.title,'GU_BO-BR_BO-BL_TR-BR');
++ assert.deepEqual(openSequenceSteps(validated.tags),['BO BR','BO BL','TR BR']);
+  const changed=structuredClone(pattern);changed.snapshot.source.startBar=2;changed.snapshot.source.endBar++;
+  assert.throws(()=>validatePattern(changed,Date.now()),/hash-pinned/);
+ });
+@@ -28,13 +32,48 @@ test('opening classification replaces only its group and preserves unrelated not
+  let tags=setOpenClassification(['legacy tag'],'gap','Gap Up');
+  tags=setOpenClassification(tags,'sequence','TR-BL');
+  tags=setOpenClassification(tags,'gap','No Gap');
+- assert.deepEqual(openClassification(tags),{gap:'No Gap',sequence:'TR-BL'});
+- assert.deepEqual(mergeOpeningTags(['from another tab','Gap: Gap Down'],tags),['from another tab','Gap: No Gap','Open Sequence: TR-BL']);
++ assert.deepEqual(openClassification(tags),{gap:'No Gap',sequence:'TR BL'});
++ assert.deepEqual(mergeOpeningTags(['from another tab','Gap: Gap Down'],tags),['from another tab','Gap: No Gap','Open Sequence: TR BL']);
+  assert.throws(()=>setOpenClassification(tags,'sequence','unsupported'),/Unknown/);
+  assert.deepEqual(openingSelection(90,81),{start:1,end:25});
+  assert.deepEqual(openingSelection(15,4),{start:1,end:4});
+  assert.deepEqual(openingSelection(1,81),{start:1,end:2});
+ });
++test('opening sequence supports one to three ordered steps, legacy tags and repeats',()=>{
++ const base=['other','Gap: Gap Up','Open Sequence: TR-BL'];
++ assert.deepEqual(openSequenceSteps(base),['TR BL']);
++ assert.deepEqual(SEQUENCE_OPTIONS,['TR BL','TR BR','TR','BO BL','BO BR']);
++ let tags=setOpenSequenceStep(base,0,'BO BR');
++ tags=setOpenSequenceStep(tags,1,'BO BL');
++ tags=setOpenSequenceStep(tags,2,'BO BR');
++ assert.deepEqual(openSequenceSteps(tags),['BO BR','BO BL','BO BR']);
++ assert.ok(tags.every(tag=>tag.length<=40));
++ assert.deepEqual(mergeOpeningTags(['keep'],tags),['keep','Gap: Gap Up','Open Sequence: BO BR > BO BL > BO BR']);
++ assert.deepEqual(openSequenceSteps(setOpenSequenceStep(tags,1,'')),['BO BR','BO BR']);
++ assert.deepEqual(openSequenceSteps(setOpenSequenceStep(base,0,'')),[]);
++ assert.throws(()=>setOpenSequenceStep(base,2,'TR'),/Unknown/);
++ assert.throws(()=>setOpenSequenceStep(tags,3,'TR BR'),/Unknown/);
++ assert.throws(()=>setOpenClassification(tags,'sequence','TR > TR > TR > TR'),/Unknown/);
++});
++test('generated pattern names use a gap prefix and file-safe ordered steps',()=>{
++ assert.equal(openingPatternName(['Gap: Gap Down','Open Sequence: BO BR > BO BL']),'GD_BO-BR_BO-BL');
++ assert.equal(openingPatternName(['Gap: Gap Up','Open Sequence: TR-BL']),'GU_TR-BL');
++ assert.equal(openingPatternName(['Gap: No Gap','Open Sequence: TR > TR BR > BO BR']),'NG_TR_TR-BR_BO-BR');
++ assert.equal(openingPatternName(['Gap: No Gap']),'');
++ assert.equal(openingPatternName(['Open Sequence: TR']),'');
++ assert.equal(openingPatternName(['Gap: No Gap','Open Sequence: invalid']),'');
++ const finder=fs.readFileSync(new URL('../components/pattern-match.tsx',import.meta.url),'utf8');
++ assert.match(finder,/generatedTitle=openingPatternName\(classification\),title=titleOverride\?\?generatedTitle/);
++ assert.match(finder,/initialTitle=\{title\}/);
++ assert.match(finder,/setTitleOverride\(null\)\}>Use generated title/);
++});
++test('classification is immediately under the source chart and not repeated in the Finder save panel',()=>{
++ const finder=fs.readFileSync(new URL('../components/pattern-match.tsx',import.meta.url),'utf8');
++ assert.match(finder,/<div className=\{styles.sourceChart\}>[^\n]+<\/div>\s+<OpenClassificationFields/);
++ assert.equal((finder.match(/<OpenClassificationFields/g)||[]).length,1);
++ const editor=fs.readFileSync(new URL('../components/pattern-encyclopedia.tsx',import.meta.url),'utf8');
++ assert.match(editor,/i===0&&sourceClassification/);
++});
+ test('catalog orders by chart date before paging, not by save time or title',async()=>{
+  const db=new PGlite();
+  try{
