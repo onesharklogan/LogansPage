@@ -1,0 +1,515 @@
+--- a/training-center-app/components/pattern-match.tsx
++++ b/training-center-app/components/pattern-match.tsx
+@@ -15,7 +15,8 @@
+ import LearnerAccountControl from './learner-account-control';
+ import {learnerClient} from '../lib/learner/client.mjs';
+ import {loadChartMatchSessions} from './chart-match-data.mjs';
+-import {loadOwnerPatternSources} from './pattern-source-data.mjs';
++import {waitForCatalogAccount} from '../lib/catalog-account-ready.mjs';
++import {loadOwnerPatternChart,loadOwnerPatternSources} from './pattern-source-data.mjs';
+ import {isMockChartId,mockBrowser} from '../lib/chart-catalog.mjs';
+ import {historicalPrefix,historicalGap} from '../lib/chart-match.mjs';
+ import {buildPatternWindow,rankPatternMatches} from '../lib/pattern-match.mjs';
+@@ -24,6 +25,7 @@
+ import {readPatternFinderLink,resolvePatternFinderLink} from '../public/modules/pattern-finder-link.js';
+ 
+ type Session=Awaited<ReturnType<typeof loadChartMatchSessions>>[number];
++type SourceReference=Session['reference'];
+ type Match=Awaited<ReturnType<typeof rankPatternMatches>>['matches'][number];
+ const MATCH_LIMIT=10;
+ const OUTCOME_LIMIT=25;
+@@ -37,6 +39,11 @@
+  const [handoff,setHandoff]=useState<{id:string;sha256:string;through:number}|null>(null);
+  const [selected,setSelected]=useState<string[]>([]);const dirtyDraft=useRef(false),pendingSave=useRef(false);
+  const [privateSources,setPrivateSources]=useState<Session[]>([]),[ownerEpoch,setOwnerEpoch]=useState<number|null>(null);
++ const [privateRetry,setPrivateRetry]=useState(0);
++ const [privateReferences,setPrivateReferences]=useState<SourceReference[]>([]);
++ const selectionRequest=useRef<AbortController|null>(null),sourceTouched=useRef(false);
++ const [sourceLoading,setSourceLoading]=useState('');
++ const [ownerSourcesPending,setOwnerSourcesPending]=useState(false);
+  const [privateWarning,setPrivateWarning]=useState(''),[privatePending,setPrivatePending]=useState(false),[privateSettledEpoch,setPrivateSettledEpoch]=useState<number|null>(null);
+  const initialized=useRef(false);
+  const [sessions,setSessions]=useState<Session[]>([]),[loadState,setLoadState]=useState('Loading historical charts…'),[loadError,setLoadError]=useState(''),[retry,setRetry]=useState(0);
+@@ -55,7 +62,7 @@
+  const [matches,setMatches]=useState<Match[]>([]),[status,setStatus]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[searched,setSearched]=useState(false);
+  const job=useRef<AbortController|null>(null),epoch=useRef(0),resultEpoch=useRef(-1),alive=useRef(true),gesture=useRef<Gesture|null>(null),svg=useRef<SVGSVGElement>(null),latestSource=useRef(sourceId);latestSource.current=sourceId;
+  const [calendar,setCalendar]=useState<number|null>(null),calendarRequest=useRef<number|null>(null),calendarSequence=useRef(0),calendarTrigger=useRef<HTMLButtonElement>(null),calendarFocus=useRef(false);
+- const calendarEntries=useMemo(()=>[...new Map([...privateSources,...sessions].map(session=>[session.reference.date,session.reference])).values()], [sessions,privateSources]);
++ const calendarEntries=useMemo(()=>[...new Map([...privateReferences,...sessions.map(row=>row.reference)].map(ref=>[ref.date,ref])).values()].sort((a,b)=>(a.date??'').localeCompare(b.date??'')), [sessions,privateReferences]);
+  const calendarWaiting=!!loadState||privatePending||ownerEpoch!==null&&privateSettledEpoch!==ownerEpoch;
+  const source=useMemo(()=>sourceSessions.find(s=>s.reference.id===sourceId),[sourceSessions,sourceId]),total=source?Math.min(source.chart.current.length,handoff?.id===sourceId?handoff.through:source.chart.current.length):0,start=Number(range.start),end=Number(range.end),valid=validPatternSelection(start,end,total);
+  const limited=!!source&&!!handoff&&handoff.id===sourceId&&handoff.through<source.chart.current.length;
+@@ -75,24 +82,42 @@
+  function invalidate(){rejected.current.clear();setSavedDraft(false);setSelected([]);stop();setMatches([]);setOutcomeMatches([]);setSearched(false);setError('');setStatus('');}
+  // Retain a draft through temporary verification, but never carry an account's
+  // authored text or save candidate into another account or a logged-out visit.
+- useEffect(()=>{let owner=learnerClient.captureContext();if(owner?.mode!=='account')owner=null;const check=()=>{if(owner&&!learnerClient.ownsCapture(owner)){releaseGesture();invalidate();setTitleOverride(null);setDescription('');setTradingStyle('');setClassification([]);setSaving(false);savedMetadata.current='';metadataDirty.current=false;dirtyDraft.current=false;pendingSave.current=false;setPrivateSources([]);setOwnerEpoch(null);owner=null;}const current=learnerClient.captureContext();if(current?.mode==='account'){owner=current;if(mockBrowser())setOwnerEpoch(current.epoch);}};const unsubscribe=learnerClient.subscribe(check);check();if(mockBrowser()&&!owner&&!learnerClient.getSnapshot().revalidating)void learnerClient.refresh();return()=>{unsubscribe();};},[]);
+- function openCalendar(){if(!alive.current||pendingSave.current||calendarWaiting||!calendarEntries.length||calendarRequest.current!==null)return;cancelGesture();const token=++calendarSequence.current;calendarRequest.current=token;setCalendar(token);}
++ useEffect(()=>{let owner=learnerClient.captureContext();if(owner?.mode!=='account')owner=null;const check=()=>{if(owner&&!learnerClient.ownsCapture(owner)){releaseGesture();invalidate();setTitleOverride(null);setDescription('');setTradingStyle('');setClassification([]);setSaving(false);savedMetadata.current='';metadataDirty.current=false;dirtyDraft.current=false;pendingSave.current=false;selectionRequest.current?.abort();selectionRequest.current=null;setSourceLoading('');sourceTouched.current=false;setPrivateReferences([]);setPrivateSources([]);setOwnerEpoch(null);owner=null;}const current=learnerClient.captureContext();if(current?.mode==='account'){owner=current;if(mockBrowser())setOwnerEpoch(current.epoch);}};const unsubscribe=learnerClient.subscribe(check);check();if(mockBrowser()&&!owner&&!learnerClient.getSnapshot().revalidating)void learnerClient.refresh();return()=>{unsubscribe();};},[]);
++ function openCalendar(){if(!alive.current||pendingSave.current||sourceLoading||calendarWaiting||!calendarEntries.length||calendarRequest.current!==null)return;sourceTouched.current=true;cancelGesture();const token=++calendarSequence.current;calendarRequest.current=token;setCalendar(token);}
+  function closeCalendar(token:number){if(!alive.current||calendarRequest.current!==token)return;calendarRequest.current=null;calendarFocus.current=true;setCalendar(null);}
+  useEffect(()=>{if(calendarWaiting&&calendar!==null)closeCalendar(calendar);},[calendarWaiting,calendar]);
+  function loadSource(next:Session){
+   cancelGesture();invalidate();latestSource.current=next.reference.id;setSourceId(next.reference.id);
+   const selection=openingSelection(15,next.chart.current.length);setRange({start:String(selection.start),end:String(selection.end)});
+  }
+- function chooseSource(id:string,token:number){if(pendingSave.current||!alive.current||calendarWaiting||calendarRequest.current!==token)return;const next=sourceSessions.find(session=>session.reference.id===id);if(!next||next.chart.current.length<2)return;loadSource(next);closeCalendar(token);}
++ async function chooseSource(id:string,token:number){
++  if(pendingSave.current||!alive.current||calendarWaiting||calendarRequest.current!==token||selectionRequest.current)return;
++  const next=sourceSessions.find(session=>session.reference.id===id);
++  if(next&&next.chart.current.length>=2){loadSource(next);closeCalendar(token);return;}
++  const ref=privateReferences.find(row=>row.id===id),owner=learnerClient.captureContext();
++  if(!ref||!isMockChartId(id))return;
++  if(owner?.mode!=='account'||!learnerClient.guard(owner)){setError('Account verification is in progress. Choose the date again once it finishes.');return;}
++  const controller=new AbortController(),signal=controller.signal;selectionRequest.current=controller;
++  closeCalendar(token);setSourceLoading(ref.date??id.slice(-13,-3));setError('');
++  const timeout=setTimeout(()=>controller.abort(),12000);
++  try{
++   const row=await loadOwnerPatternChart(ref,{signal});
++   await waitForCatalogAccount(learnerClient,owner,signal);
++   if(!alive.current||signal.aborted||selectionRequest.current!==controller||!learnerClient.guard(owner))return;
++   setPrivateSources(old=>[...old.filter(v=>v.reference.id!==row.reference.id),row]);loadSource(row);
++  }catch{if(alive.current&&selectionRequest.current===controller&&learnerClient.ownsCapture(owner))setError('Could not load the '+ref.date+' chart. Choose the date again to retry.');}
++  finally{clearTimeout(timeout);if(selectionRequest.current===controller){selectionRequest.current=null;setSourceLoading('');}}
++ }
+  function randomSource(event:{detail?:number}){
+-  if(pendingSave.current||!alive.current||(event.detail??0)>1)return;
++  if(pendingSave.current||!alive.current||sourceLoading||(event.detail??0)>1)return;
++  sourceTouched.current=true;
+   const next=randomPatternSession(randomSessions,latestSource.current);if(!next){setStatus('No sessions match these Open Type filters. Change or clear a filter.');return;}
+   // Retire any picker callback before switching, including callbacks retained by a closing dialog.
+   calendarRequest.current=null;calendarFocus.current=false;setCalendar(null);loadSource(next);setStatus(`Loaded ${next.reference.date}. Pattern reset to bars 1–${Math.min(15,next.chart.current.length)}.`);
+  }
+  useEffect(()=>{if(calendar===null&&calendarFocus.current){calendarFocus.current=false;calendarTrigger.current?.focus({preventScroll:true});}},[calendar]);
+- function setSelection(next:{start:number;end:number}){if(pendingSave.current)return;invalidate();setRange({start:String(next.start),end:String(next.end)});}
+- useEffect(()=>{alive.current=true;return()=>{alive.current=false;calendarRequest.current=null;epoch.current++;job.current?.abort();releaseGesture();}},[]);
++ function setSelection(next:{start:number;end:number}){if(pendingSave.current)return;sourceTouched.current=true;invalidate();setRange({start:String(next.start),end:String(next.end)});}
++ useEffect(()=>{alive.current=true;return()=>{alive.current=false;calendarRequest.current=null;selectionRequest.current?.abort();epoch.current++;job.current?.abort();releaseGesture();}},[]);
+  useEffect(()=>{
+   const controller=new AbortController();let current=true;initialized.current=false;setLoadError('');setLoadState('Loading and verifying historical charts…');
+   const timeout=setTimeout(()=>{controller.abort();if(current){setLoadError('Chart loading timed out. Please retry.');setLoadState('');}},15000);
+@@ -103,32 +128,46 @@
+  },[retry]);
+  useEffect(()=>{
+   const owner=mockBrowser()&&ownerEpoch!==null?learnerClient.captureContext():null,guard=()=>owner?.mode==='account'&&learnerClient.guard(owner);
+-  setPrivateWarning('');setPrivatePending(false);setPrivateSettledEpoch(null);
++  setPrivateWarning('');setOwnerSourcesPending(false);setPrivatePending(false);setPrivateSettledEpoch(null);
+   if(!guard()){setPrivateSettledEpoch(ownerEpoch);return;}
+-  const controller=new AbortController(),signal=controller.signal;let current=true;setPrivatePending(true);
+-  const warning=()=>{if(current){setPrivateWarning('Some of your additional MES chart dates could not be loaded. Historical dates are still available.');setPrivatePending(false);setPrivateSettledEpoch(ownerEpoch);}};
+-  const timeout=setTimeout(()=>{controller.abort();warning();},6000);
+-  loadOwnerPatternSources({signal,guard}).then(rows=>{
+-   if(current&&!signal.aborted&&guard())setPrivateSources(rows);
+-  }).catch(err=>{if(!signal.aborted&&err?.name!=='AbortError')warning();}).finally(()=>{clearTimeout(timeout);if(current&&!signal.aborted){setPrivatePending(false);setPrivateSettledEpoch(ownerEpoch);}});
++  const controller=new AbortController(),signal=controller.signal;let current=true;setPrivatePending(true);setOwnerSourcesPending(true);
++  const warning=()=>{if(current){setPrivateWarning('Some additional MES charts did not finish loading. Historical dates are still available.');setPrivatePending(false);setPrivateSettledEpoch(ownerEpoch);}};
++  const timeout=setTimeout(()=>{controller.abort();setOwnerSourcesPending(false);warning();},12000);
++  const allowed=()=>current&&!signal.aborted&&guard();
++  let catalogReceived=false;
++  let requestedId:string|undefined;try{requestedId=readPatternFinderLink(window.location.search)?.id;}catch{}
++  loadOwnerPatternSources({signal,guard,requestedId,onCatalog:refs=>{
++   if(!allowed())return;
++   catalogReceived=true;setPrivateReferences(refs);setPrivateSources(old=>old.filter(row=>refs.some(ref=>ref.id===row.reference.id&&ref.sha256===row.reference.sha256)));setPrivatePending(false);setPrivateSettledEpoch(ownerEpoch);
++  },onChart:row=>{
++   if(allowed())setPrivateSources(old=>[...old.filter(v=>v.reference.id!==row.reference.id),row]);
++  },onUnavailable:warning}).then(rows=>{
++   if(allowed()&&!catalogReceived){setPrivateReferences(rows.map(row=>row.reference));setPrivateSources(rows);}
++  }).catch(err=>{if(!signal.aborted&&err?.name!=='AbortError')warning();}).finally(()=>{clearTimeout(timeout);if(current&&!signal.aborted){setOwnerSourcesPending(false);setPrivatePending(false);setPrivateSettledEpoch(ownerEpoch);}});
+   return()=>{current=false;clearTimeout(timeout);controller.abort();};
+- },[retry,ownerEpoch]);
++ },[retry,privateRetry,ownerEpoch]);
+  useEffect(()=>{
+   if(!sessions.length||loadState||initialized.current&&sourceSessions.some(row=>row.reference.id===sourceId))return;
+   try{
+    const link=readPatternFinderLink(window.location.search);
+-   if(link&&isMockChartId(link.id)&&calendarWaiting&&!privateSources.length)return;
++   if(link&&isMockChartId(link.id)&&!privateSources.some(row=>row.reference.id===link.id)&&(calendarWaiting||ownerSourcesPending))return;
+    const transfer=resolvePatternFinderLink(sourceSessions,link),initial=transfer?.source??sourceSessions.at(-1);
+    if(!initial)return;
+    initialized.current=true;setLoadError('');setHandoff(link);
+    latestSource.current=initial.reference.id;setSourceId(initial.reference.id);
+    const selection=openingSelection(15,link?Math.min(link.through,initial.chart.current.length):initial.chart.current.length);setRange({start:String(selection.start),end:String(selection.end)});
+   }catch(err){setLoadError(errorMessage(err));}
+- },[sessions,sourceSessions,sourceId,privateSources,calendarWaiting,loadState]);
++ },[sessions,sourceSessions,sourceId,privateSources,calendarWaiting,loadState,ownerSourcesPending]);
++ useEffect(()=>{
++  if(loadState||!initialized.current||calendarWaiting||!sourceId||sourceTouched.current||dirtyDraft.current||metadataDirty.current||pendingSave.current||handoff||window.location.search)return;
++  const latest=calendarEntries.at(-1);
++  const wanted=latest&&sourceSessions.find(row=>row.reference.id===latest.id);
++  if(wanted&&(wanted.reference.date??'')>(source?.reference.date??''))loadSource(wanted);
++ },[loadState,calendarWaiting,calendarEntries,sourceSessions,sourceId,handoff]);
+  useEffect(()=>{const cancel=()=>cancelGesture(),hidden=()=>{if(document.hidden)cancel();};window.addEventListener('blur',cancel);window.addEventListener('pagehide',cancel);document.addEventListener('visibilitychange',hidden);return()=>{window.removeEventListener('blur',cancel);window.removeEventListener('pagehide',cancel);document.removeEventListener('visibilitychange',hidden);};},[]);
+  useEffect(()=>{const leave=()=>!pendingSave.current&&(!(metadataDirty.current||dirtyDraft.current)||window.confirm('Discard unsaved pattern notes?'));const unload=(event:BeforeUnloadEvent)=>{if(metadataDirty.current||dirtyDraft.current||pendingSave.current){event.preventDefault();event.returnValue='';}};const click=(event:MouseEvent)=>{if(!dirtyDraft.current&&!event.defaultPrevented&&(event.target as Element)?.closest?.('a[href]')&&!leave()){event.preventDefault();event.stopPropagation();}};window.addEventListener('beforeunload',unload);document.addEventListener('click',click);return()=>{window.removeEventListener('beforeunload',unload);document.removeEventListener('click',click);};},[]);
+  async function search(){
+-  if(!query||!alive.current||gesture.current||pendingSave.current||job.current)return;rejected.current.clear();setSavedDraft(false);stop();const token=epoch.current,controller=new AbortController();job.current=controller;setBusy(true);setMatches([]);setOutcomeMatches([]);setError('');setSearched(false);setStatus('Comparing candle patterns…');
++  if(!query||!alive.current||sourceLoading||gesture.current||pendingSave.current||job.current)return;sourceTouched.current=true;rejected.current.clear();setSavedDraft(false);stop();const token=epoch.current,controller=new AbortController();job.current=controller;setBusy(true);setMatches([]);setOutcomeMatches([]);setError('');setSearched(false);setStatus('Comparing candle patterns…');
+   try{const result=await rankPatternMatches(query,sessions,{earlierOnly:false,openingOnly:true,limit:OUTCOME_LIMIT,signal:controller.signal,onProgress:progress=>{if(alive.current&&epoch.current===token)setStatus(`Comparing patterns… ${progress.scanned.toLocaleString()} windows checked`);}});
+    if(!alive.current||controller.signal.aborted||epoch.current!==token)return;
+    resultEpoch.current=token;setMatches(result.matches.slice(0,MATCH_LIMIT));setOutcomeMatches(result.matches);setSelected(result.matches.slice(0,MATCH_LIMIT).map(m=>`${m.id}:${m.startBar}`));setSearched(true);setStatus(`${Math.min(MATCH_LIMIT,result.matches.length)} previews · ${result.matches.length} closest windows selected for outcomes from ${result.eligibleSessions} eligible sessions · ${result.scanned.toLocaleString()} windows compared${result.skippedSessions?` · ${result.skippedSessions} unavailable sessions skipped`:''}.`);
+@@ -176,10 +215,10 @@
+  return <div className={styles.page}>{!limited&&<AppHeader section="DAILY OPEN CLASSIFIER" current="/pattern-match"><LearnerAccountControl onBeforeNavigate={()=>!pendingSave.current&&(!(dirtyDraft.current||metadataDirty.current)||window.confirm('Discard unsaved pattern notes?'))} navigationWarning="Signing in leaves this page. Unsaved pattern selections and notes are not stored."/></AppHeader>}<main className={styles.main}>
+   <header className={styles.intro}><div><h1>Daily Open Classifier</h1><p>Compare the first 2–25 bars of a session with other market opens.</p></div>{!limited&&<nav className={styles.introActions} aria-label="Pattern tools"><a className={styles.encyclopediaButton} href="/pattern-encyclopedia">Daily Open Encyclopedia <span aria-hidden="true">↗</span></a></nav>}</header>
+   {handoff?.id===sourceId&&<p className={styles.notice}>Opening study · select where the opening pattern ends. Your simulator stays open in its original tab and scoring is unchanged. Close this tab to return.</p>}
+-  {privateWarning&&<p role="status" className={styles.notice}>{privateWarning}</p>}{loadState&&<p role="status" className={styles.notice}><LoadingIndicator label={loadState}/></p>}{loadError&&<div role="alert" className={styles.error}><p>{loadError}</p><button onClick={()=>setRetry(n=>n+1)}>Retry charts</button></div>}
++  {privateWarning&&<div role="status" className={styles.notice}>{privateWarning} <button type="button" disabled={!!sourceLoading||saving} onClick={()=>setPrivateRetry(n=>n+1)}>Retry dates</button></div>}{loadState&&<p role="status" className={styles.notice}><LoadingIndicator label={loadState}/></p>}{loadError&&<div role="alert" className={styles.error}><p>{loadError}</p><button onClick={()=>setRetry(n=>n+1)}>Retry charts</button></div>}
+   {source&&<>
+    <section className={styles.panel} aria-labelledby="pattern-select-title"><div className={styles.sectionHeader}><h2 id="pattern-select-title"><span>1</span> Select your pattern</h2><span className={styles.instrument}>{source.chart.instrument??'MES'} · 5 minute · EMA20</span></div>
+-    <fieldset disabled={saving} className={styles.controls}><label>Source session<button disabled={limited||calendarWaiting} ref={calendarTrigger} type="button" aria-haspopup="dialog" aria-expanded={calendar!==null} onClick={openCalendar}>{source.reference.date} · Choose date</button>{calendarWaiting&&!limited&&<small role="status"><LoadingIndicator label="Checking session dates…" size="small" /></small>}</label><button type="button" disabled={saving||limited||!randomSessions.length} onClick={randomSource}><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 6h3c5 0 7 12 12 12h3m-4-4 4 4-4 4M3 18h3c2 0 4-3 6-6s4-6 6-6h3m-4-4 4 4-4 4"/></svg> Random Session</button><label>Start bar<input type="number" value={1} readOnly/></label><label>End bar<input type="number" min="2" max={Math.min(25,total)} step="1" value={range.end} onChange={event=>{cancelGesture();invalidate();setRange(r=>({...r,end:event.target.value}));}}/></label></fieldset>
++    <fieldset disabled={saving} className={styles.controls}><label>Source session<button disabled={limited||calendarWaiting||!!sourceLoading} ref={calendarTrigger} type="button" aria-haspopup="dialog" aria-expanded={calendar!==null} onClick={openCalendar}>{source.reference.date} · Choose date</button>{!!sourceLoading&&<small role="status"><LoadingIndicator label={`Loading ${sourceLoading}…`} size="small"/></small>}{calendarWaiting&&!limited&&<small role="status"><LoadingIndicator label="Checking session dates…" size="small" /></small>}</label><button type="button" disabled={saving||limited||!!sourceLoading||!randomSessions.length} onClick={randomSource}><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 6h3c5 0 7 12 12 12h3m-4-4 4 4-4 4M3 18h3c2 0 4-3 6-6s4-6 6-6h3m-4-4 4 4-4 4"/></svg> Random Session</button><label>Start bar<input type="number" value={1} readOnly/></label><label>End bar<input type="number" min="2" max={Math.min(25,total)} step="1" value={range.end} onChange={event=>{sourceTouched.current=true;cancelGesture();invalidate();setRange(r=>({...r,end:event.target.value}));}}/></label></fieldset>
+     <fieldset className={styles.openFilters} disabled={saving||limited} aria-describedby="open-type-help"><legend>Open Type · Random Session</legend><label>Opening gap<select value={openGap} onChange={e=>setOpenGap(e.target.value)}><option value="">Any gap</option><option value="up">Gap Up</option><option value="down">Gap Down</option><option value="flat">No Gap</option></select></label><label>Opening EMA<select value={openEma} onChange={e=>setOpenEma(e.target.value)}><option value="">Any EMA position</option><option value="above">Mostly Above EMA</option><option value="below">Mostly Below EMA</option></select></label><p id="open-type-help">Gap: 08:30 open versus the previous recorded session’s final close. EMA: at least 4 of the first 6 five-minute closes above or below EMA20. Filters apply only to Random Session.</p><p role="status">{randomSessions.length?`${randomSessions.length} matching sessions`:'No sessions match. Change or clear a filter; your current chart is unchanged.'}</p></fieldset>
+     <p className={styles.small}>{source.reference.title}</p>
+     {priorBars.length>0&&<p className={styles.small}>{priorBars.length} prior-session bars shown for context only.{openingGap!==null?` Opening gap: ${openingGap>0?'+':''}${openingGap.toFixed(2)} points.`:''} Current-session selection starts at bar 1.</p>}
+@@ -188,7 +227,7 @@
+     <OpenClassificationFields tags={classification} disabled={saving||savedDraft} onChange={setClassification}/>
+     <label className={styles.slider}>Opening length <input disabled={saving} type="range" min="2" max={Math.min(25,total)} value={valid?end:2} onChange={event=>{cancelGesture();setSelection(openingSelection(Number(event.target.value),total));}} aria-label="Opening length"/><span>{valid?`Bars 1–${end}`:'Choose 2–25 bars'}</span></label>
+     {!valid&&<p role="alert" className={styles.error}>Choose an ending bar from 2 to 25 within this session. The highlighted range is not searched until it is valid.</p>}
+-    <div className={styles.actions}><button className={styles.primary} disabled={!query||busy||saving} onClick={()=>void search()}>{busy?'Finding patterns…':'Find 10 matches'}</button>{busy&&<button onClick={()=>{stop();resultEpoch.current=epoch.current;setStatus('Search canceled. Your selection and any previous matches are unchanged.');}}>Cancel search</button>}</div>
++    <div className={styles.actions}><button className={styles.primary} disabled={!query||busy||saving||!!sourceLoading} onClick={()=>void search()}>{busy?'Finding patterns…':'Find 10 matches'}</button>{busy&&<button onClick={()=>{stop();resultEpoch.current=epoch.current;setStatus('Search canceled. Your selection and any previous matches are unchanged.');}}>Cancel search</button>}</div>
+    </section>
+    <PatternOutcomes matches={outcomeMatches} sessions={sessions} ready={searched} sourceEndBar={valid?end:undefined}/>
+    <p className={styles.status} role="status" aria-live="polite">{status}</p>{(error||prepared.error)&&<p role="alert" className={styles.error}>{error||prepared.error}</p>}
+--- a/training-center-app/components/pattern-source-data.mjs
++++ b/training-center-app/components/pattern-source-data.mjs
+@@ -1,23 +1,43 @@
+-import {isMockChartId,PRIVATE_MES_MAX_SESSIONS} from '../lib/chart-catalog.mjs';
++import {isMockChartId} from '../lib/chart-catalog.mjs';
+ import {historicalPrefix,historicalGap} from '../lib/chart-match.mjs';
+-import {loadSimulatorCatalog,loadSimulatorChart} from './trade-simulator-data.mjs';
++import {loadOwnerSessionReferences} from '../public/modules/session-catalog.js';
++import {loadSimulatorChart} from './trade-simulator-data.mjs';
+ 
+-// Source-only charts are never sent to rankPatternMatches or added to the pinned index.
+-/** @param {{signal?:AbortSignal,fetcher?:typeof fetch,guard?:()=>boolean}} [options] */
+-export async function loadOwnerPatternSources({signal,fetcher=fetch,guard}={}){
+- if(typeof guard!=='function'||!guard())return [];
+- const verifiedFetch=(url,init)=>fetcher(url,{...init,redirect:'error',cache:'no-store'});
+- const refs=(await loadSimulatorCatalog({signal,fetcher:verifiedFetch,mock:'archive'})).filter(ref=>isMockChartId(ref.id));
+- if(refs.length>PRIVATE_MES_MAX_SESSIONS||signal?.aborted||!guard())return [];
++const verifiedFetcher=fetcher=>(url,init)=>fetcher(url,{...init,redirect:'error',cache:'no-store'});
++/** @param {import("../lib/chart-match.mjs").MatchReference} reference @param {{signal?:AbortSignal,fetcher?:typeof fetch}} [options] */
++export async function loadOwnerPatternChart(reference,{signal,fetcher=fetch}={}){
++ const chart=await loadSimulatorChart(reference,{signal,fetcher:verifiedFetcher(fetcher)});
++ historicalPrefix(chart,chart.current.length,{useEma:true});historicalGap(chart);
++ return {reference,chart};
++}
++
++// These are selectable sources, not additions to the immutable ranking index.
++// Publish references first. A slow or damaged chart must not hide other dates.
++/** @param {{signal?:AbortSignal,fetcher?:typeof fetch,guard?:()=>boolean,onCatalog?:(refs:any[])=>void,onChart?:(row:any)=>void,onUnavailable?:()=>void,requestedId?:string}} [options] */
++export async function loadOwnerPatternSources({signal,fetcher=fetch,guard,onCatalog,onChart,onUnavailable,requestedId}={}){
++ if(!guard?.())return [];
++ const catalog=await loadOwnerSessionReferences({signal,fetcher:verifiedFetcher(fetcher),mock:true});
++ const refs=catalog.filter(ref=>isMockChartId(ref.id)).sort((a,b)=>b.date.localeCompare(a.date));
++ if(signal?.aborted||!guard())return [];
++ onCatalog?.([...refs]);
++ // Only existing simulator handoffs may use archive-only IDs. They don't change the picker.
++ if(isMockChartId(requestedId)&&!refs.some(ref=>ref.id===requestedId)){
++  const archive=await loadOwnerSessionReferences({signal,fetcher:verifiedFetcher(fetcher),mock:'archive'});
++  const requested=archive.find(ref=>ref.id===requestedId);
++  if(requested)refs.unshift(requested);
++ }else if(requestedId){
++  const requested=refs.findIndex(ref=>ref.id===requestedId);
++  if(requested>0)refs.unshift(...refs.splice(requested,1));
++ }
+  const rows=[];
+- for(let start=0;start<refs.length;start+=8){
++ for(let start=0;start<refs.length;start+=4){
+   if(signal?.aborted||!guard())return [];
+-  const batch=await Promise.all(refs.slice(start,start+8).map(async reference=>{
+-   const chart=await loadSimulatorChart(reference,{signal,fetcher:verifiedFetch});
+-   historicalPrefix(chart,chart.current.length,{useEma:true});historicalGap(chart);
+-   return {reference,chart};
++  await Promise.all(refs.slice(start,start+4).map(async reference=>{
++   try{
++    const row=await loadOwnerPatternChart(reference,{signal,fetcher});
++    if(!signal?.aborted&&guard()){rows.push(row);onChart?.(row);}
++   }catch{if(!signal?.aborted&&guard())onUnavailable?.();}
+   }));
+-  rows.push(...batch);
+  }
+  return !signal?.aborted&&guard()?rows:[];
+ }
+--- a/training-center-app/components/trade-simulator-data.mjs
++++ b/training-center-app/components/trade-simulator-data.mjs
+@@ -1,4 +1,4 @@
+-import {isChartId,chartAssetPath,appendMockCatalog,MOCK_CATALOG_ENDPOINT,MES_ARCHIVE_ENDPOINT,displayChartTitle,isEarlySpyContext} from '../lib/chart-catalog.mjs';
++import {isChartId,chartAssetPath,displayChartTitle,isEarlySpyContext} from '../lib/chart-catalog.mjs';
+ async function getJson(path, signal, fetcher, maxBytes) {
+   const response = await fetcher(path, { signal, credentials:'same-origin' });
+   if (!response.ok) throw Object.assign(new Error('Chart data could not be loaded. Try again.'),{status:response.status});
+@@ -6,16 +6,7 @@
+   if (new TextEncoder().encode(text).length > maxBytes) throw new Error('Chart data is too large.');
+   return {data:JSON.parse(text),text};
+ }
+-async function loadCatalog(path,{signal,fetcher=fetch}={}) {
+-  const {data}=await getJson(path,signal,fetcher,512*1024);
+-  if(data.version!==1||!Array.isArray(data.sessions)||!data.sessions.length||data.sessions.length>1000||data.sessions.some(s=>!isChartId(s.id)||s.url!==chartAssetPath(s.id)||typeof s.title!=='string'||!/^[a-f0-9]{64}$/.test(s.sha256)))throw new Error('The chart catalog is invalid.');
+-  return data.sessions;
+-}
+-export async function loadSimulatorCatalog(options={}) {
+- const legacy=await loadCatalog('/charts/catalog.json',options);
+- if(!(options.mock??false))return legacy;
+- try{const rows=await loadCatalog(options.mock==='archive'?MES_ARCHIVE_ENDPOINT:MOCK_CATALOG_ENDPOINT,options);if(options.mock==='archive'){appendMockCatalog([],rows);return [...legacy,...rows];}return appendMockCatalog(legacy,rows);}catch(error){if(error?.status===404)return legacy;if(options.signal?.aborted||error?.name==='AbortError'||!options.onMockUnavailable)throw error;options.onMockUnavailable();return legacy;}
+-}
++export {loadSessionCatalog as loadSimulatorCatalog} from '../public/modules/session-catalog.js';
+ /** @param {{id:string,url:string,sha256:string}} reference @param {{signal?:AbortSignal,fetcher?:typeof fetch}} [options] */
+ export async function loadSimulatorChart(reference,{signal,fetcher=fetch}={}) {
+   if(!isChartId(reference.id)||reference.url!==chartAssetPath(reference.id))throw new Error('The chart reference is invalid.');
+--- a/training-center-app/data/bias-provenance.json
++++ b/training-center-app/data/bias-provenance.json
+@@ -3,8 +3,8 @@
+   "commit": "65b0d6ffa97b4558b63f72adfb2afd689f9fe1c3",
+   "rootSha256": "7e198aec2526d85bc409fe2c7c90a91b4e6b550ff450c1c1367ae6d06d398292",
+   "moduleSource": "Derived from index.html sources.alwaysin (base64 decode), with the reviewed Training Center-only initial-direction playback guard and prompt.",
+-  "moduleSha256": "ed2f496e5855cff41fb632fa883a5dc3419948dc70cc985d54b7951428baf7c7",
+-  "moduleBytes": 305475,
++  "moduleSha256": "60f6da25a2337279aacf4ceab88b71239adf2d617955243bf494f572b80fa447",
++  "moduleBytes": 304819,
+   "upstreamModuleSha256": "8454075ad9c856b871edeec16a7c2a1fccb51655a72b1b8fec170ce649c20249",
+   "upstreamModuleBytes": 167090,
+   "upstreamModuleSource": "index.html sources.alwaysin (base64 decode; no edits)",
+--- a/training-center-app/lib/chart-catalog.mjs
++++ b/training-center-app/lib/chart-catalog.mjs
+@@ -1,13 +1 @@
+-/** Strict versioned identities. Account mock practice never replaces a historic reference. */
+-const LEGACY=/^(?:mes1|es1)-\d{4}-\d{2}-\d{2}-(?:42|45|81)$/;
+-const MOCK=/^mesmock1-\d{4}-\d{2}-\d{2}-(?:42|45|78)$/;
+-export const PRIVATE_MES_MAX_SESSIONS=256;
+-export function isEarlySpyContext(chart){return /^mesmock1-2026-11-(?:23|24|25)-78$/.test(chart?.id??'')&&chart.source?.symbol==='SPY'&&chart.previousSession?.source==='observed-spy-session'&&!chart.previousSession.sourceRowsSha256;}
+-export const MOCK_CATALOG_ENDPOINT='/api/learner/mock-charts/catalog';
+-export const isMockChartId=id=>typeof id==='string'&&MOCK.test(id);
+-export const isChartId=id=>typeof id==='string'&&(LEGACY.test(id)||MOCK.test(id));
+-export const mockBrowser=()=>typeof location!=='undefined'&&location.origin==='https://dailybalancelogan.onrender.com';
+-export const chartAssetPath=id=>isChartId(id)?isMockChartId(id)?'/api/learner/mock-charts/'+id:'/charts/'+id+'.json':null;
+-export function appendMockCatalog(legacy,mock){const dates=new Set(legacy.map(r=>r.date??r.id.slice(-13,-3))),ids=new Set(legacy.map(r=>r.id));for(const row of mock){if(!isMockChartId(row.id)||row.url!==chartAssetPath(row.id)||row.date!==row.id.slice(-13,-3)||dates.has(row.date)||ids.has(row.id)||row.title!==displayChartTitle(row.id,row.title))throw Error('Mock practice must append a unique missing date.');dates.add(row.date);ids.add(row.id);}return [...legacy,...mock];}
+-export const MES_ARCHIVE_ENDPOINT='/api/learner/mock-charts/archive';
+-export const displayChartTitle=(id,title)=>isMockChartId(id)?'MES · '+id.slice(-13,-3)+' · '+id.slice(-2)+' bars':title;
++export {PRIVATE_MES_MAX_SESSIONS,isEarlySpyContext,MOCK_CATALOG_ENDPOINT,isMockChartId,isChartId,mockBrowser,chartAssetPath,appendMockCatalog,MES_ARCHIVE_ENDPOINT,displayChartTitle} from '../public/modules/session-catalog.js';
+--- a/training-center-app/public/modules/market-direction.html
++++ b/training-center-app/public/modules/market-direction.html
+@@ -314,15 +314,13 @@
+  return normalizeHostedSession(raw,entry);
+ }
+ let mockCatalogWarning=false;
++const getSharedSessionCatalog=()=>import('/modules/session-catalog.js');
+ async function readStagedCatalog(signal,_limit,archive=false){
+- const legacy=await readPublicJSON(HOSTED_CATALOG,signal,512*1024);
+- mockCatalogWarning=false;if(location.origin!=='https://dailybalancelogan.onrender.com'||!accountBridge.enabled||accountBridge.mode!=='account'||!accountBridge.guard())return legacy;
+- try{
+-  const {data}=await readPublicJSON(archive?'/api/learner/mock-charts/archive':'/api/learner/mock-charts/catalog',signal,512*1024),dates=new Set(legacy.data.sessions.map(r=>r.date));
+-  if(data?.version!==1||!Array.isArray(data.sessions)||data.sessions.length>256)throw Error('Invalid supplemental MES sessions.');
+-  for(const row of data.sessions){if(!/^mesmock1-\d{4}-\d{2}-\d{2}-(?:42|45|78)$/.test(row.id)||row.date!==row.id.slice(-13,-3)||row.url!=='/api/learner/mock-charts/'+row.id||!archive&&dates.has(row.date)||row.title!=='MES · '+row.date+' · '+row.id.slice(-2)+' bars')throw Error('Supplemental MES sessions may only add missing dates.');dates.add(row.date);}
+-  return {data:{...legacy.data,sessions:[...legacy.data.sessions,...data.sessions]}};
+- }catch(error){if(signal?.aborted||error?.name==='AbortError')throw error;mockCatalogWarning=error?.status!==404;return legacy;}
++ mockCatalogWarning=false;
++ const mock=location.origin==='https://dailybalancelogan.onrender.com'&&accountBridge.enabled&&accountBridge.mode==='account'&&accountBridge.guard();
++ const {loadSessionCatalog}=await getSharedSessionCatalog();
++ const sessions=await loadSessionCatalog({signal,mock:mock?(archive?'archive':true):false,onMockUnavailable:()=>{mockCatalogWarning=true;}});
++ return {data:{version:1,sessions}};
+ }
+ function normalizeCatalog(raw){if(!raw||raw.version!==1||!Array.isArray(raw.sessions)||raw.sessions.length>1000)throw Error('Unsupported or oversized chart catalog.');const seen=new Set();return raw.sessions.map(e=>{if(!e||typeof e.id!=='string'||!/^[a-z0-9][a-z0-9_-]{0,63}$/.test(e.id)||seen.has(e.id))throw Error('Invalid or duplicate session identifier.');seen.add(e.id);if(!['simulated','historical'].includes(e.kind)||!['MES','ES'].includes(e.instrument)||e.intervalMinutes!==5||!/^\d{4}-\d{2}-\d{2}$/.test(e.date)||!['rth','extended'].includes(e.range)||!/^[a-f0-9]{64}$/.test(e.sha256||''))throw Error('Invalid session catalog metadata.');return{id:e.id,title:safeText(e.title,80,'session title'),kind:e.kind,instrument:e.instrument,date:e.date,range:e.range,url:hostedURL(safeText(e.url,500,'session URL')),sha256:e.sha256}})}
+ function timestampValue(raw){const m=typeof raw==='string'&&raw.match(/^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})(?::00)?$/);if(!m)throw Error('Invalid Chicago-local timestamp.');const [year,month,day,hour,minute]=m.slice(1).map(Number),value=Date.UTC(year,month-1,day,hour,minute),d=new Date(value);if(year<2000||year>2100||hour>23||minute>59||minute%5||d.getUTCFullYear()!==year||d.getUTCMonth()!==month-1||d.getUTCDate()!==day)throw Error('Invalid five-minute timestamp.');return{value,date:d.toISOString().slice(0,10),minute:hour*60+minute,t:raw.slice(0,16)}}
+--- /dev/null
++++ b/training-center-app/public/modules/session-catalog.js
+@@ -0,0 +1,53 @@
++/** Strict versioned identities. One session directory for the Trade Simulator and Daily Open Classifier. */
++const LEGACY=/^(?:mes1|es1)-\d{4}-\d{2}-\d{2}-(?:42|45|81)$/;
++const MOCK=/^mesmock1-\d{4}-\d{2}-\d{2}-(?:42|45|78)$/;
++export const PRIVATE_MES_MAX_SESSIONS=256;
++export function isEarlySpyContext(chart){return /^mesmock1-2026-11-(?:23|24|25)-78$/.test(chart?.id??'')&&chart.source?.symbol==='SPY'&&chart.previousSession?.source==='observed-spy-session'&&!chart.previousSession.sourceRowsSha256;}
++export const MOCK_CATALOG_ENDPOINT='/api/learner/mock-charts/catalog';
++export const isMockChartId=id=>typeof id==='string'&&MOCK.test(id);
++export const isChartId=id=>typeof id==='string'&&(LEGACY.test(id)||MOCK.test(id));
++export const mockBrowser=()=>typeof location!=='undefined'&&location.origin==='https://dailybalancelogan.onrender.com';
++export const chartAssetPath=id=>isChartId(id)?isMockChartId(id)?'/api/learner/mock-charts/'+id:'/charts/'+id+'.json':null;
++export function appendMockCatalog(legacy,mock){const dates=new Set(legacy.map(r=>r.date??r.id.slice(-13,-3))),ids=new Set(legacy.map(r=>r.id));for(const row of mock){if(!isMockChartId(row.id)||row.url!==chartAssetPath(row.id)||row.date!==row.id.slice(-13,-3)||dates.has(row.date)||ids.has(row.id)||row.title!==displayChartTitle(row.id,row.title))throw Error('Mock practice must append a unique missing date.');dates.add(row.date);ids.add(row.id);}return [...legacy,...mock];}
++export const MES_ARCHIVE_ENDPOINT='/api/learner/mock-charts/archive';
++export const displayChartTitle=(id,title)=>isMockChartId(id)?'MES · '+id.slice(-13,-3)+' · '+id.slice(-2)+' bars':title;
++
++export const SESSION_CATALOG_PATH='/charts/catalog.json';
++
++async function loadCatalog(path,{signal,fetcher=fetch}={}) {
++ const limit=512*1024;
++ const response=await fetcher(path,{signal,credentials:'same-origin',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer'});
++ if(!response.ok)throw Object.assign(new Error('Chart dates could not be loaded. Try again.'),{status:response.status});
++ if(Number(response.headers?.get('Content-Length'))>limit)throw Error('The chart catalog is too large.');
++ const reader=response.body?.getReader();let text='';
++ if(reader){
++  const decoder=new TextDecoder('utf-8',{fatal:true});let size=0;
++  try{while(true){const {value,done}=await reader.read();if(done)break;size+=value.byteLength;if(size>limit)throw Error('The chart catalog is too large.');text+=decoder.decode(value,{stream:true});}text+=decoder.decode();}
++  catch(error){void reader.cancel().catch(()=>{});throw error;}finally{reader.releaseLock();}
++ }else{text=await response.text();if(new TextEncoder().encode(text).length>limit)throw Error('The chart catalog is too large.');}
++ const data=JSON.parse(text);
++ if(data?.version!==1||!Array.isArray(data.sessions)||!data.sessions.length||data.sessions.length>1000||data.sessions.some(s=>!s||!isChartId(s.id)||s.url!==chartAssetPath(s.id)||typeof s.title!=='string'||!/^[a-f0-9]{64}$/.test(s.sha256)))throw new Error('The chart catalog is invalid.');
++ return data.sessions;
++}
++export async function loadOwnerSessionReferences(options={}) {
++ try{
++  const rows=await loadCatalog(options.mock==='archive'?MES_ARCHIVE_ENDPOINT:MOCK_CATALOG_ENDPOINT,options);
++  if(rows.length>PRIVATE_MES_MAX_SESSIONS)throw Error('The chart catalog is too large.');
++  return appendMockCatalog([],rows);
++ }catch(error){if(error?.status===404&&!options.signal?.aborted)return [];throw error;}
++}
++export async function loadSessionCatalog(options={}) {
++ const legacy=await loadCatalog(SESSION_CATALOG_PATH,options);
++ if(!options.mock)return legacy;
++ try {
++  const rows=await loadOwnerSessionReferences(options);
++  if(legacy.length+rows.length>1000)throw Error('The chart catalog is too large.');
++  if(options.mock==='archive')return [...legacy,...rows];
++  return appendMockCatalog(legacy,rows);
++ }catch(error){
++  if(options.signal?.aborted||error?.name==='AbortError')throw error;
++  if(error?.status===404)return legacy;
++  if(!options.onMockUnavailable)throw error;
++  options.onMockUnavailable();return legacy;
++ }
++}
+--- a/training-center-app/tests/daily-spy-calendar.test.mjs
++++ b/training-center-app/tests/daily-spy-calendar.test.mjs
+@@ -4,7 +4,11 @@
+ import {readFileSync} from 'node:fs';
+ import {createHash} from 'node:crypto';
+ import {MockChartsRepository} from '../lib/learner/mock-charts.mjs';
++import {loadSessionCatalog} from '../public/modules/session-catalog.js';
+ import {loadSimulatorCatalog,loadSimulatorChart} from '../components/trade-simulator-data.mjs';
++import {loadOwnerPatternSources,loadOwnerPatternChart} from '../components/pattern-source-data.mjs';
++import {buildPatternWindow,rankPatternMatches} from '../lib/pattern-match.mjs';
++import {loadChartMatchSessions} from '../components/chart-match-data.mjs';
+ import {historicalGap} from '../lib/chart-match.mjs';
+ import {loadMDHistoryNormalizer} from '../scripts/build-history-candle-index.mjs';
+ const root=new URL('../',import.meta.url);
+@@ -14,7 +18,7 @@
+ const bars=(date,count)=>Array.from({length:count},(_,i)=>{
+  const m=510+i*5;return {t:date+' '+String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'),o:7000,h:7001,l:6999,c:7000.25};
+ });
+-const allDates=['2024-07-18','2025-07-03','2025-11-28','2025-12-24','2026-11-17','2026-11-18','2026-11-19','2026-11-20','2026-11-23','2026-11-24','2026-11-25','2026-11-27','2026-11-30'];
++const allDates=['2024-07-18','2025-07-03','2025-11-28','2025-12-24','2026-11-17','2026-11-18','2026-11-19','2026-11-20','2026-11-23','2026-11-24','2026-11-25','2026-11-27','2026-11-30','2026-12-01'];
+ function chartFor(date){
+  const half=date==='2026-11-27',early=/^2026-11-2[345]$/.test(date),priorHalf=date==='2026-11-30',count=half?42:78;
+  const priorDate=priorHalf?'2026-11-27':half?'2026-11-25':new Date(Date.parse(date+'T12:00Z')-86400000).toISOString().slice(0,10),past=bars(priorDate,priorHalf?42:78);
+@@ -27,13 +31,13 @@
+  const legacy=JSON.parse(readFileSync(new URL('public/charts/catalog.json',root),'utf8'));
+  const repo=new MockChartsRepository({owned:async(p,n,w,run)=>run({query:async(q,[id,parameter])=>({rows:id==='owner'?(q.includes('LIMIT')?rows.slice(0,parameter):rows.filter(v=>v.chart_id===parameter)):[]})},{id:p.id},{expires_at:100})},{catalog:async()=>legacy});
+  const owner={id:'owner',expiresAt:100}, refs=await repo.read(owner,0);
+- assert.equal(refs.sessions.length,13);
++ assert.equal(refs.sessions.length,14);
+  await assert.rejects(repo.read({...owner,id:'not-owner'},0),{status:404});
+  const fetcher=async path=>new Response(path==='/charts/catalog.json'?JSON.stringify(legacy):path.endsWith('/catalog')?JSON.stringify(refs):await repo.read(owner,0,path.split('/').at(-1)));
+- const readCalendar=vm.runInNewContext(between('let mockCatalogWarning=false;','function normalizeCatalog(raw)')+'\nreadStagedCatalog',{HOSTED_CATALOG:'/charts/catalog.json',accountBridge:{enabled:true,mode:'account',guard:()=>true},location:{origin:'https://dailybalancelogan.onrender.com'},readPublicJSON:async path=>({data:await(await fetcher(path)).json()})});
+- const calendar=await readCalendar();assert.equal(calendar.data.sessions.length,738);
++ const readCalendar=vm.runInNewContext(between('let mockCatalogWarning=false;','function normalizeCatalog(raw)').replace(/^const getSharedSessionCatalog=.*$/m,'')+'\nreadStagedCatalog',{HOSTED_CATALOG:'/charts/catalog.json',accountBridge:{enabled:true,mode:'account',guard:()=>true},location:{origin:'https://dailybalancelogan.onrender.com'},getSharedSessionCatalog:async()=>({loadSessionCatalog:options=>loadSessionCatalog({...options,fetcher})})});
++ const calendar=await readCalendar();assert.equal(calendar.data.sessions.length,739);
+  const list=await loadSimulatorCatalog({mock:true,fetcher});
+- assert.equal(list.length,738);
++ assert.equal(list.length,739);
+  const normalizeHostedSession=loadMDHistoryNormalizer(root);
+  const normalVerified=vm.runInNewContext(between('async function normalizeVerifiedHostedSession','let mockCatalogWarning=false;')+'\nnormalizeVerifiedHostedSession',{normalizeHostedSession:(chart,entry)=>normalizeHostedSession(chart,entry,{localMock:true}),digestBytes:async b=>digest(b),TextEncoder});
+  for(const entry of list.slice(-5)){
+@@ -45,3 +49,40 @@
+   assert.deepEqual(JSON.parse(JSON.stringify(sim.previousSession.bars)).slice(-12),raw.prior);
+  }
+ });
++
++test('Dec 1 is selectable from the same catalog even while another chart is slow or fails',async()=>{
++ const chart=chartFor('2026-12-01'),older=chartFor('2026-11-30');
++ const reference=chart=>({id:chart.id,date:chart.date,title:'MES · '+chart.date+' · 78 bars',instrument:'MES',intervalMinutes:5,kind:'historical',range:'rth',url:'/api/learner/mock-charts/'+chart.id,sha256:digest(JSON.stringify(chart))});
++ const current=reference(chart),prior=reference(older),calls=[];
++ let failOlder, gotRefs,gotChart,unavailable=0;
++ const problem=new Promise(resolve=>{failOlder=resolve;});
++ const selected=new Promise(resolve=>{gotChart=resolve;});
++ const fetcher=async(path,options)=>{
++  calls.push(path);
++  if(path==='/api/learner/mock-charts/catalog'){
++   assert.equal(options.cache,'no-store');assert.equal(options.credentials,'same-origin');
++   return Response.json({version:1,sessions:[prior,current]});
++  }
++  if(path===prior.url)return problem;
++  if(path===current.url)return new Response(JSON.stringify(chart));
++  if(path.startsWith('/charts/')||path==='/modules/chart-match-index.json')return new Response(readFileSync(new URL('public'+path,root)));
++  throw Error('Unexpected request: '+path);
++ };
++ const loading=loadOwnerPatternSources({fetcher,guard:()=>true,onCatalog:refs=>{gotRefs=refs;},onChart:gotChart,onUnavailable:()=>unavailable++});
++ const hydrated=await selected;
++ assert.deepEqual(calls,['/api/learner/mock-charts/catalog',current.url,prior.url]);
++ assert.deepEqual(gotRefs,[current,prior]);
++ const fromPicker=await loadOwnerPatternChart(gotRefs[0],{fetcher});
++ const calendar=await loadSimulatorCatalog({fetcher,mock:true});
++ assert.deepEqual(calendar.at(-1),fromPicker.reference);
++ assert.equal(hydrated.reference.id,fromPicker.reference.id);
++ assert.equal(historicalGap(fromPicker.chart).gapPoints,-.25);
++ const baseline=await loadChartMatchSessions({fetcher});
++ const query=buildPatternWindow(fromPicker,1,15);
++ const result=await rankPatternMatches(query,baseline,{openingOnly:true,limit:25,yieldControl:async()=>{}});
++ assert.equal(result.matches.length,25);
++ assert.ok(result.matches.every(row=>row.id!==current.id&&row.startBar===1));
++ failOlder(new Response('',{status:503}));
++ assert.deepEqual((await loading).map(row=>row.reference.id),[current.id]);
++ assert.equal(unavailable,1);
++});
+--- a/training-center-app/tests/pattern-finder-link.test.mjs
++++ b/training-center-app/tests/pattern-finder-link.test.mjs
+@@ -16,7 +16,7 @@
+  let opened,location;const tab={opener:{},location:{replace:url=>location=url}};openPatternFinderTab(patternFinderUrl(opts),{open:(...args)=>{opened=args;return tab;}});assert.deepEqual(opened,['about:blank','_blank']);assert.equal(tab.opener,null);assert.match(location,/through=81/);
+ });
+ test('finder constrains source and hides navigation that could reveal its future',()=>{
+- const source=fs.readFileSync('components/pattern-match.tsx','utf8');assert.match(source,/Math.min\(source.chart.current.length,handoff\?\.id===sourceId\?handoff.through/);assert.match(source,/hideNavigation=\{limited\}/);assert.match(source,/<button disabled=\{limited\|\|calendarWaiting\} ref=\{calendarTrigger\}/);assert.match(source,/disabled=\{saving\|\|limited\}/);
++ const source=fs.readFileSync('components/pattern-match.tsx','utf8');assert.match(source,/Math.min\(source.chart.current.length,handoff\?\.id===sourceId\?handoff.through/);assert.match(source,/hideNavigation=\{limited\}/);assert.match(source,/<button disabled=\{limited\|\|calendarWaiting\|\|!!sourceLoading\} ref=\{calendarTrigger\}/);assert.match(source,/disabled=\{saving\|\|limited\}/);
+  const editor=fs.readFileSync('components/pattern-encyclopedia.tsx','utf8');assert.match(editor,/savedId&&!hideNavigation/);
+  for(const file of ['components/trade-simulator.tsx','public/modules/market-direction.html'])assert.match(fs.readFileSync(file,'utf8'),/Open in Daily Open Classifier/);
+ });
+--- a/training-center-app/tests/pattern-source-ui.test.mjs
++++ b/training-center-app/tests/pattern-source-ui.test.mjs
+@@ -11,19 +11,19 @@
+ const make=(id,date,total)=>({reference:{id,title:date,date,sha256:'a'.repeat(64)},chart:{id,current:Array.from({length:total},()=>({t:date+' 08:30',o:1,h:2,l:1,c:2}))}}),base=make('mes1-2026-11-13-81','2026-11-13',81),extra=make('mesmock1-2026-11-20-78','2026-11-20',78);
+ const walk=(node,f)=>!node||typeof node!=='object'?[]:Array.isArray(node)?node.flatMap(n=>walk(n,f)):[...(f(node)?[node]:[]),...walk(node.props?.children,f)];
+ const text=node=>Array.isArray(node)?node.map(text).join(''):node&&typeof node==='object'?text(node.props?.children):String(node??'');
+-function harness({search='',hasOwner=true,comparisonSessions=[base],matches=[]}={}){
++function harness({search='',hasOwner=true,comparisonSessions=[base],matches=[],manualChart=null}={}){
+  let position=0,dirty=true,tree,owner=hasOwner?{mode:'account',epoch:1}:null,pending=[],resolve,listener;const states=[],refs=[],effects=[],memos=[],timers=new Map();
+  const jsx=(type,props)=>({type,props});const changed=(a,b)=>!a||a.length!==b.length||b.some((x,i)=>x!==a[i]);
+  const hooks={useState(v){const i=position++;if(!(i in states))states[i]=typeof v==='function'?v():v;return[states[i],value=>{const next=typeof value==='function'?value(states[i]):value;if(!Object.is(next,states[i])){states[i]=next;dirty=true;}}];},useRef(v){const i=position++;return refs[i]??={current:v};},useMemo(f,deps){const i=position++;if(changed(memos[i]?.deps,deps))memos[i]={deps,value:f()};return memos[i].value;},useEffect(f,deps){const i=position++;if(changed(effects[i]?.deps,deps))pending.push(()=>{effects[i]?.clean?.();effects[i]={deps,clean:f()};});}};
+- const ownerPromise=new Promise(r=>{resolve=r}),archiveSignals=[];
++ const ownerPromise=new Promise(r=>{resolve=r}),archiveSignals=[];let deliverCatalog;const chartRequests=[];
+  const client={captureContext:()=>owner,ownsCapture:x=>x===owner,guard:x=>x===owner,getSnapshot:()=>({revalidating:false}),refresh:async()=>{},subscribe:f=>{listener=f;return()=>{};}};
+- const calendar=()=>null,action=()=>null;const deps={react:hooks,'react/jsx-runtime':{jsx,jsxs:jsx,Fragment:'fragment'},'./chart-match-data.mjs':{loadChartMatchSessions:async()=>comparisonSessions},'./pattern-source-data.mjs':{loadOwnerPatternSources:({signal})=>{archiveSignals.push(signal);return ownerPromise;}},'../lib/learner/client.mjs':{learnerClient:client},'../lib/chart-catalog.mjs':{mockBrowser:()=>true,isMockChartId:id=>id.startsWith('mesmock1-')},'../lib/chart-match.mjs':{historicalPrefix:(c,n)=>c.current.slice(0,n),historicalGap:()=>({gapPoints:1})},'../lib/pattern-match.mjs':{buildPatternWindow:()=>matches.length?{}:null,rankPatternMatches:async()=>({matches,eligibleSessions:comparisonSessions.length,scanned:100})},'../lib/pattern-study-snapshot.mjs':{patternStudySnapshot:()=>({source:{chartId:base.reference.id},matches:[]})},'./pattern-candles':{default:Chart},'../lib/pattern-selection.mjs':selection,'../lib/pattern-open-type.mjs':{filterOpenSessions:s=>s},'../public/modules/pattern-finder-link.js':links,'./trade-session-calendar':{default:calendar},'./pattern-match.module.css':{default:{}},'./pattern-encyclopedia':{PatternSavePanel:action},'../lib/open-classification.mjs':opening,'./open-classification':{OpenClassificationFields:action}};
++ const calendar=()=>null,action=()=>null;const deps={react:hooks,'react/jsx-runtime':{jsx,jsxs:jsx,Fragment:'fragment'},'./chart-match-data.mjs':{loadChartMatchSessions:async()=>comparisonSessions},'./pattern-source-data.mjs':{loadOwnerPatternSources:({signal,onCatalog})=>{archiveSignals.push(signal);deliverCatalog=onCatalog;return ownerPromise;},loadOwnerPatternChart:(reference,options)=>{chartRequests.push({reference,options});return manualChart;}},'../lib/catalog-account-ready.mjs':{waitForCatalogAccount:async()=>{}},'../lib/learner/client.mjs':{learnerClient:client},'../lib/chart-catalog.mjs':{mockBrowser:()=>true,isMockChartId:id=>id.startsWith('mesmock1-')},'../lib/chart-match.mjs':{historicalPrefix:(c,n)=>c.current.slice(0,n),historicalGap:()=>({gapPoints:1})},'../lib/pattern-match.mjs':{buildPatternWindow:()=>matches.length?{}:null,rankPatternMatches:async()=>({matches,eligibleSessions:comparisonSessions.length,scanned:100})},'../lib/pattern-study-snapshot.mjs':{patternStudySnapshot:()=>({source:{chartId:base.reference.id},matches:[]})},'./pattern-candles':{default:Chart},'../lib/pattern-selection.mjs':selection,'../lib/pattern-open-type.mjs':{filterOpenSessions:s=>s},'../public/modules/pattern-finder-link.js':links,'./trade-session-calendar':{default:calendar},'./pattern-match.module.css':{default:{}},'./pattern-encyclopedia':{PatternSavePanel:action},'../lib/open-classification.mjs':opening,'./open-classification':{OpenClassificationFields:action}};
+  const events={addEventListener(){},removeEventListener(){}};const exports={};vm.runInNewContext(code,{exports,require:n=>deps[n]??{default:action},window:{location:{search},...events},document:{...events},AbortController,Error,Math,Object,Map,Set,Array,JSON,setTimeout:(f,ms)=>{const id=Symbol();timers.set(id,{f,ms});return id;},clearTimeout:id=>timers.delete(id)});
+  const flush=()=>{let rounds=0;while(dirty){if(++rounds>20)throw Error('hook loop');dirty=false;position=0;tree=exports.default();const callbacks=pending;pending=[];callbacks.forEach(f=>f());}return tree;};
+  const tick=async()=>{for(let i=0;i<12;i++){flush();await Promise.resolve();}return flush();};
+- return{tick,flush,calendar,archiveSignals,resolve:()=>resolve([extra]),timeout:ms=>{for(const [id,t]of [...timers])if(t.ms===ms){timers.delete(id);t.f();}},signOut:()=>{owner=null;listener();}};
++ return{tick,flush,calendar,archiveSignals,chartRequests,deliverCatalog:refs=>deliverCatalog(refs),resolve:()=>resolve([extra]),timeout:ms=>{for(const [id,t]of [...timers])if(t.ms===ms){timers.delete(id);t.f();}},signOut:()=>{owner=null;listener();}};
+ }
+-test('historical chart is usable during a hung owner source request, timeout leaves selection intact',async()=>{const h=harness(),tree=await h.tick();assert(text(tree).includes(base.reference.date+' · Choose date'));const range=()=>walk(h.flush(),n=>n.type==='input'&&n.props.type==='number')[1];range().props.onChange({target:{value:'5'}});h.timeout(6000);const after=await h.tick();assert.equal(h.archiveSignals.at(-1).aborted,true);assert.equal(range().props.value,'5');assert(text(after).includes('Historical dates are still available'));});
++test('historical chart is usable during a hung owner source request, timeout leaves selection intact',async()=>{const h=harness(),tree=await h.tick();assert(text(tree).includes(base.reference.date+' · Choose date'));const range=()=>walk(h.flush(),n=>n.type==='input'&&n.props.type==='number')[1];range().props.onChange({target:{value:'5'}});h.timeout(12000);const after=await h.tick();assert.equal(h.archiveSignals.at(-1).aborted,true);assert.equal(range().props.value,'5');assert(text(after).includes('Historical dates are still available'));});
+ test('late owner source joins calendar and Random without overwriting an edited historical selection',async()=>{const h=harness();await h.tick();const range=()=>walk(h.flush(),n=>n.type==='input'&&n.props.type==='number')[1];range().props.onChange({target:{value:'4'}});h.resolve();await h.tick();assert.equal(range().props.value,'4');const buttons=()=>walk(h.flush(),n=>n.type==='button');buttons().find(n=>text(n).includes('Choose date')).props.onClick();const picker=walk(h.flush(),n=>n.type===h.calendar)[0];assert.equal(picker.props.entries.length,2);assert(picker.props.entries.some(x=>x.id===extra.reference.id));picker.props.onClose();buttons().find(n=>text(n).includes('Random Session')).props.onClick({detail:1});assert(text(h.flush()).includes(extra.reference.date+' · Choose date'));h.signOut();assert(!text(await h.tick()).includes(extra.reference.date+' · Choose date'));});
+ test('private handoff resolves when owner chart arrives; unavailable signed-out handoff ends loading',async()=>{const search=patternFinderUrl();function patternFinderUrl(){return '?'+links.patternFinderUrl({...extra.reference,revealed:2,total:78}).split('?')[1];}const h=harness({search});await h.tick();h.resolve();assert(text(await h.tick()).includes(extra.reference.date+' · Choose date'));const guest=harness({search,hasOwner:false});const tree=await guest.tick();assert(!text(tree).includes('Loading and verifying historical charts'));assert(text(tree).includes('exact simulator chart is unavailable'));});
+ 
+@@ -66,7 +66,7 @@
+  assert.equal(walk(ready,n=>n.type==='input'&&n.props.type==='number')[1].props.value,'6');
+  dateButton(ready).props.onClick();
+  assert.equal(walk(h.flush(),n=>n.type===h.calendar)[0].props.entries.length,2);
+- const timed=harness();await timed.tick();timed.timeout(6000);const fallback=await timed.tick();
++ const timed=harness();await timed.tick();timed.timeout(12000);const fallback=await timed.tick();
+  assert.equal(dateButton(fallback).props.disabled,false);dateButton(fallback).props.onClick();
+  assert.equal(walk(timed.flush(),n=>n.type===timed.calendar)[0].props.entries.length,1);
+ });
+@@ -87,3 +87,18 @@
+  assert.doesNotMatch(text(results),/Expectation/);
+  assert.ok(text(results).indexOf('Save your pattern')<text(results).indexOf('Closest patterns'));
+ });
++
++
++test('chooser opens before private candle preload, fetches Dec 1 by exact reference, and uses its chart',async()=>{
++ const latest=make('mesmock1-2026-12-01-78','2026-12-01',78);
++ let respond;const h=harness({matches:[base.reference],manualChart:new Promise(resolve=>{respond=resolve;})});
++ const getButton=tree=>walk(tree,n=>n.type==='button'&&text(n).includes('Choose date'))[0];
++ assert.equal(getButton(await h.tick()).props.disabled,true);
++ h.deliverCatalog([latest.reference,extra.reference]);
++ const ready=await h.tick();assert.equal(getButton(ready).props.disabled,false);getButton(ready).props.onClick();
++ const picker=walk(h.flush(),n=>n.type===h.calendar)[0];assert.equal(picker.props.entries.at(-1).id,latest.reference.id);
++ picker.props.onChoose(latest.reference.id);
++ assert.equal(h.chartRequests.length,1);assert.equal(h.chartRequests[0].reference,latest.reference);
++ respond(latest);assert.match(text(await h.tick()),/2026-12-01 · Choose date/);
++ assert.equal(walk(h.flush(),n=>n.type==='button'&&text(n)==='Find 10 matches')[0].props.disabled,false);
++});
