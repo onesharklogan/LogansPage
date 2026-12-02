@@ -136,8 +136,8 @@
   },
   {
     "path": "app/pattern-match/page.tsx",
-    "bytes": 298,
-    "sha256": "74a2aa150660771246734c9dee1b1efa57cac96d76c4a1ccd87e0fa71f33afd3"
+    "bytes": 300,
+    "sha256": "f66c56966cdba91c53e7503e8b6f8efce56746d159f321700dafe8414f843e60"
   },
   {
     "path": "app/sign-in/page.tsx",
@@ -171,8 +171,8 @@
   },
   {
     "path": "app/training/page.tsx",
-    "bytes": 5142,
-    "sha256": "61143bfee2f73f49656ad28067f25c624c27eae71d6448a691f5330624e3f196"
+    "bytes": 5141,
+    "sha256": "6a9a2bfa020c83048a37f652fca2b192601efc4cc90519aedf418b1f7e11a931"
   },
   {
     "path": "components/account-market-direction.tsx",
@@ -221,8 +221,8 @@
   },
   {
     "path": "components/app-navigation.tsx",
-    "bytes": 4054,
-    "sha256": "7d173f711452109b166c9e74165747da8929cfadda09d338f8cd584c4b7da385"
+    "bytes": 4061,
+    "sha256": "b8032d8daf299842d1b369ebd7fc71e7d1046f4d4b9c2da33170a8f49941449e"
   },
   {
     "path": "components/appearance-option.tsx",
@@ -571,8 +571,8 @@
   },
   {
     "path": "components/pattern-encyclopedia.tsx",
-    "bytes": 34412,
-    "sha256": "5df53711864bcf6205ddb2ecf5ecf8df0218afbf5700c9232b14447e9c1a5dc4"
+    "bytes": 33805,
+    "sha256": "928edeb85758c2a0296edaa4af9c19186c683daa73fcb270a6cf4c3724f838f6"
   },
   {
     "path": "components/pattern-match.module.css",
@@ -581,8 +581,8 @@
   },
   {
     "path": "components/pattern-match.tsx",
-    "bytes": 33161,
-    "sha256": "f946cfb118a219bf219ba59437777434d8a532ec342580d771bc2a146023c4d0"
+    "bytes": 32593,
+    "sha256": "ab5f376fb306f366d2e64d8a8ddc8d317c4eee4dd46af653b8cf5a71727d325e"
   },
   {
     "path": "components/pattern-outcomes.tsx",
@@ -751,18 +751,18 @@
   },
   {
     "path": "components/trade-simulator.tsx",
-    "bytes": 119323,
-    "sha256": "72d458e1a501aaecdf7f82c16a7a5ae9a6a8994192fa9fbbedcbac24b2be5f42"
+    "bytes": 119344,
+    "sha256": "faed5ab01082c5e034289050729c3bc774b5ff3ca8321c1888be8e94a6959f49"
   },
   {
     "path": "components/trading-style-select.tsx",
-    "bytes": 1154,
-    "sha256": "e9cb6f63a8fee07303478d9b0429c21a395ddc512d1080ae90e4bd3a2d3aed24"
+    "bytes": 918,
+    "sha256": "83adc11683c57643843f29e6d8ed65deae10cd2a45b75dbd76e270c5e190c375"
   },
   {
     "path": "data/bias-provenance.json",
     "bytes": 30044,
-    "sha256": "e860eade481eb311338a52425c2388946a7cf43f48b948e44715bf2123e75751"
+    "sha256": "ad354eaeb7730012104f7205290c2dc979bcac1514d980dfe797c8c824b604ca"
   },
   {
     "path": "data/candlestick-loading-provenance.json",
@@ -1181,8 +1181,8 @@
   },
   {
     "path": "lib/learner/pattern-repository.mjs",
-    "bytes": 14280,
-    "sha256": "53faeeefe01afed98c2f1e04f73d063fcdaf0b8358d08e87f8db1e38dd08c4ab"
+    "bytes": 15625,
+    "sha256": "39912855d02ead56748eab6b8fae1a19ea52ca1b005d4aa33a92eff09365f1b4"
   },
   {
     "path": "lib/learner/practice-markups.mjs",
@@ -1211,8 +1211,8 @@
   },
   {
     "path": "lib/learner/server.mjs",
-    "bytes": 24122,
-    "sha256": "e0384aedc93330f3d9ae1929b99d109448eac185d09f3c44bd6f8a866b9dbe61"
+    "bytes": 24140,
+    "sha256": "15de05f12e6dcc594218975b4b681e07317bdeb5264c19914f17bcd5a8ade5fa"
   },
   {
     "path": "lib/learner/stats.mjs",
@@ -1246,8 +1246,13 @@
   },
   {
     "path": "lib/pattern-encyclopedia-client.mjs",
-    "bytes": 10215,
-    "sha256": "5950fbb256cc6cab59d2486fc9fd83d9cb4c650403c0689c1e8d8708d2988b14"
+    "bytes": 10253,
+    "sha256": "28e99280f54d84a0341903a92ce5839ee518b62c67a96d50f38a5e1af69c2af8"
+  },
+  {
+    "path": "lib/pattern-entry-type.mjs",
+    "bytes": 299,
+    "sha256": "a20759b6f46d1ff6fc53be71647b3cb86062d34ca56787398dad9562e0024573"
   },
   {
     "path": "lib/pattern-match.mjs",
@@ -5751,8 +5756,8 @@
   },
   {
     "path": "public/modules/market-direction.html",
-    "bytes": 305454,
-    "sha256": "9a9e10b131b8d3f64dd07afa6f7a98e80ff577c7ff009450ac19b12704ae190f"
+    "bytes": 305475,
+    "sha256": "ed2f496e5855cff41fb632fa883a5dc3419948dc70cc985d54b7951428baf7c7"
   },
   {
     "path": "public/modules/market-preview-isolation.js",
@@ -5766,8 +5771,8 @@
   },
   {
     "path": "public/modules/pattern-finder-link.js",
-    "bytes": 2068,
-    "sha256": "51c27a896b9b43bb0022284b19bcb55e0c3f838735a9820b6bd9ef6518b47fb0"
+    "bytes": 2103,
+    "sha256": "c0926ef517525a3c9400d4e513c5b3a98d28c726a28a6ca7018c2bd8c1873fc6"
   },
   {
     "path": "public/modules/practice-device.js",
@@ -5991,8 +5996,8 @@
   },
   {
     "path": "tests/catalog-empty-retry.test.mjs",
-    "bytes": 3463,
-    "sha256": "e942218957ec5c914ad6ec99ea934b1956cd1be3da492227d238a193d1a3a9af"
+    "bytes": 3459,
+    "sha256": "575b7175f6d8943a686b06403c429e107f8b9f34f90f7f16fac8adaa35c0d5ba"
   },
   {
     "path": "tests/chart-match-automatic-algorithm-independent.test.mjs",
@@ -6061,8 +6066,8 @@
   },
   {
     "path": "tests/daily-open-encyclopedia.test.mjs",
-    "bytes": 7498,
-    "sha256": "adc98cbd3305d25f80f49cdbfeb75cd2a7295cb7673723dba97d1a9e1cf26410"
+    "bytes": 9009,
+    "sha256": "16daf280d7e191ed1aed9a6c463c483dd77c2d60456fdf38bdbee3441823b2f6"
   },
   {
     "path": "tests/daily-positivity-ui.test.mjs",
@@ -6111,8 +6116,8 @@
   },
   {
     "path": "tests/daily-trading-slide.test.mjs",
-    "bytes": 9009,
-    "sha256": "056613cab51f39050c50f9376f3b5563acc92512bea4559dd4655f63aeef0a10"
+    "bytes": 9572,
+    "sha256": "63c5d8f122727af7d122d50ae8ea93fe1534c88a6c4c4e85bfabe2d460155e15"
   },
   {
     "path": "tests/daily-unified-navigation.test.mjs",
@@ -6231,8 +6236,8 @@
   },
   {
     "path": "tests/pattern-finder-link.test.mjs",
-    "bytes": 2749,
-    "sha256": "afcf10000e502f7aa4cacde37caada706581a1f7e88a55eca6016c67e5e1d515"
+    "bytes": 2756,
+    "sha256": "f4573fbf265c7999acf7a772f03120cd5fd75545e3256a7b75b8c34685564c62"
   },
   {
     "path": "tests/pattern-open-type.test.mjs",
@@ -6256,8 +6261,8 @@
   },
   {
     "path": "tests/pattern-source-ui.test.mjs",
-    "bytes": 10181,
-    "sha256": "cacef569bbc811c2e0197bec9fa4bec86651dcd460ae7a1b736d4154b5125fb3"
+    "bytes": 11305,
+    "sha256": "9e55456cbeaab18e04cde18136f7add46260b53d9f17f5dfc685fd597c59a33c"
   },
   {
     "path": "tests/pattern-storage-compaction.test.mjs",
@@ -6271,8 +6276,8 @@
   },
   {
     "path": "tests/pattern-trading-style.test.mjs",
-    "bytes": 5324,
-    "sha256": "44a7e95e9aff915ad6facbffe086d2b0d42c6ad33a8d9a8a4ae1bf98074e0e43"
+    "bytes": 6413,
+    "sha256": "7d5b8df7f308d8f4acb61009c951367fecd75f086ae947ea40331cf973d80469"
   },
   {
     "path": "tests/pc-history-policy.test.mjs",
@@ -6351,8 +6356,8 @@
   },
   {
     "path": "tests/trading-style-select.test.mjs",
-    "bytes": 2392,
-    "sha256": "b5f4d0d6a3012ef53c1767e42cb6f636779a3c607a38a0ee2a419742ea3910c1"
+    "bytes": 3109,
+    "sha256": "ded5ec861c6d457884c86735506e56bbc1885db968c05d217ecd9f69be219af6"
   },
   {
     "path": "tsconfig.json",
