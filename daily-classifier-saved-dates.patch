@@ -1,0 +1,308 @@
+diff --git a/training-center-app/components/pattern-match.tsx b/training-center-app/components/pattern-match.tsx
+--- a/training-center-app/components/pattern-match.tsx
++++ b/training-center-app/components/pattern-match.tsx
+@@ -1,7 +1,7 @@
+ 'use client';
+ 
+ import LoadingIndicator from './loading-indicator';
+-import {useEffect,useMemo,useRef,useState,type PointerEvent,type KeyboardEvent} from 'react';
++import {useEffect,useMemo,useRef,useState,useSyncExternalStore,type PointerEvent,type KeyboardEvent} from 'react';
+ import AppHeader from './app-navigation';
+ import PatternOutcomes from './pattern-outcomes';
+ import {filterOpenSessions} from '../lib/pattern-open-type.mjs';
+@@ -11,6 +11,7 @@
+ import PatternCandles from './pattern-candles';
+ import TradeSessionCalendar from './trade-session-calendar';
+ import {PatternSavePanel,type PatternSnapshot} from './pattern-encyclopedia';
++import {accountReady,createPatternClient} from '../lib/pattern-encyclopedia-client.mjs';
+ import {patternStudySnapshot} from '../lib/pattern-study-snapshot.mjs';
+ import LearnerAccountControl from './learner-account-control';
+ import {learnerClient} from '../lib/learner/client.mjs';
+@@ -27,6 +28,9 @@
+ type Session=Awaited<ReturnType<typeof loadChartMatchSessions>>[number];
+ type SourceReference=Session['reference'];
+ type Match=Awaited<ReturnType<typeof rankPatternMatches>>['matches'][number];
++const patternClient=createPatternClient();
++const savedDatesReady=()=>accountReady(learnerClient.getSnapshot());
++const serverSavedDatesReady=()=>false;
+ const MATCH_LIMIT=10;
+ const OUTCOME_LIMIT=25;
+ const matchKey=(match:{id:string;startBar:number})=>`${match.id}:${match.startBar}`;
+@@ -62,6 +66,21 @@
+  const [matches,setMatches]=useState<Match[]>([]),[status,setStatus]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[searched,setSearched]=useState(false);
+  const job=useRef<AbortController|null>(null),epoch=useRef(0),resultEpoch=useRef(-1),alive=useRef(true),gesture=useRef<Gesture|null>(null),svg=useRef<SVGSVGElement>(null),latestSource=useRef(sourceId);latestSource.current=sourceId;
+  const [calendar,setCalendar]=useState<number|null>(null),calendarRequest=useRef<number|null>(null),calendarSequence=useRef(0),calendarTrigger=useRef<HTMLButtonElement>(null),calendarFocus=useRef(false);
++ const [savedDateLookup,setSavedDateLookup]=useState<{calendar:number;owner:number;dates:ReadonlySet<string>|null;unavailable:boolean}|null>(null);
++ const canReadSavedDates=useSyncExternalStore(learnerClient.subscribe,savedDatesReady,serverSavedDatesReady);
++ const savedDatesForCalendar=canReadSavedDates&&savedDateLookup?.calendar===calendar&&savedDateLookup?.owner===ownerEpoch?savedDateLookup:null;
++ useEffect(()=>{
++  if(calendar===null||ownerEpoch===null||!canReadSavedDates||!mockBrowser())return;
++  const owner=learnerClient.captureContext();
++  if(owner?.mode!=='account'||owner.epoch!==ownerEpoch)return;
++  const controller=new AbortController();let active=true;
++  const unavailable=()=>{if(active&&learnerClient.ownsCapture(owner))setSavedDateLookup({calendar,owner:ownerEpoch,dates:null,unavailable:true});};
++  const timeout=setTimeout(()=>{unavailable();controller.abort();},8000);
++  patternClient.savedDates(controller.signal).then(({dates}:{dates:string[]})=>{
++   if(active&&!controller.signal.aborted&&learnerClient.guard(owner))setSavedDateLookup({calendar,owner:ownerEpoch,dates:new Set(dates),unavailable:false});
++  }).catch(unavailable).finally(()=>clearTimeout(timeout));
++  return()=>{active=false;clearTimeout(timeout);controller.abort();};
++ },[calendar,ownerEpoch,canReadSavedDates]);
+  const calendarEntries=useMemo(()=>[...new Map([...privateReferences,...sessions.map(row=>row.reference)].map(ref=>[ref.date,ref])).values()].sort((a,b)=>(a.date??'').localeCompare(b.date??'')), [sessions,privateReferences]);
+  const calendarWaiting=!!loadState||privatePending||ownerEpoch!==null&&privateSettledEpoch!==ownerEpoch;
+  const source=useMemo(()=>sourceSessions.find(s=>s.reference.id===sourceId),[sourceSessions,sourceId]),total=source?Math.min(source.chart.current.length,handoff?.id===sourceId?handoff.through:source.chart.current.length):0,start=Number(range.start),end=Number(range.end),valid=validPatternSelection(start,end,total);
+@@ -240,5 +259,5 @@
+ 
+    <details className={styles.method}><summary>How matching works</summary><p>Each candidate begins at bar 1 and has the same number of bars as your selection. The search compares the close path, relative candle bodies and wicks, bullish/bearish direction, and EMA20 position and slope. Price translation and positive scale are removed; bearish patterns are not flipped into bullish ones.</p><p>EMA20 retains the original historical warmup. No candles after a candidate’s last matched bar, later returns, trade results or future pivots enter its distance. Scores describe feature similarity only and are not calibrated probabilities. Results stay in this page’s memory and are cleared when you leave. Saved studies stay in your private encyclopedia.</p></details>
+   </>}
+- </main>{calendar!==null&&!calendarWaiting&&<TradeSessionCalendar key={calendar} entries={calendarEntries} initialId={sourceId} title="Choose source session" helpText="Choose an available date to load its chart and reset the pattern to the first 15 available bars (or fewer in a short session). Close keeps your current pattern and results. Arrow keys or W A S D move between dates; Enter or Space opens the focused date." onChoose={id=>chooseSource(id,calendar)} onClose={()=>closeCalendar(calendar)}/>}</div>;
++ </main>{calendar!==null&&!calendarWaiting&&<TradeSessionCalendar key={calendar} entries={calendarEntries} initialId={sourceId} savedDates={savedDatesForCalendar?.dates??undefined} savedDatesStatus={ownerEpoch===null?undefined:savedDatesForCalendar?.unavailable?'Saved dates unavailable. Reopen to retry.':savedDatesForCalendar?.dates?undefined:'Checking saved dates…'} title="Choose source session" helpText="Choose an available date to load its chart and reset the pattern to the first 15 available bars (or fewer in a short session). Close keeps your current pattern and results. Arrow keys or W A S D move between dates; Enter or Space opens the focused date." onChoose={id=>chooseSource(id,calendar)} onClose={()=>closeCalendar(calendar)}/>}</div>;
+ }
+diff --git a/training-center-app/components/trade-session-calendar.tsx b/training-center-app/components/trade-session-calendar.tsx
+--- a/training-center-app/components/trade-session-calendar.tsx
++++ b/training-center-app/components/trade-session-calendar.tsx
+@@ -4,11 +4,17 @@
+ import {useEffect,useLayoutEffect,useMemo,useRef,useState,type KeyboardEvent} from 'react';
+ import {buildCalendar,calendarKey,monthCells,moveDate,moveMonth,jumpYear,type Calendar,type SessionEntry} from '../lib/session-calendar.mjs';
+ 
+-export type TradeSessionCalendarProps={entries:SessionEntry[];initialId:string;onChoose:(id:string)=>void;onClose:()=>void;title?:string;helpText?:string;allowRandom?:boolean};
++export type TradeSessionCalendarProps={entries:SessionEntry[];initialId:string;onChoose:(id:string)=>void;onClose:()=>void;title?:string;helpText?:string;allowRandom?:boolean;savedDates?:ReadonlySet<string>;savedDatesStatus?:string};
+ type Selection={model:Calendar|null;initialId:string;selected:string;focused:string;month:string};
+ const navigation=new Set(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End','PageUp','PageDown']);
+ function initial(model:Calendar|null,id:string):Selection{const entry=model?.entries.find(item=>item.id===id)||model?.entries[0],date=entry?.date||'';return{model,initialId:id,selected:date,focused:date,month:date.slice(0,7)}}
+ const css=`
++.trade-session-calendar .tsc-days button[data-saved-date=true]:not([aria-pressed=true]){background:#19513b;color:#f0fff7;border-color:#57b389;font-weight:700}
++.trade-session-calendar .tsc-days button[data-saved-date=true]{position:relative}
++.trade-session-calendar .tsc-saved-mark{display:inline-grid;place-items:center;width:14px;height:14px;border-radius:50%;background:#d1fae5;color:#14532d;font-size:10px;font-weight:800;line-height:1}
++.trade-session-calendar .tsc-days .tsc-saved-mark{position:absolute;top:2px;right:2px}
++.trade-session-calendar .tsc-legend{margin:0 12px 6px;font-size:12px;display:flex;align-items:center;gap:5px}
++
+ .trade-session-calendar-overlay{position:fixed;inset:0;z-index:1200;display:flex;align-items:center;justify-content:center;background:var(--appearance-surface-020812cc, #020812cc);padding:0;overscroll-behavior:contain}
+ .trade-session-calendar{box-sizing:border-box;width:min(440px,100%);max-height:100dvh;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;border:1px solid var(--appearance-line-40566d, #40566d);border-radius:14px;background:var(--appearance-surface-0b1723, #0b1723);color:var(--appearance-ink-e4edf7, #e4edf7);font:14px/1.4 system-ui;padding:0 0 max(12px,env(safe-area-inset-bottom));box-shadow:0 18px 60px var(--appearance-shadow-0008, #0008)}
+ .trade-session-calendar{scrollbar-gutter:stable}.trade-session-calendar .tsc-heading{position:sticky;top:0;z-index:2;background:var(--appearance-surface-0b1723, #0b1723)}.trade-session-calendar .tsc-days{grid-template-rows:repeat(6,minmax(44px,1fr));align-content:start}.trade-session-calendar .tsc-month strong{min-width:0;white-space:nowrap}.trade-session-calendar *{box-sizing:border-box}.trade-session-calendar header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px}.trade-session-calendar h2{margin:0;font-size:20px}.trade-session-calendar button{min-height:44px;min-width:44px;margin:0;border:1px solid var(--appearance-line-40566d, #40566d);border-radius:7px;background:var(--appearance-surface-142437, #142437);color:var(--appearance-ink-e4edf7, #e4edf7);font:inherit;cursor:pointer}.trade-session-calendar button:disabled{cursor:default;opacity:.35}.trade-session-calendar button:focus-visible{outline:2px solid var(--appearance-line-ffcf7c, #ffcf7c);outline-offset:-3px}.trade-session-calendar .tsc-month{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 8px 6px}.trade-session-calendar .tsc-month strong{font-size:16px;text-align:center}.trade-session-calendar .tsc-month>button{display:grid;place-items:center;min-width:44px;min-height:44px;padding:8px;flex:0 0 44px}.trade-session-calendar .tsc-month>button svg{display:block;width:24px;height:24px;pointer-events:none}.trade-session-calendar .tsc-grid-scroll{overflow-x:auto;overscroll-behavior-x:contain;max-width:100%;outline-offset:-2px}.trade-session-calendar .tsc-grid{min-width:316px}.trade-session-calendar .tsc-week,.trade-session-calendar .tsc-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;padding:0 4px}.trade-session-calendar .tsc-week{text-align:center;color:var(--appearance-ink-a9bbcc, #a9bbcc);font-size:11px;padding-top:6px;padding-bottom:4px}.trade-session-calendar .tsc-days button{width:100%;min-width:44px;min-height:44px;padding:0;font-size:14px;border-radius:5px}.trade-session-calendar .tsc-days button:disabled{background:transparent;border-color:transparent}.trade-session-calendar .tsc-days button[aria-pressed=true]{background:var(--appearance-surface-a9d3ff, #a9d3ff);color:var(--appearance-ink-07131f, #07131f);border-color:var(--appearance-line-cbe5ff, #cbe5ff);font-weight:800}.trade-session-calendar .tsc-note{margin:10px 12px;font-size:12px;color:var(--appearance-ink-b7c8da, #b7c8da);overflow-wrap:anywhere}.trade-session-calendar .tsc-error{color:var(--appearance-ink-ffc4cc, #ffc4cc)}.trade-session-calendar .tsc-close{font-size:25px;line-height:1}
+@@ -16,7 +22,7 @@
+ `;
+ 
+ /** Date selection only. Parent owns pause/inert background, identity/save guards and loading. */
+-export default function TradeSessionCalendar({entries,initialId,onChoose,onClose,title="Choose a Session",helpText="Choose an available date to open it immediately. Arrow keys or W A S D move between available dates without loading; Enter or Space opens the focused date.",allowRandom=false}:TradeSessionCalendarProps){
++export default function TradeSessionCalendar({entries,initialId,onChoose,onClose,title="Choose a Session",helpText="Choose an available date to open it immediately. Arrow keys or W A S D move between available dates without loading; Enter or Space opens the focused date.",allowRandom=false,savedDates,savedDatesStatus}:TradeSessionCalendarProps){
+   const parsed=useMemo(()=>{try{return{model:buildCalendar(entries),error:''}}catch{return{model:null,error:'Session dates could not be verified. Close this picker and reload the session list.'}}},[entries]);
+   const model=parsed.model;
+   const [state,setState]=useState<Selection>(()=>initial(model,initialId));
+@@ -57,12 +63,17 @@
+     <div className="tsc-heading"><header><h2 id="trade-session-calendar-title">{title}</h2><button className="tsc-close" type="button" aria-label="Close session picker" title="Close (Escape)" onClick={close}>×</button></header>
+     {!!dates.length&&<>
+     <div className="tsc-month"><button type="button" aria-label="Previous month" disabled={submitted||!model||current.month<=model.firstMonth} onClick={()=>changeMonth(-1)}><svg viewBox="0 0 24 24" width={24} height={24} fill="none" stroke="currentColor" strokeWidth={2.25} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M15 5 8 12l7 7"/></svg></button><strong aria-live="polite">{monthTitle}</strong><button type="button" aria-label="Next month" disabled={submitted||!model||current.month>=model.lastMonth} onClick={()=>changeMonth(1)}><svg viewBox="0 0 24 24" width={24} height={24} fill="none" stroke="currentColor" strokeWidth={2.25} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7"/></svg></button></div>
++    {(!!savedDates?.size||savedDatesStatus)&&<p className="tsc-legend" role="status">{savedDatesStatus??<><span className="tsc-saved-mark" aria-hidden="true">✓</span> Saved to Encyclopedia</>}</p>}
+     <label className="tsc-year">Jump to year<select aria-label="Session year" value={current.month.slice(0,4)} disabled={submitted||!model?.months.length} onChange={event=>changeYear(event.target.value)}>{[...new Set(model?.months.map(month=>month.slice(0,4))||[])].map(year=><option key={year} value={year}>{year}</option>)}</select></label>
+     </>}
+     </div>
+     {!!dates.length&&<>
+     <div className="tsc-grid-scroll" role="region" aria-label="Session dates. Scroll horizontally on narrow screens." tabIndex={0}><div className="tsc-grid"><div className="tsc-week" aria-hidden="true">{['Su','Mo','Tu','We','Th','Fr','Sa'].map(day=><span key={day}>{day}</span>)}</div>
+-    <div className="tsc-days" role="group" aria-label="Available session dates. Use arrows or W A S D to move between dates." aria-keyshortcuts="ArrowUp ArrowLeft ArrowDown ArrowRight W A S D Home End PageUp PageDown">{cells.map((cell,index)=>cell?<button key={cell.date} type="button" data-session-date={cell.date} disabled={submitted||!cell.id} tabIndex={!submitted&&cell.date===focused?0:-1} aria-label={cell.date+(cell.id?' · available session':' · no session available')} aria-pressed={cell.date===current.selected} onClick={()=>choose(cell.date)}>{cell.day}</button>:<span key={'blank-'+index} aria-hidden="true"/>)}</div></div></div>
++    <div className="tsc-days" role="group" aria-label="Available session dates. Use arrows or W A S D to move between dates." aria-keyshortcuts="ArrowUp ArrowLeft ArrowDown ArrowRight W A S D Home End PageUp PageDown">{cells.map((cell,index)=>{
++      if(!cell)return <span key={'blank-'+index} aria-hidden="true"/>;
++      const saved=!!cell.id&&savedDates?.has(cell.date);
++      return <button key={cell.date} type="button" data-session-date={cell.date} data-saved-date={saved||undefined} disabled={submitted||!cell.id} tabIndex={!submitted&&cell.date===focused?0:-1} aria-label={cell.date+(saved?' · saved to Encyclopedia':cell.id?' · available session':' · no session available')} aria-pressed={cell.date===current.selected} onClick={()=>choose(cell.date)}>{cell.day}{saved&&<span className="tsc-saved-mark" aria-hidden="true">✓</span>}</button>;
++    })}</div></div></div>
+     {allowRandom&&<div className="tsc-random"><button type="button" disabled={submitted||!model||!dates.length} onClick={pickRandom}>Pick random</button></div>}
+     <p className="tsc-note" role="status" aria-live="polite">{submitted&&selected?<LoadingIndicator label={'Opening '+selected.date+'…'} size="small" />:selected?'Current selection: '+selected.date+' · choose an available date to open it.':'Choose an available date. Disabled days have no session.'}</p>
+     </>}
+diff --git a/training-center-app/lib/learner/pattern-repository.mjs b/training-center-app/lib/learner/pattern-repository.mjs
+--- a/training-center-app/lib/learner/pattern-repository.mjs
++++ b/training-center-app/lib/learner/pattern-repository.mjs
+@@ -37,6 +37,12 @@
+   return {context:ctx(a,s),patternId:id,...this.studyInfo(studies,id,time)};
+  });}
+  async owned(p,now,fn){if(!this.repository.patternEncyclopediaEnabled)fail(503,'pattern_unavailable','The Daily Open Encyclopedia is not enabled yet. No catalog changes were made.');try{return await this.repository.owned(p,now,false,async(db,a,s,time)=>{const result=await fn(db,a,s,time);const end=typeof now==='function'?now():now;if(p.expiresAt<=end||Number(s.expires_at)<=end)fail(401,'session_expired','Your learner session ended. Sign in again.');return result;});}catch(error){if(['42P01','42703','42501'].includes(error.code))fail(503,'pattern_unavailable','Pattern storage is not ready. Keep your selection and retry later with the same request ID.');throw error;}}
++ savedDates(p,now){return this.owned(p,now,async(db,a,s)=>{
++  const {rows}=await db.query("SELECT snapshot->'source'->>'chartId' AS source_chart_id FROM learner_app.pattern_entries WHERE account_id=$1 AND deleted_at IS NULL LIMIT $2",[a.id,PATTERN_LIMITS.entries+1]);
++  if(rows.length>PATTERN_LIMITS.entries)fail(409,'pattern_limit','The catalog exceeds its supported size.');
++  const dates=[...new Set(rows.map(r=>sourceDate(r.source_chart_id)).filter(Boolean))].sort();
++  return {context:ctx(a,s),dates};
++ });}
+  async requireUnusedSourceDate(db,accountId,chartId){
+   const date=sourceDate(chartId);
+   if(!date)return;
+diff --git a/training-center-app/lib/learner/server.mjs b/training-center-app/lib/learner/server.mjs
+--- a/training-center-app/lib/learner/server.mjs
++++ b/training-center-app/lib/learner/server.mjs
+@@ -78,7 +78,8 @@
+    const mockKey=path.startsWith('mock-charts/')?path.slice('mock-charts/'.length):null;
+    if(mockKey!==null&&(!mockCharts||mockKey==='catalog'&&!mockChartsEnabled||!['catalog','archive','proof'].includes(mockKey)&&!isMockChartId(mockKey)))fail(404,'not_found','This learner action was not found.');
+    if(mockKey!==null&&mutate)fail(405,'method_not_allowed','Supplemental practice charts are read-only.');
+-   if(mockKey===null&&!['session','profile','attempts','progress','stats','export','reset-intent','reset','logout','preferences','lesson-completions','guest-visit','practice','practice-markups','patterns','daily','improvements','hourly-reminders','life-lessons','daily-weight','daily-positivity','dream-journal','daily-pnl'].includes(path)&&! /^(attempts|patterns)\/[a-f0-9-]{36}$/.test(path))fail(404,'not_found','This learner action was not found.');
++   if(mockKey===null&&!['session','profile','attempts','progress','stats','export','reset-intent','reset','logout','preferences','lesson-completions','guest-visit','practice','practice-markups','patterns','patterns/saved-dates','daily','improvements','hourly-reminders','life-lessons','daily-weight','daily-positivity','dream-journal','daily-pnl'].includes(path)&&! /^(attempts|patterns)\/[a-f0-9-]{36}$/.test(path))fail(404,'not_found','This learner action was not found.');
++   if(path==='patterns/saved-dates'&&(origin!==DAILY_BALANCE_ORIGIN||mutate))fail(mutate?405:404,mutate?'method_not_allowed':'not_found','This learner action is not available.');
+    if(['life-lessons','daily-weight','daily-positivity','dream-journal','daily-pnl'].includes(path)&&origin!==DAILY_BALANCE_ORIGIN)fail(404,'not_found','This learner action was not found.');
+    if([...url.searchParams.keys()].some(key=>path==='daily-pnl'?key!=='range'||mutate:path==='dream-journal'?key!=='cursor'||mutate:['daily-weight','daily-positivity'].includes(path)?key!=='date'||mutate:path==='life-lessons'?!['cursor','state'].includes(key)||mutate:path==='daily'?key!=='date':path==='patterns'?!['limit','cursor','state','q','sort'].includes(key):path!=='attempts'||!['limit','cursor','module',...(origin===DAILY_BALANCE_ORIGIN?['device']:[])].includes(key)))fail(400,'invalid_query','Unexpected query parameters.');
+    if(path==='guest-visit'&&request.method!=='POST')fail(405,'method_not_allowed','Guest session counts require a POST request.');
+@@ -102,6 +103,7 @@
+     if(path==='improvements')return json(await improvements.read(p,now));
+     if(path==='daily'){if(url.searchParams.getAll('date').length>1)fail(400,'invalid_query','Choose one date.');return json(await daily.read(p,now,url.searchParams.get('date')));}
+     if(path==='patterns'){const raw=url.searchParams.get('limit'),limit=raw===null?25:Number(raw),state=url.searchParams.get('state')||'active';if(raw!==null&&!/^\d+$/.test(raw)||!integer(limit,1,50)||!['active','trash'].includes(state))fail(400,'invalid_query','Choose active or trash and a page size from 1 to 50.');if([...url.searchParams.keys()].some(k=>url.searchParams.getAll(k).length!==1))fail(400,'invalid_query','Use each catalog parameter once.');const sort=url.searchParams.get('sort')??'recent',rawQuery=url.searchParams.get('q')??'';if(!['recent','alphabetical','least-studied','source-date'].includes(sort)||sort==='least-studied'&&origin!==DAILY_BALANCE_ORIGIN||rawQuery.length>200||/[\p{Cc}\p{Cf}]/u.test(rawQuery))fail(400,'invalid_query','Choose a supported sort and search of at most 200 characters.');const query=rawQuery.trim().toLowerCase();if(query.length>200)fail(400,'invalid_query','Use a normalized search of at most 200 characters.');return json(await patterns.list(p,now,{state,limit,sort,query,cursor:state==='active'||sort!=='recent'||query?patternCursor(url.searchParams.get('cursor')):cursor(url.searchParams.get('cursor'))}));}
++    if(path==='patterns/saved-dates')return json(await patterns.savedDates(p,now));
+     if(path.startsWith('patterns/')){const id=path.slice(9);if(!uuid(id))fail(400,'invalid_pattern','Invalid pattern ID.');return json(await patterns.detail(p,id,now));}
+     if(path==='lesson-completions')return json(await repository.lessonCompletions(p,now));
+     if(path==='practice')return json(await repository.practice(p,now));
+diff --git a/training-center-app/lib/pattern-encyclopedia-client.mjs b/training-center-app/lib/pattern-encyclopedia-client.mjs
+--- a/training-center-app/lib/pattern-encyclopedia-client.mjs
++++ b/training-center-app/lib/pattern-encyclopedia-client.mjs
+@@ -1,5 +1,5 @@
+ import {isMockChartId} from './chart-catalog.mjs';
+-import {historicalPrefix,matchSessionDate} from './chart-match.mjs';
++import {historicalPrefix,matchSessionDate,validMatchDate} from './chart-match.mjs';
+ import {learnerClient} from './learner/client.mjs';
+ export const accountReady=s=>s.ready&&s.mode==='account'&&!!s.context&&!s.revalidating&&!s.reconcileRequired&&!s.signOutNeeded;
+ const same=(a,b)=>a&&b&&a.accountId===b.accountId&&a.generation===b.generation&&a.sessionTag===b.sessionTag;
+@@ -50,6 +50,10 @@
+   if(!response.ok){if(response.status===401||['session_changed','generation_conflict','account_changed'].includes(payload.code))void client.revalidate();throw new PatternRequestError(typeof payload.error==='string'?payload.error:'The request could not be completed.',payload.code||'request_failed',response.status);}
+   if(!same(payload.context,capture.context))throw new PatternRequestError('Response belongs to a changed account.','stale_action');
+   const invalid=()=>{throw new PatternRequestError('The service response could not be verified. Check the saved version before trying again.','invalid_response');};
++  if(path==='/saved-dates'){
++   if(!Array.isArray(payload.dates)||payload.dates.length>250||!payload.dates.every((date,i)=>validMatchDate(date)&&(i===0||date>payload.dates[i-1])))invalid();
++   return /** @type {{dates:string[]}} */({dates:payload.dates});
++  }
+   if(body?.action==='study'){if(payload.patternId!==decodeURIComponent(path.slice(1))||!validStudy(payload.study)||payload.study.count<1)invalid();return payload;}
+   if(path.startsWith('?')){if(!Array.isArray(payload.patterns)||payload.patterns.length>25||!payload.patterns.every(p=>validEntry(p))||!(payload.nextCursor===null||typeof payload.nextCursor==='string'&&payload.nextCursor.length<=2048))invalid();}
+   else {const p=payload.pattern;if(!validEntry(p,true))invalid();const expected=body?.pattern?.id||decodeURIComponent(path.slice(1));if(p.id!==expected)invalid();if(body){if(typeof payload.duplicate!=='boolean')invalid();if(body.pattern){if(p.revision!==1||p.deletedAt!==null)invalid();const {charts,...savedSnapshot}=p.snapshot;if(!equal(savedSnapshot,body.pattern.snapshot))invalid();}else if(p.revision!==body.revision+1)invalid();const meta=body.pattern||body.changes;if(meta&&!['title','description','notes','tags','exampleNotes'].every(k=>equal(p[k],k==='description'?(meta.description??meta.notes):meta[k])))invalid();if(meta&&Object.hasOwn(meta,'expectation')&&!equal(p.expectation,meta.expectation))invalid();if(meta&&Object.hasOwn(meta,'tradingStyle')&&!equal(p.tradingStyle??'',meta.tradingStyle))invalid();if(body.action==='delete'&&!p.deletedAt||body.action==='restore'&&p.deletedAt!==null)invalid();}}
+@@ -57,7 +61,7 @@
+   for(const p of (path.startsWith('?')?payload.patterns:[payload.pattern]))p.tradingStyle??='';
+   return payload;
+  }
+- return {list:(state='active',cursor=/** @type {string|null} */(null),signal,{query='',sort='alphabetical'}={})=>request('?state='+encodeURIComponent(state)+'&limit=25&sort='+encodeURIComponent(sort)+'&q='+encodeURIComponent(query)+(cursor?'&cursor='+encodeURIComponent(cursor):''),undefined,signal),study:(id,day,signal)=>request('/'+encodeURIComponent(id),{action:'study',day},signal),get:(id,signal)=>request('/'+encodeURIComponent(id),undefined,signal),create:(pattern,requestId,signal)=>request('',{pattern,requestId},signal),change:(id,revision,action,changes,requestId,signal)=>request('/'+encodeURIComponent(id),{revision,action,...(changes?{changes}:{}),requestId},signal)};
++ return {savedDates:(signal)=>request('/saved-dates',undefined,signal),list:(state='active',cursor=/** @type {string|null} */(null),signal,{query='',sort='alphabetical'}={})=>request('?state='+encodeURIComponent(state)+'&limit=25&sort='+encodeURIComponent(sort)+'&q='+encodeURIComponent(query)+(cursor?'&cursor='+encodeURIComponent(cursor):''),undefined,signal),study:(id,day,signal)=>request('/'+encodeURIComponent(id),{action:'study',day},signal),get:(id,signal)=>request('/'+encodeURIComponent(id),undefined,signal),create:(pattern,requestId,signal)=>request('',{pattern,requestId},signal),change:(id,revision,action,changes,requestId,signal)=>request('/'+encodeURIComponent(id),{revision,action,...(changes?{changes}:{}),requestId},signal)};
+ }
+ export function verifiedSavedChart(sessions,example,snapshot={}){
+  if(!example||!Number.isInteger(example.startBar)||!Number.isInteger(example.endBar)||example.startBar<1||example.endBar<example.startBar)return null;
+diff --git a/training-center-app/tests/classifier-saved-dates.test.mjs b/training-center-app/tests/classifier-saved-dates.test.mjs
+new file mode 100644
+--- /dev/null
++++ b/training-center-app/tests/classifier-saved-dates.test.mjs
+@@ -0,0 +1,86 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import {readFileSync} from 'node:fs';
++import {randomUUID} from 'node:crypto';
++import {PGlite} from '@electric-sql/pglite';
++import {createPatternClient} from '../lib/pattern-encyclopedia-client.mjs';
++import {LearnerRepository} from '../lib/learner/repository.mjs';
++import {createLearnerService} from '../lib/learner/server.mjs';
++import {restrictToPrivateOwner,PRIVATE_OWNER_EMAIL} from '../lib/learner/private-owner.mjs';
++import {DAILY_BALANCE_ORIGIN,LEARNER_ORIGIN} from '../lib/learner/google-config.mjs';
++const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
++const endpoint='/api/learner/patterns/saved-dates';
++test('saved dates are private, unique source dates and reflect Trash and Restore without chart payloads',async()=>{
++ const db=new PGlite();
++ let owner='owner',email=PRIVATE_OWNER_EMAIL;
++ const now=Date.parse('2026-12-04T14:00:00Z'),issuer='https://synthetic.test';
++ try{
++  await db.exec('CREATE ROLE learner_runtime');
++  for(const name of ['006_learner_accounts','025_pattern_encyclopedia','026_pattern_encyclopedia_grants'])await db.exec(read('migrations/'+name+'.sql'));
++  const repository=new LearnerRepository({patternEncyclopediaEnabled:true,transaction:fn=>db.transaction(tx=>fn(tx))});
++  const resolver=restrictToPrivateOwner({issuer,resolve:async()=>owner?{issuer,subject:owner,email,name:'Fixture',emailVerified:true,sessionId:'synthetic-calendar-test-'+owner,expiresAt:now+300000}:null});
++  const service=origin=>createLearnerService({origin,identityProvider:resolver,repository,charts:async()=>null,csrfSecret:'synthetic-csrf-secret-at-least-32-chars',now:()=>now});
++  const handlers=new Map([DAILY_BALANCE_ORIGIN,LEARNER_ORIGIN].map(origin=>[origin,service(origin)]));
++  const req=(path=endpoint,opts={},origin=DAILY_BALANCE_ORIGIN)=>handlers.get(origin)(new Request(origin+path,{...opts,headers:{host:new URL(origin).host,origin,'sec-fetch-site':'same-origin',...opts.headers}}));
++  const session=await (await req('/api/learner/session')).json();
++  let guarded=true;
++  const client={getSnapshot:()=>({ready:true,mode:'account',context:session.context}),captureContext:()=>({context:session.context}),guard:()=>guarded,revalidate:()=>{}};
++  const api=createPatternClient({client,fetcher:req});
++  assert.deepEqual(await api.savedDates(),{dates:[]});
++  async function fixture(chartId,deleted=null){
++   const id=randomUUID(),snapshot={source:{chartId},matches:[],charts:{secret:'not returned'}};
++   await db.query('INSERT INTO learner_app.pattern_entries VALUES($1,$2,$3::jsonb,$4::jsonb,1,$5,$5,$6,500)',[session.context.accountId,id,JSON.stringify({title:'Not returned'}),JSON.stringify(snapshot),now,deleted]);
++   return id;
++  }
++  const target=await fixture('mesmock1-2026-12-02-78');
++  await fixture('mes1-2026-11-30-81');
++  await fixture('es1-2026-11-30-81');
++  await fixture('mes1-2026-12-01-81',now);
++  await fixture('malformed-2026-12-04');
++  const response=await req();
++  assert.equal(response.headers.get('cache-control'),'private, no-store');
++  assert.deepEqual(await response.json(),{context:session.context,dates:['2026-11-30','2026-12-02']});
++  await db.query('UPDATE learner_app.pattern_entries SET deleted_at=$2 WHERE pattern_id=$1',[target,now]);
++  assert.deepEqual(await api.savedDates(),{dates:['2026-11-30']});
++  await db.query('UPDATE learner_app.pattern_entries SET deleted_at=NULL WHERE pattern_id=$1',[target]);
++  assert.deepEqual(await api.savedDates(),{dates:['2026-11-30','2026-12-02']});
++  assert.equal((await req(endpoint,{method:'POST'})).status,405);
++  assert.equal((await req(endpoint+'?state=trash')).status,400);
++  assert.equal((await req(endpoint,{},LEARNER_ORIGIN)).status,404);
++  const mismatch=createPatternClient({client,fetcher:async()=>Response.json({context:session.context,dates:['2026-02-30']})});
++  await assert.rejects(mismatch.savedDates(),{code:'invalid_response'});
++  const stale=createPatternClient({client,fetcher:async()=>{guarded=false;return Response.json({context:session.context,dates:['2026-11-30']});}});
++  await assert.rejects(stale.savedDates(),{code:'stale_action'});
++  owner='second-account';await req('/api/learner/session');
++  assert.deepEqual((await (await req()).json()).dates,[]);
++  email='not-authorized@example.test';assert.equal((await req()).status,403);
++  owner=null;assert.equal((await req()).status,401);
++ }finally{await db.close();}
++});
++
++test('calendar shows a check and accessible state only for saved, selectable dates',async()=>{
++ const {default:ts}=await import('typescript');
++ const {default:React}=await import('react');
++ const {renderToStaticMarkup}=await import('react-dom/server');
++ const {createRequire}=await import('node:module');
++ const {runInNewContext}=await import('node:vm');
++ const calendar=await import('../lib/session-calendar.mjs');
++ const {chartAssetPath}=await import('../lib/chart-catalog.mjs');
++ const module={exports:{}},require=createRequire(import.meta.url);
++ const compiled=ts.transpileModule(read('components/trade-session-calendar.tsx'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText;
++ runInNewContext(compiled,{exports:module.exports,require:name=>name==='../lib/session-calendar.mjs'?calendar:name==='./loading-indicator'?()=>null:require(name)});
++ const Calendar=module.exports.default,entries=[
++  {id:'mes1-2026-12-01-81',date:'2026-12-01'},
++  {id:'mesmock1-2026-12-03-78',date:'2026-12-03'},
++  {id:'mes1-2026-12-04-81',date:'2026-12-04'},
++ ].map(entry=>({...entry,title:entry.date,url:chartAssetPath(entry.id),sha256:'a'.repeat(64)}));
++ const props={entries,initialId:entries[0].id,onChoose(){},onClose(){}};
++ const visible=renderToStaticMarkup(React.createElement(Calendar,{...props,savedDates:new Set(['2026-12-01','2026-12-02','2026-12-03'])}));
++ assert.match(visible,/<button[^>]+data-session-date="2026-12-01" data-saved-date="true"[^>]+aria-label="2026-12-01 · saved to Encyclopedia" aria-pressed="true"[^>]*>1<span[^>]*>✓/);
++ assert.match(visible,/<button[^>]+data-session-date="2026-12-02" disabled=""[^>]+aria-label="2026-12-02 · no session available"/);
++ assert.match(visible,/<button[^>]+data-session-date="2026-12-03" data-saved-date="true"[^>]+aria-label="2026-12-03 · saved to Encyclopedia" aria-pressed="false"/);
++ assert.match(visible,/<button[^>]+data-session-date="2026-12-04" tabindex="-1"[^>]+aria-label="2026-12-04 · available session"/);
++ assert.match(visible,/class="tsc-legend"[^>]*>.*Saved to Encyclopedia/);
++ const simulator=renderToStaticMarkup(React.createElement(Calendar,props));
++ assert.doesNotMatch(simulator,/data-saved-date="true"|class="tsc-legend"/);
++});
+diff --git a/training-center-app/tests/pattern-source-ui.test.mjs b/training-center-app/tests/pattern-source-ui.test.mjs
+--- a/training-center-app/tests/pattern-source-ui.test.mjs
++++ b/training-center-app/tests/pattern-source-ui.test.mjs
+@@ -11,13 +11,13 @@
+ const make=(id,date,total)=>({reference:{id,title:date,date,sha256:'a'.repeat(64)},chart:{id,current:Array.from({length:total},()=>({t:date+' 08:30',o:1,h:2,l:1,c:2}))}}),base=make('mes1-2026-11-13-81','2026-11-13',81),extra=make('mesmock1-2026-11-20-78','2026-11-20',78);
+ const walk=(node,f)=>!node||typeof node!=='object'?[]:Array.isArray(node)?node.flatMap(n=>walk(n,f)):[...(f(node)?[node]:[]),...walk(node.props?.children,f)];
+ const text=node=>Array.isArray(node)?node.map(text).join(''):node&&typeof node==='object'?text(node.props?.children):String(node??'');
+-function harness({search='',hasOwner=true,comparisonSessions=[base],matches=[],manualChart=null}={}){
++function harness({search='',hasOwner=true,comparisonSessions=[base],matches=[],manualChart=null,savedDates=async()=>({dates:[]})}={}){
+  let position=0,dirty=true,tree,owner=hasOwner?{mode:'account',epoch:1}:null,pending=[],resolve,listener;const states=[],refs=[],effects=[],memos=[],timers=new Map();
+  const jsx=(type,props)=>({type,props});const changed=(a,b)=>!a||a.length!==b.length||b.some((x,i)=>x!==a[i]);
+- const hooks={useState(v){const i=position++;if(!(i in states))states[i]=typeof v==='function'?v():v;return[states[i],value=>{const next=typeof value==='function'?value(states[i]):value;if(!Object.is(next,states[i])){states[i]=next;dirty=true;}}];},useRef(v){const i=position++;return refs[i]??={current:v};},useMemo(f,deps){const i=position++;if(changed(memos[i]?.deps,deps))memos[i]={deps,value:f()};return memos[i].value;},useEffect(f,deps){const i=position++;if(changed(effects[i]?.deps,deps))pending.push(()=>{effects[i]?.clean?.();effects[i]={deps,clean:f()};});}};
++ const hooks={useSyncExternalStore(_subscribe,getSnapshot){return getSnapshot();},useState(v){const i=position++;if(!(i in states))states[i]=typeof v==='function'?v():v;return[states[i],value=>{const next=typeof value==='function'?value(states[i]):value;if(!Object.is(next,states[i])){states[i]=next;dirty=true;}}];},useRef(v){const i=position++;return refs[i]??={current:v};},useMemo(f,deps){const i=position++;if(changed(memos[i]?.deps,deps))memos[i]={deps,value:f()};return memos[i].value;},useEffect(f,deps){const i=position++;if(changed(effects[i]?.deps,deps))pending.push(()=>{effects[i]?.clean?.();effects[i]={deps,clean:f()};});}};
+  const ownerPromise=new Promise(r=>{resolve=r}),archiveSignals=[];let deliverCatalog;const chartRequests=[];
+  const client={captureContext:()=>owner,ownsCapture:x=>x===owner,guard:x=>x===owner,getSnapshot:()=>({revalidating:false}),refresh:async()=>{},subscribe:f=>{listener=f;return()=>{};}};
+- const calendar=()=>null,action=()=>null;const deps={react:hooks,'react/jsx-runtime':{jsx,jsxs:jsx,Fragment:'fragment'},'./chart-match-data.mjs':{loadChartMatchSessions:async()=>comparisonSessions},'./pattern-source-data.mjs':{loadOwnerPatternSources:({signal,onCatalog})=>{archiveSignals.push(signal);deliverCatalog=onCatalog;return ownerPromise;},loadOwnerPatternChart:(reference,options)=>{chartRequests.push({reference,options});return manualChart;}},'../lib/catalog-account-ready.mjs':{waitForCatalogAccount:async()=>{}},'../lib/learner/client.mjs':{learnerClient:client},'../lib/chart-catalog.mjs':{mockBrowser:()=>true,isMockChartId:id=>id.startsWith('mesmock1-')},'../lib/chart-match.mjs':{historicalPrefix:(c,n)=>c.current.slice(0,n),historicalGap:()=>({gapPoints:1})},'../lib/pattern-match.mjs':{buildPatternWindow:()=>matches.length?{}:null,rankPatternMatches:async()=>({matches,eligibleSessions:comparisonSessions.length,scanned:100})},'../lib/pattern-study-snapshot.mjs':{patternStudySnapshot:()=>({source:{chartId:base.reference.id},matches:[]})},'./pattern-candles':{default:Chart},'../lib/pattern-selection.mjs':selection,'../lib/pattern-open-type.mjs':{filterOpenSessions:s=>s},'../public/modules/pattern-finder-link.js':links,'./trade-session-calendar':{default:calendar},'./pattern-match.module.css':{default:{}},'./pattern-encyclopedia':{PatternSavePanel:action},'../lib/open-classification.mjs':opening,'./open-classification':{OpenClassificationFields:action}};
++ const calendar=()=>null,action=()=>null;const deps={react:hooks,'../lib/pattern-encyclopedia-client.mjs':{accountReady:()=>!!owner,createPatternClient:()=>({savedDates})},'react/jsx-runtime':{jsx,jsxs:jsx,Fragment:'fragment'},'./chart-match-data.mjs':{loadChartMatchSessions:async()=>comparisonSessions},'./pattern-source-data.mjs':{loadOwnerPatternSources:({signal,onCatalog})=>{archiveSignals.push(signal);deliverCatalog=onCatalog;return ownerPromise;},loadOwnerPatternChart:(reference,options)=>{chartRequests.push({reference,options});return manualChart;}},'../lib/catalog-account-ready.mjs':{waitForCatalogAccount:async()=>{}},'../lib/learner/client.mjs':{learnerClient:client},'../lib/chart-catalog.mjs':{mockBrowser:()=>true,isMockChartId:id=>id.startsWith('mesmock1-')},'../lib/chart-match.mjs':{historicalPrefix:(c,n)=>c.current.slice(0,n),historicalGap:()=>({gapPoints:1})},'../lib/pattern-match.mjs':{buildPatternWindow:()=>matches.length?{}:null,rankPatternMatches:async()=>({matches,eligibleSessions:comparisonSessions.length,scanned:100})},'../lib/pattern-study-snapshot.mjs':{patternStudySnapshot:()=>({source:{chartId:base.reference.id},matches:[]})},'./pattern-candles':{default:Chart},'../lib/pattern-selection.mjs':selection,'../lib/pattern-open-type.mjs':{filterOpenSessions:s=>s},'../public/modules/pattern-finder-link.js':links,'./trade-session-calendar':{default:calendar},'./pattern-match.module.css':{default:{}},'./pattern-encyclopedia':{PatternSavePanel:action},'../lib/open-classification.mjs':opening,'./open-classification':{OpenClassificationFields:action}};
+  const events={addEventListener(){},removeEventListener(){}};const exports={};vm.runInNewContext(code,{exports,require:n=>deps[n]??{default:action},window:{location:{search},...events},document:{...events},AbortController,Error,Math,Object,Map,Set,Array,JSON,setTimeout:(f,ms)=>{const id=Symbol();timers.set(id,{f,ms});return id;},clearTimeout:id=>timers.delete(id)});
+  const flush=()=>{let rounds=0;while(dirty){if(++rounds>20)throw Error('hook loop');dirty=false;position=0;tree=exports.default();const callbacks=pending;pending=[];callbacks.forEach(f=>f());}return tree;};
+  const tick=async()=>{for(let i=0;i<12;i++){flush();await Promise.resolve();}return flush();};
+@@ -102,3 +102,20 @@
+  respond(latest);assert.match(text(await h.tick()),/2026-12-01 · Choose date/);
+  assert.equal(walk(h.flush(),n=>n.type==='button'&&text(n)==='Find 10 matches')[0].props.disabled,false);
+ });
++
++test('Classifier opens without saved dates, then marks a verified date and refreshes on reopening',async()=>{
++ const lookups=[],h=harness({savedDates:signal=>new Promise(resolve=>lookups.push({signal,resolve}))});
++ await h.tick();h.resolve();await h.tick();
++ const picker=()=>walk(h.flush(),n=>n.type===h.calendar)[0];
++ const open=()=>walk(h.flush(),n=>n.type==='button').find(n=>text(n).includes('Choose date')).props.onClick();
++ open();assert.equal(picker().props.savedDates,undefined);
++ assert.equal(picker().props.savedDatesStatus,'Checking saved dates…');
++ lookups[0].resolve({dates:[base.reference.date]});await h.tick();
++ assert.equal(picker().props.savedDates.has(base.reference.date),true);
++ picker().props.onClose();h.flush();assert.equal(lookups[0].signal.aborted,true);
++ open();assert.equal(picker().props.savedDates,undefined);
++ lookups[1].resolve({dates:[]});await h.tick();
++ assert.equal(picker().props.savedDates.size,0);
++ h.signOut();await h.tick();
++ assert.equal(picker()?.props.savedDates,undefined);
++});

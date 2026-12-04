@@ -591,8 +591,8 @@
   },
   {
     "path": "components/pattern-match.tsx",
-    "bytes": 36357,
-    "sha256": "8110328bc9bc8e40ef394c56637e97c429b3d06e1cc79f46bf5251bd2dd62a78"
+    "bytes": 38167,
+    "sha256": "7f664ecae319bca4bc87630adac984df66f8606ffc82b5bfa97cd22f1fd74a44"
   },
   {
     "path": "components/pattern-outcomes.tsx",
@@ -751,8 +751,8 @@
   },
   {
     "path": "components/trade-session-calendar.tsx",
-    "bytes": 13321,
-    "sha256": "8443ef4fb659351f905b746523e21ff29be89ac1f3ca95c7166a97497c9a6f42"
+    "bytes": 14481,
+    "sha256": "bce8912f77ccf811196bea529f9fc036cededf16ff290c493883678770e08e7c"
   },
   {
     "path": "components/trade-simulator-data.mjs",
@@ -1196,8 +1196,8 @@
   },
   {
     "path": "lib/learner/pattern-repository.mjs",
-    "bytes": 15625,
-    "sha256": "39912855d02ead56748eab6b8fae1a19ea52ca1b005d4aa33a92eff09365f1b4"
+    "bytes": 16138,
+    "sha256": "c35898f3db3bed1558c4bcfe37720e946fc42e8dc311a0c50e930b3a770c2829"
   },
   {
     "path": "lib/learner/practice-markups.mjs",
@@ -1226,8 +1226,8 @@
   },
   {
     "path": "lib/learner/server.mjs",
-    "bytes": 24684,
-    "sha256": "c015f8ba21a1434a9d2dfda7546022417c0e2bf8b508bfd6d8756b06682286b8"
+    "bytes": 24970,
+    "sha256": "f1fdf992d797a06e45e779618fcc1e6396741ab8ff92709adce2eea5204a375c"
   },
   {
     "path": "lib/learner/stats.mjs",
@@ -1261,8 +1261,8 @@
   },
   {
     "path": "lib/pattern-encyclopedia-client.mjs",
-    "bytes": 10253,
-    "sha256": "28e99280f54d84a0341903a92ce5839ee518b62c67a96d50f38a5e1af69c2af8"
+    "bytes": 10590,
+    "sha256": "5ee442032e5d676105f22c5bd8f654d7fbe4146d601c5c0ea890bd58cee9ca2a"
   },
   {
     "path": "lib/pattern-entry-type.mjs",
@@ -6035,6 +6035,11 @@
     "sha256": "2535d0cf79d3960caeb519692b96beddc58b4c64aa5de7d9f6a9774b076ce8e3"
   },
   {
+    "path": "tests/classifier-saved-dates.test.mjs",
+    "bytes": 6676,
+    "sha256": "cd261845b0568dc0f095d8bf403e10c7e6bf00aaae8d08157430150e09d105b1"
+  },
+  {
     "path": "tests/completed-navigation.test.mjs",
     "bytes": 3830,
     "sha256": "59ba09bb0342a9dff2d5d25334904b8ea514b0534dc5da01a04f5472a9d9985d"
@@ -6291,8 +6296,8 @@
   },
   {
     "path": "tests/pattern-source-ui.test.mjs",
-    "bytes": 12706,
-    "sha256": "8c76103429056cb7026f8b24b80a21c1133b970da57f4a737f65c40c2cbc06d0"
+    "bytes": 13941,
+    "sha256": "efe79d2061fdd135627b0c4e52daa3b8aca48d6992440fc74acfd6bad725bcd8"
   },
   {
     "path": "tests/pattern-storage-compaction.test.mjs",
