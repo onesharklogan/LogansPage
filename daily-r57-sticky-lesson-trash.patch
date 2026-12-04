@@ -1,0 +1,84 @@
+diff --git a/training-center-app/components/life-lessons.tsx b/training-center-app/components/life-lessons.tsx
+index 7e7881b..79a6033 100644
+--- a/training-center-app/components/life-lessons.tsx
++++ b/training-center-app/components/life-lessons.tsx
+@@ -17,6 +17,7 @@ export default function LifeLessons({owner}:{owner?:Owner}){
+  const active=useRef(''),epoch=useRef(0),controller=useRef<AbortController|null>(null),csrf=useRef('');
+  const submission=useRef<{id:string;text:string}|null>(null),input=useRef<HTMLTextAreaElement>(null);
+  const [page,setPage]=useState<Page|null>(null),[text,setText]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[status,setStatus]=useState('');
++ const [trashPending,setTrashPending]=useState<string|null>(null);
+  const [removedView,setRemovedView]=useState(false),[editing,setEditing]=useState<Lesson|null>(null),[editText,setEditText]=useState('');
+  const current=(ticket:number,k:string)=>ticket===epoch.current&&active.current===k&&shownOwner.current===k;
+  async function run(work:(signal:AbortSignal,ticket:number,k:string)=>Promise<void>){
+@@ -37,12 +38,12 @@ export default function LifeLessons({owner}:{owner?:Owner}){
+    const qs=new URLSearchParams();if(cursor)qs.set('cursor',cursor);if(removed)qs.set('state','removed');
+    const next:Page=await request('/api/learner/life-lessons'+(qs.size?'?'+qs:''),{signal});
+    if(key(next.context)!==k)throw Object.assign(new Error('Your account changed. Reload Daily Balance.'),{status:401});
+-   if(current(ticket,k)){setRemovedView(removed);setEditing(null);setEditText('');setPage(previous=>cursor&&previous?{...next,lessons:[...previous.lessons,...next.lessons.filter(lesson=>!previous.lessons.some(existing=>existing.id===lesson.id))]}:next);}
++   if(current(ticket,k)){setRemovedView(removed);setTrashPending(null);setEditing(null);setEditText('');setPage(previous=>cursor&&previous?{...next,lessons:[...previous.lessons,...next.lessons.filter(lesson=>!previous.lessons.some(existing=>existing.id===lesson.id))]}:next);}
+   });
+  }
+  useEffect(()=>{
+   if(!ownerKey){setBusy(false);return;}
+-  if(active.current!==ownerKey){active.current=ownerKey;csrf.current='';submission.current=null;setPage(null);setText('');setEditText('');setEditing(null);setRemovedView(false);setError('');setStatus('');load(undefined,false);}
++  if(active.current!==ownerKey){active.current=ownerKey;csrf.current='';submission.current=null;setPage(null);setText('');setEditText('');setEditing(null);setTrashPending(null);setRemovedView(false);setError('');setStatus('');load(undefined,false);}
+   else if(!page)load();
+   return()=>{epoch.current++;controller.current?.abort();controller.current=null;};
+  },[ownerKey]);
+@@ -70,10 +71,10 @@ export default function LifeLessons({owner}:{owner?:Owner}){
+   const command={context:page.context,id:lesson.id,revision:lesson.revision,action,...(action==='edit'?{text:nextText}:{})};
+   void run(async(signal,ticket,k)=>{
+    const saved:{context:Owner;lesson:Lesson}=await request('/api/learner/life-lessons',{method:'POST',signal,headers:{'Content-Type':'application/json','X-CSRF-Token':csrf.current},body:JSON.stringify(command)});
+-   if(key(saved.context)!==k||saved.lesson?.id!==lesson.id||saved.lesson.removed!==(action==='remove')||(action==='edit'&&saved.lesson.text!==nextText))throw new Error('Lesson change not confirmed. Try again.');
++   if(key(saved.context)!==k||saved.lesson?.id!==lesson.id||saved.lesson.revision<=lesson.revision||saved.lesson.removed!==(action==='remove')||(action==='edit'&&saved.lesson.text!==nextText))throw new Error('Lesson change not confirmed. Try again.');
+    if(!current(ticket,k))return;
+    setPage(previous=>previous?{...previous,lessons:action==='edit'?previous.lessons.map(item=>item.id===lesson.id?saved.lesson:item):previous.lessons.filter(item=>item.id!==lesson.id)}:previous);
+-   setEditing(null);setEditText('');
++   setEditing(null);setEditText('');setTrashPending(null);
+    setStatus(action==='edit'?'Lesson updated.':action==='remove'?'Lesson moved to Trash. You can restore it anytime.':'Lesson restored.');
+   });
+  }
+@@ -92,10 +93,10 @@ export default function LifeLessons({owner}:{owner?:Owner}){
+      <button type="button" className={styles.iconAction} disabled={busy||!!editing} aria-label="Edit lesson" title="Edit lesson" onClick={()=>{setEditing(lesson);setEditText(lesson.text);}}>
+       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m4 16-.9 4.9L8 20l12-12-4-4L4 16Zm10-10 4 4" /></svg>
+      </button>
+-     <button type="button" className={`${styles.iconAction} ${styles.trashAction}`} disabled={busy||!!editing} aria-label="Move lesson to Trash" title="Move lesson to Trash" onClick={()=>{if(window.confirm('Move this lesson to Trash? You can restore it later.'))mutate('remove',lesson);}}>
++     <button type="button" className={`${styles.iconAction} ${styles.trashAction}`} disabled={busy||!!editing} aria-label="Move lesson to Trash" title="Move lesson to Trash" aria-expanded={trashPending===lesson.id} onClick={()=>setTrashPending(lesson.id)}>
+       <svg viewBox="8 6 20 23" aria-hidden="true" focusable="false"><path d="M12 13h12m-10 0 1 12h6l1-12m-6 0v-3h4v3m-3 3v6m2-6v6" /></svg>
+      </button>
+-    </>}</div></>}
++    </>}</div>{trashPending===lesson.id&&!removedView&&<div className={styles.actions} role="group" aria-label="Confirm moving lesson to Trash"><span>You can restore this lesson later.</span><button type="button" disabled={busy} onClick={()=>mutate('remove',lesson)}>Move to Trash</button><button type="button" disabled={busy} onClick={()=>setTrashPending(null)}>Cancel</button></div>}</>}
+    </li>)}</ul>:<p>{removedView?'Trash is empty.':'No life lessons yet.'}</p>}
+    {error&&<button type="button" disabled={busy} onClick={()=>load()}>Reload lessons</button>}
+    {visible.nextCursor&&<button type="button" disabled={busy||!!editing} onClick={()=>load(visible.nextCursor!)}>Show older lessons</button>}
+diff --git a/training-center-app/tests/life-lessons.test.mjs b/training-center-app/tests/life-lessons.test.mjs
+index 673c6bc..265c5eb 100644
+--- a/training-center-app/tests/life-lessons.test.mjs
++++ b/training-center-app/tests/life-lessons.test.mjs
+@@ -78,6 +78,14 @@ test('owner can append, retry and page permanent lessons; other owners and reque
+   assert.deepEqual(await post(remove),removed);
+   assert.deepEqual((await req('life-lessons')).body.lessons,[]);
+   assert.deepEqual((await req('life-lessons?state=removed')).body.lessons,[removed.body.lesson]);
++  // A fresh HTTP client and service instance must still exclude the trashed lesson.
++  const reloaded=service(DAILY_BALANCE_ORIGIN);
++  const activeResponse=await reloaded(new Request(DAILY_BALANCE_ORIGIN+'/api/learner/life-lessons',{cache:'no-store',headers:{host:new URL(DAILY_BALANCE_ORIGIN).host}}));
++  assert.equal(activeResponse.status,200);
++  assert.equal(activeResponse.headers.get('cache-control'),'private, no-store');
++  assert.deepEqual((await activeResponse.json()).lessons,[]);
++  const trashedResponse=await reloaded(new Request(DAILY_BALANCE_ORIGIN+'/api/learner/life-lessons?state=removed',{cache:'no-store',headers:{host:new URL(DAILY_BALANCE_ORIGIN).host}}));
++  assert.deepEqual((await trashedResponse.json()).lessons,[removed.body.lesson]);
+   assert.equal((await req('life-lessons?state=other')).status,400);
+   assert.equal((await req('life-lessons?state=removed&state=removed')).status,400);
+   assert.equal((await post({...edit,revision:3})).status,409);
+@@ -122,7 +130,10 @@ test('lesson edit and Trash are named icon buttons; Trash confirms and Restore r
+  assert.match(iconButtons[0][0],/aria-label="Edit lesson"/);
+  assert.match(iconButtons[0][0],/setEditing\(lesson\)/);
+  assert.match(iconButtons[1][0],/aria-label="Move lesson to Trash"/);
+- assert.match(iconButtons[1][0],/if\(window\.confirm\('[^']+'\)\)mutate\('remove',lesson\)/);
++ assert.match(iconButtons[1][0],/setTrashPending\(lesson.id\)/);
++ assert.match(ui,/trashPending===lesson.id&&!removedView&&<div[^\n]+mutate\('remove',lesson\)/);
++ assert.match(ui,/onClick=\{\(\)=>setTrashPending\(null\)\}>Cancel/);
++ assert.doesNotMatch(ui,/window\.confirm/);
+  for(const [,icon] of iconButtons)assert.match(icon,/aria-hidden="true" focusable="false"/);
+  assert.match(ui,/mutate\('restore',lesson\)\}>Restore<\/button>/);
+  assert.match(css,/\.iconAction\{[^}]*width:44px;height:44px/);

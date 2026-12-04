@@ -4,7 +4,7 @@ cd "$(dirname "$0")"
 # Add pattern expectations and compact verified chart archives without changing existing records.
 echo '8ef5a9dd8ca4fd914ada28e1252842a7ddba617053c4b18694097f41ee003ccf  training-center-source.tar.gz' | sha256sum --check --status
 echo '69917e260166a62a494a02c651144c26d4851bbb02dbd9668ce7d64842d38335  training-center-overlay.tar.gz' | sha256sum --check --status
-echo '23681335267fe9c061534557971d76ac61b5fbbc24f4ee8b6b9425cd3778ec5e  runtime-contents.json' | sha256sum --check --status
+echo '6a3c6536fb9f40e8130aacd573a11a345a310cef412be45d9d3cec86b614991a  runtime-contents.json' | sha256sum --check --status
 echo 'a3b614ab06c3740c380b0f035a56d44ce2725343335409fc0c5456d350ef6b0c  training-center-calendar.tar.gz' | sha256sum --check --status
 echo 'f024dca3519a6e3e75f8fd693aa4569a3815b223ee05d1499216323d8c819941  training-center-full-previews.tar.gz' | sha256sum --check --status
 echo '463ef694cd9e33f56a2eecebcc0b469d4e2b1f9bf5ebb524156f905beadeed0c  training-center-encyclopedia.tar.gz' | sha256sum --check --status
@@ -160,6 +160,10 @@ echo '4a5e72dc66b9ea32041c71b49222b34d6d055978c3de14025868e3a630875821  daily-op
 git apply --whitespace=error daily-open-entry-type.patch
 echo '05f113dadb7fbb376ded3bf801a38599bf4c3b77d74aceafe7f8f43b312407fa  daily-shared-session-catalog.patch' | sha256sum --check --status
 git apply --whitespace=error daily-shared-session-catalog.patch
+echo '5a76d5dc454f570b14a9e1d7ff8b489b2458ae46d67ac5136e2aa7a7da4a18b9  daily-r57-sticky-lesson-trash.patch' | sha256sum --check --status
+git apply --whitespace=error daily-r57-sticky-lesson-trash.patch
+echo 'e9bfaae71eac753fdfc514849c3d1c3a21369a9e54f19c5c0a52e19bc7e360ae  daily-r60-pnl.patch' | sha256sum --check --status
+git apply --whitespace=error daily-r60-pnl.patch
 node --input-type=module <<'VERIFY'
 import fs from 'node:fs';import crypto from 'node:crypto';
 const expected=JSON.parse(fs.readFileSync('runtime-contents.json','utf8'));

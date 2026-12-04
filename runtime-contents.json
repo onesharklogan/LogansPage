@@ -121,8 +121,8 @@
   },
   {
     "path": "app/page.tsx",
-    "bytes": 697,
-    "sha256": "eff646e96dc55a57d968993130dee7d30af0104533bf7599274d1add582098d2"
+    "bytes": 764,
+    "sha256": "a53300dc74d7d86d337e58f32133022146e0b30d758395a918acefb7cdd77b5d"
   },
   {
     "path": "app/pattern-encyclopedia/[id]/page.tsx",
@@ -326,8 +326,18 @@
   },
   {
     "path": "components/daily-dashboard.tsx",
-    "bytes": 23066,
-    "sha256": "79ecb2081bb03027e3f9f903edf870367ca83b5ed159405ebe2cf669b2bc05e7"
+    "bytes": 23258,
+    "sha256": "c913136f1fecaf1172373bdb2e00ab1be4a241a2f8038d078205eb0d1a195f3f"
+  },
+  {
+    "path": "components/daily-pnl.module.css",
+    "bytes": 1440,
+    "sha256": "26dd90028469ee5d7124b380771d52090a38382b8a9f718f958aff988e86a7eb"
+  },
+  {
+    "path": "components/daily-pnl.tsx",
+    "bytes": 6056,
+    "sha256": "291eef820981ea91a5b92345539e7354fcf9b289c383c30ff0bb87d15d1fc250"
   },
   {
     "path": "components/daily-positivity.module.css",
@@ -521,8 +531,8 @@
   },
   {
     "path": "components/life-lessons.tsx",
-    "bytes": 9304,
-    "sha256": "0964f74a13544c2813bdedd1f71093746dccb7cdf1171f911e320067762e80d6"
+    "bytes": 9815,
+    "sha256": "06fd401e01949705c1e0a1ae2472e16d11057e7405a050bbbd6fb9c3932ae9f2"
   },
   {
     "path": "components/limit-trade-review.tsx",
@@ -1080,6 +1090,11 @@
     "sha256": "4c26790f090b82a0af88460ee5e02c29839dcfdc14e4391ec12546852f422b3d"
   },
   {
+    "path": "lib/learner/daily-pnl.mjs",
+    "bytes": 2555,
+    "sha256": "c7ed932f823c814f46cfebf97722ed5b2223f747bdcd617959aeef8b4ca96066"
+  },
+  {
     "path": "lib/learner/daily-positivity.mjs",
     "bytes": 2243,
     "sha256": "dd4d0e3dc5688f7ccfb9bb953380a949d16facf15f3e5bae6990f9ce1dd8f26a"
@@ -1211,8 +1226,8 @@
   },
   {
     "path": "lib/learner/server.mjs",
-    "bytes": 24140,
-    "sha256": "15de05f12e6dcc594218975b4b681e07317bdeb5264c19914f17bcd5a8ade5fa"
+    "bytes": 24684,
+    "sha256": "c015f8ba21a1434a9d2dfda7546022417c0e2bf8b508bfd6d8756b06682286b8"
   },
   {
     "path": "lib/learner/stats.mjs",
@@ -1763,6 +1778,11 @@
     "path": "migrations/044_dream_journal_edits.sql",
     "bytes": 322,
     "sha256": "3d9ba7cc32e448c6b1a686d408ca7cb242a22f7be42a763f045309318c439324"
+  },
+  {
+    "path": "migrations/045_daily_pnl.sql",
+    "bytes": 544,
+    "sha256": "d1cbd9c4bc3b9413984d0683b5a53755435b8e341edc47f03af4f61135787b39"
   },
   {
     "path": "next-env.d.ts",
@@ -6075,6 +6095,11 @@
     "sha256": "16daf280d7e191ed1aed9a6c463c483dd77c2d60456fdf38bdbee3441823b2f6"
   },
   {
+    "path": "tests/daily-pnl.test.mjs",
+    "bytes": 4947,
+    "sha256": "28a95a68dce4dd82b107b6c2eb9fd346af99e9af62862ea7d223719561eef448"
+  },
+  {
     "path": "tests/daily-positivity-ui.test.mjs",
     "bytes": 4746,
     "sha256": "35a816ec3bbd67514fe959529d06e43be98f99d1d0e0101f169d3fb64e44795b"
@@ -6221,8 +6246,8 @@
   },
   {
     "path": "tests/life-lessons.test.mjs",
-    "bytes": 11241,
-    "sha256": "a31f41ad7434204ee737e6df57efe44f5dd182446b113e80bf268f18a6f02245"
+    "bytes": 12181,
+    "sha256": "89a4c029208fe0ab367a6333215fa628e6bf4b667dc6219ff5634571a847170b"
   },
   {
     "path": "tests/mock-charts-db.test.mjs",

@@ -1,0 +1,319 @@
+diff --git a/training-center-app/app/page.tsx b/training-center-app/app/page.tsx
+index e9a27c5..376d092 100644
+--- a/training-center-app/app/page.tsx
++++ b/training-center-app/app/page.tsx
+@@ -2,4 +2,4 @@ import {DAILY_BALANCE_ORIGIN} from '../lib/learner/google-config.mjs';
+ import DailyDashboard from '../components/daily-dashboard';
+ export const dynamic='force-dynamic';
+ export const metadata={title:'Daily Balance',description:'Balanced Day Goals'};
+-export default function Home(){return <DailyDashboard dreamJournalEnabled={process.env.LEARNER_APP_ORIGIN===DAILY_BALANCE_ORIGIN} lifeLessonsEnabled={process.env.LEARNER_APP_ORIGIN===DAILY_BALANCE_ORIGIN} positivityEnabled={process.env.LEARNER_APP_ORIGIN===DAILY_BALANCE_ORIGIN} weightEnabled={process.env.LEARNER_APP_ORIGIN===DAILY_BALANCE_ORIGIN} initialChakraTime={process.env.LEARNER_APP_ORIGIN===DAILY_BALANCE_ORIGIN?Date.now():undefined}/>;}
++export default function Home(){return <DailyDashboard pnlEnabled={process.env.LEARNER_APP_ORIGIN===DAILY_BALANCE_ORIGIN} dreamJournalEnabled={process.env.LEARNER_APP_ORIGIN===DAILY_BALANCE_ORIGIN} lifeLessonsEnabled={process.env.LEARNER_APP_ORIGIN===DAILY_BALANCE_ORIGIN} positivityEnabled={process.env.LEARNER_APP_ORIGIN===DAILY_BALANCE_ORIGIN} weightEnabled={process.env.LEARNER_APP_ORIGIN===DAILY_BALANCE_ORIGIN} initialChakraTime={process.env.LEARNER_APP_ORIGIN===DAILY_BALANCE_ORIGIN?Date.now():undefined}/>;}
+diff --git a/training-center-app/components/daily-dashboard.tsx b/training-center-app/components/daily-dashboard.tsx
+index ac2b2ad..b9ef99f 100644
+--- a/training-center-app/components/daily-dashboard.tsx
++++ b/training-center-app/components/daily-dashboard.tsx
+@@ -6,6 +6,7 @@ import DailyChakraMark from './daily-chakra-mark';
+ import AppHeader from './app-navigation';
+ import LifeLessons from './life-lessons';
+ import DailyWeight from './daily-weight';
++import DailyPnL from './daily-pnl';
+ import DailyPositivity from './daily-positivity';
+ import DreamJournal from './dream-journal';
+ import ImprovementsNotes from './improvements-notes';
+@@ -36,7 +37,7 @@ function HoldDelete({title,disabled,onDelete}:{title:string;disabled:boolean;onD
+  </button>;
+ }
+ 
+-export default function DailyDashboard({lifeLessonsEnabled=false,weightEnabled=false,positivityEnabled=false,dreamJournalEnabled=false,initialChakraTime}:{lifeLessonsEnabled?:boolean;weightEnabled?:boolean;positivityEnabled?:boolean;dreamJournalEnabled?:boolean;initialChakraTime?:number}={}){
++export default function DailyDashboard({lifeLessonsEnabled=false,weightEnabled=false,positivityEnabled=false,dreamJournalEnabled=false,pnlEnabled=false,initialChakraTime}:{lifeLessonsEnabled?:boolean;weightEnabled?:boolean;positivityEnabled?:boolean;dreamJournalEnabled?:boolean;pnlEnabled?:boolean;initialChakraTime?:number}={}){
+  const [data,setData]=useState<Snapshot|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[category,setCategory]=useState<string|null>(null),[title,setTitle]=useState(''),[editing,setEditing]=useState<Task|null>(null);
+  const [chakraViewedDate,setChakraViewedDate]=useState<string|null>(null);
+  const checklist=useRef<HTMLElement|null>(null),hourlyChecklist=useRef<HTMLElement|null>(null);
+@@ -85,6 +86,7 @@ export default function DailyDashboard({lifeLessonsEnabled=false,weightEnabled=f
+  <section hidden={!data} className={`${styles.overview} ${weightEnabled?styles.withWeight:''}`} aria-label="Daily progress">{data&&<><div className={styles.score}><div className={styles.progressRing} role="progressbar" aria-label="Daily completion" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percentage}><svg viewBox="0 0 180 180" aria-hidden="true"><circle className={styles.ringTrack} cx="90" cy="90" r="76"/><circle className={styles.ringValue} cx="90" cy="90" r="76" pathLength="100" strokeDasharray="100" strokeDashoffset={100-percentage}/></svg><div><strong>{percentage}<small>%</small></strong><span>Daily completion</span></div></div></div><div className={styles.history}><div className={styles.chartHeading}><div><h2>{weightEnabled?'Your last 7 days':'Your last 14 days'}</h2><p>{label(days[0].date)} – {label(data.date)}</p></div><span>Completion · %</span></div><div className={styles.chartScroll} ref={showLatestHistory}><div className={styles.chart} role="group" aria-label="Daily completion history. Select a day to view it.">{days.map(d=><button key={d.date} disabled={busy} onClick={()=>void load(d.date)} className={d.date===data.date?styles.currentBar:''} title={`${label(d.date)} · ${d.tracked?d.percent+'%':'Not tracked'}`} aria-label={`${label(d.date)}, ${d.tracked?d.percent+' percent complete':'not tracked'}`} aria-current={d.date===data.date?'date':undefined}><span className={styles.barValue}>{d.tracked?d.percent+'%':'—'}</span><span className={styles.barSlot}><span className={styles.bar} style={{height:d.tracked?Math.max(2,d.percent)+'%':'2%',opacity:d.tracked?1:.2}}/></span><small>{new Date(d.date+'T12:00:00Z').getUTCDate()}</small><span className={styles.weekday}>{new Date(d.date+'T12:00:00Z').toLocaleDateString('en-US',{weekday:'narrow',timeZone:'UTC'})}</span></button>)}</div></div><p className={styles.chartNote}>Select a day to revisit it. — means no progress was tracked.</p></div></>}{weightEnabled&&<DailyWeight owner={data?.context} date={data?.date}/>}</section>
+  {!data?(!error&&<div className={styles.empty} role="status"><LoadingIndicator label="Loading your day…" /></div>):<>
+ 
++ {pnlEnabled&&<DailyPnL key={JSON.stringify(data.context)+'|'+data.today} owner={data.context} csrf={token.current}/>}
+  {incompleteCards.length>0&&<section className={styles.categories} aria-label="Daily categories">{incompleteCards.map(card=>card.element)}</section>}
+  {completedCards.length>0&&<section className={styles.completedCategories} aria-label="Completed categories">{completedCards.map(card=>card.element)}</section>}
+  {selected&&<section ref={checklist} className={styles.checklist} aria-label={`${selected.name} checklist`}><div className={styles.listHeading}><div><p className={styles.eyebrow}>{label(data.date)}</p><h2>{selected.name}</h2>{data.date===data.today&&selected.id!=='trading'&&<div className={styles.categoryActions}><button type="button" disabled={busy} onClick={()=>{setRenaming(!renaming);setCategoryName(selected.name);}}>Rename category</button><button type="button" disabled={busy} onClick={()=>{if(window.confirm(`Delete ${selected.name} and its tasks from today and future days? Past days stay saved.`))void save({action:'category',category:selected.id,revision:selected.revision,name:selected.name,active:false}).then(ok=>{if(ok){setCategory(null);setRenaming(false);}});}}>Delete category</button></div>}</div></div>{renaming&&data.date===data.today&&selected.id!=='trading'&&<form className={styles.add} onSubmit={e=>{e.preventDefault();void save({action:'category',category:selected.id,revision:selected.revision,name:categoryName.trim(),active:true}).then(ok=>{if(ok)setRenaming(false);});}}><label>Category name<input value={categoryName} maxLength={60} required disabled={busy} onChange={e=>setCategoryName(e.target.value)}/></label><button disabled={busy||!categoryName.trim()}>Save name</button><button type="button" onClick={()=>setRenaming(false)}>Cancel</button></form>}<div className={styles.tasks}>{data.items.filter(i=>i.category===category).map((i,index,rows)=>{const task=data.tasks.find(t=>t.id===i.id);return <div key={i.id} className={styles.taskContainer}><div className={styles.taskRow}><label className={`${styles.task} ${i.completed?styles.done:''}`}><input type="checkbox" checked={i.completed} disabled={busy} onChange={e=>void save({action:'complete',id:i.id,date:data.date,revision:i.revision,completed:e.target.checked})}/><span>{i.title}</span></label>{data.date===data.today&&task&&<div className={styles.rowActions}><button type="button" className={styles.editTask} disabled={busy||index===0} aria-label={`Move ${i.title} up`} onClick={()=>void save({action:'move',id:task.id,revision:task.revision,direction:'up'})}>↑</button><button type="button" className={styles.editTask} disabled={busy||index===rows.length-1} aria-label={`Move ${i.title} down`} onClick={()=>void save({action:'move',id:task.id,revision:task.revision,direction:'down'})}>↓</button><button type="button" className={styles.editTask} disabled={busy} aria-label={`Edit ${i.title}`} onClick={()=>{setEditing(task);setTitle(task.title);}}>Edit</button><HoldDelete title={i.title} disabled={busy} onDelete={()=>{void save({action:'edit',id:task.id,revision:task.revision,title:task.title,category:task.category,active:false}).then(ok=>{if(ok&&editing?.id===task.id){setEditing(null);setTitle('');}});}}/></div>}</div>{editing?.id===i.id&&data.date===data.today&&renderTaskForm()}</div>;})}</div>{!data.items.some(i=>i.category===category)&&<p className={styles.muted}>No tasks tracked for this day.</p>}
+diff --git a/training-center-app/components/daily-pnl.module.css b/training-center-app/components/daily-pnl.module.css
+new file mode 100644
+index 0000000..c93f87f
+--- /dev/null
++++ b/training-center-app/components/daily-pnl.module.css
+@@ -0,0 +1,21 @@
++.panel{padding:1rem;margin-block:1rem;border:1px solid color-mix(in srgb,currentColor 21%,transparent);border-radius:.85rem}
++.heading,.form,.ranges{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap}
++.heading{justify-content:space-between;margin-bottom:.6rem}
++.heading h2{font-size:1rem;margin:0}
++.panel button,.panel input{font:inherit;font-size:.84rem;color:inherit;padding:.35rem .5rem;border:1px solid color-mix(in srgb,currentColor 32%,transparent);border-radius:.4rem;background:transparent}
++.panel button:not(:disabled){cursor:pointer}
++.panel button:disabled{opacity:.5}
++.panel button[aria-pressed=true]{font-weight:700;background:color-mix(in srgb,currentColor 13%,transparent)}
++.form input{width:8rem}
++.ranges{margin-top:.7rem}
++.scroll{overflow-x:auto}
++.chart{display:flex;min-width:max-content;margin:.3rem 0 0;padding:0;list-style:none;text-align:center}
++.chart li{min-width:2.15rem;flex:1;font-size:.69rem;white-space:nowrap}
++.slot{height:62px;display:block;position:relative}
++.slot:before{content:'';position:absolute;top:50%;left:0;right:0;border-top:1px solid color-mix(in srgb,currentColor 40%,transparent)}
++.slot i{position:absolute;left:30%;right:30%;border-radius:2px}
++.gain{bottom:50%;background:#299d71}
++.loss{top:50%;background:#d76367}
++.flat{top:calc(50% - 1px);background:currentColor}
++.note{font-size:.77rem;margin:.45rem 0 0}
++.sr{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+diff --git a/training-center-app/components/daily-pnl.tsx b/training-center-app/components/daily-pnl.tsx
+new file mode 100644
+index 0000000..76a87cd
+--- /dev/null
++++ b/training-center-app/components/daily-pnl.tsx
+@@ -0,0 +1,84 @@
++'use client';
++
++import {useEffect,useState} from 'react';
++import styles from './daily-pnl.module.css';
++
++type Owner={accountId:string;generation:number;sessionTag:string};
++type Range='week'|'month'|'all';
++type Entry={date:string;cents:number;revision?:number};
++type Snapshot={context:Owner;today:string;start:string;range:Range;entries:Entry[]};
++const currency=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
++const money=(cents:number)=>currency.format(cents/100);
++const DAY=86400000;
++function labels(data:Snapshot){
++ const entries=new Map(data.entries.map(entry=>[entry.date,entry]));
++ const start=Date.parse(data.start+'T12:00:00Z'),today=Date.parse(data.today+'T12:00:00Z');
++ const dates=data.range==='all'?data.entries.map(e=>e.date):Array.from({length:data.range==='week'?7:Math.floor((today-start)/DAY)+1},(_,i)=>new Date(start+i*DAY).toISOString().slice(0,10));
++ return dates.map(date=>{
++  const time=new Date(date+(date.length===7?'-01':'')+'T12:00:00Z');
++  const label=time.toLocaleDateString('en-US',{timeZone:'UTC',...(data.range==='week'?{weekday:'short'}:data.range==='month'?{day:'numeric'}:{month:'short',year:'2-digit'})});
++  return{date,label,cents:entries.get(date)?.cents};
++ });
++}
++async function fetchPnL(owner:Owner,range:Range,init?:RequestInit):Promise<Snapshot>{
++ const url='/api/learner/daily-pnl'+(init?.method==='POST'?'':'?range='+range);
++ const response=await fetch(url,{...init,cache:'no-store',credentials:'same-origin'});
++ const result=await response.json();
++ if(!response.ok)throw Error(result.error||'P&L is unavailable.');
++ const context=result.context;
++ if(!context||context.accountId!==owner.accountId||context.generation!==owner.generation||context.sessionTag!==owner.sessionTag||result.range!==range)throw Error('The account changed. Reload to continue.');
++ return result;
++}
++
++export default function DailyPnL({owner,csrf}:{owner:Owner;csrf:string}){
++ const [range,setRange]=useState<Range>('week'),[week,setWeek]=useState<Snapshot|null>(null),[shown,setShown]=useState<Snapshot|null>(null);
++ const [value,setValue]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[status,setStatus]=useState(''),[reload,setReload]=useState(0);
++ const {accountId,generation,sessionTag}=owner;
++ useEffect(()=>{
++  const controller=new AbortController();
++  const context={accountId,generation,sessionTag};
++  setError('');
++  const load=async()=>{
++   try{
++    const next=await fetchPnL(context,range,{signal:controller.signal});
++    if(controller.signal.aborted)return;
++    setShown(next);
++    if(range==='week'){setWeek(next);const today=next.entries.find(e=>e.date===next.today);setValue(today?(today.cents/100).toFixed(2):'');}
++   }catch(e){if(!controller.signal.aborted)setError(e instanceof Error?e.message:'Could not load P&L.');}
++  };
++  void load();
++  return()=>controller.abort();
++ },[accountId,generation,sessionTag,range,reload]);
++ const today=week?.entries.find(e=>e.date===week.today);
++ const display=shown?.range===range?shown:null;
++ const bars=display?labels(display):[];
++ const max=Math.max(1,...bars.map(b=>Math.abs(b.cents??0)));
++ async function save(){
++  if(!week||busy||!csrf)return;
++  const amount=value.trim();
++  if(!/^[+-]?(?:\d+(?:\.\d{1,2})?|\.\d{1,2})$/.test(amount)||Math.abs(Number(amount))>1e6){setError('Enter a dollar amount such as 125.50 or -40.');return;}
++  setBusy(true);setError('');setStatus('');
++  try{
++   const next=await fetchPnL(owner,'week',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({context:owner,date:week.today,cents:Math.round(Number(amount)*100),revision:today?.revision??0})});
++   if(next.today!==week.today||!next.entries.some(e=>e.date===next.today&&e.cents===Math.round(Number(amount)*100)))throw Error('Save was not confirmed. Reload before trying again.');
++   setWeek(next);setShown(next);setValue((Math.round(Number(amount)*100)/100).toFixed(2));setRange('week');setStatus('Saved.');
++  }catch(e){setError(e instanceof Error?e.message:'Save was not confirmed.');}finally{setBusy(false);}
++ }
++ return <section className={styles.panel} aria-label="Private P&L Journal">
++  <div className={styles.heading}><h2>P&L Journal</h2>{display&&<b>{money(display.entries.reduce((sum,e)=>sum+e.cents,0))} net</b>}</div>
++  <form className={styles.form} onSubmit={e=>{e.preventDefault();void save();}}>
++   <label htmlFor="daily-pnl">Today’s P&L ($)</label>
++   <input id="daily-pnl" type="text" inputMode="text" maxLength={14} autoComplete="off" placeholder="e.g. -40.00" value={value} disabled={!week||busy} onChange={e=>{setValue(e.target.value);setStatus('');}}/>
++   <button type="submit" disabled={!week||busy||!value.trim()}>{today?'Update':'Save'}</button>
++  </form>
++  <div className={styles.ranges} aria-label="P&L history range">
++   {(['week','month','all'] as const).map(r=><button type="button" key={r} disabled={busy} aria-pressed={r===range} onClick={()=>{setRange(r);setStatus('');}}>{r==='week'?'This week':r==='month'?'This month':'All history'}</button>)}
++  </div>
++  {display?(bars.length?<div className={styles.scroll}><ul className={styles.chart} aria-label={range==='all'?'Monthly net P&L':'Daily net P&L'}>{bars.map(b=><li key={b.date} title={b.date+': '+(b.cents===undefined?'No entry':money(b.cents))}>
++   <span className={styles.slot} aria-hidden="true">{b.cents!==undefined&&<i className={b.cents<0?styles.loss:b.cents===0?styles.flat:styles.gain} style={{height:b.cents===0?'3px':Math.max(3,Math.abs(b.cents)/max*48)+'%'}}/>}</span>
++   <span>{b.label}</span><span className={styles.sr}>{b.cents===undefined?': No entry':': '+money(b.cents)}</span>
++  </li>)}</ul></div>:<p className={styles.note}>No entries yet.</p>):!error&&<p className={styles.note}>Loading P&L…</p>}
++  <div role="status" className={styles.note}>{busy?'Saving…':status||(display&&range==='week'?'Monday–Sunday · Central time':'')}</div>
++  {error&&<p role="alert" className={styles.note}>{error} <button type="button" onClick={()=>{setRange('week');setReload(n=>n+1);}}>Reload</button></p>}
++ </section>;
++}
+diff --git a/training-center-app/lib/learner/daily-pnl.mjs b/training-center-app/lib/learner/daily-pnl.mjs
+new file mode 100644
+index 0000000..3951a90
+--- /dev/null
++++ b/training-center-app/lib/learner/daily-pnl.mjs
+@@ -0,0 +1,37 @@
++import {dateKey,todayKey} from './daily.mjs';
++import {fail,keys,integer} from './validation.mjs';
++
++export const pnlRanges=['week','month','all'];
++export function pnlStart(day,range){
++ if(range==='all')return '2020-01-01';
++ if(range==='month')return day.slice(0,7)+'-01';
++ const time=Date.parse(day+'T12:00:00Z');
++ return new Date(time-((new Date(time).getUTCDay()+6)%7)*86400000).toISOString().slice(0,10);
++}
++export function pnlCommand(value){
++ keys(value,['context','date','cents','revision']);
++ if(typeof value.date!=='string'||!integer(value.cents,-100000000,100000000)||!integer(value.revision,0))fail(400,'invalid_pnl','Enter a dollar amount with up to two decimal places.');
++ return value;
++}
++export class DailyPnLRepository{
++ constructor(repository){this.repository=repository;}
++ async snapshot(db,a,s,time,range){
++  const today=todayKey(time),start=pnlStart(today,range);
++  const query=range==='all'
++   ? "SELECT to_char(day_key,'YYYY-MM') AS day,SUM(cents) AS cents FROM learner_app.daily_pnl WHERE account_id=$1 AND day_key BETWEEN $2 AND $3 GROUP BY 1 ORDER BY 1"
++   : 'SELECT day_key::text AS day,cents,revision FROM learner_app.daily_pnl WHERE account_id=$1 AND day_key BETWEEN $2 AND $3 ORDER BY day_key';
++  const entries=(await db.query(query,[a.id,start,today])).rows.map(r=>({date:r.day,cents:Number(r.cents),...(range!=='all'?{revision:r.revision}:{})}));
++  return {context:{accountId:a.id,generation:a.generation,sessionTag:s.session_tag},today,start,range,entries};
++ }
++ read(p,now,range){return this.repository.owned(p,now,false,(db,a,s,time)=>this.snapshot(db,a,s,time,range));}
++ write(p,context,value,now){return this.repository.owned(p,now,false,async(db,a,s,time)=>{
++  this.repository.check(a,s,context);
++  const today=todayKey(time);
++  if(dateKey(value.date,today)!==today)fail(409,'pnl_day_changed','The day changed. Reload before saving.');
++  const found=(await db.query('SELECT cents,revision FROM learner_app.daily_pnl WHERE account_id=$1 AND day_key=$2',[a.id,today])).rows[0];
++  if(found?.cents===value.cents)return this.snapshot(db,a,s,time,'week');
++  if((found?.revision??0)!==value.revision)fail(409,'pnl_conflict','Today’s P&L changed on another screen. Reload before correcting it.');
++  await db.query('INSERT INTO learner_app.daily_pnl(account_id,day_key,cents,revision,updated_at) VALUES($1,$2,$3,1,$4) ON CONFLICT(account_id,day_key) DO UPDATE SET cents=EXCLUDED.cents,revision=daily_pnl.revision+1,updated_at=EXCLUDED.updated_at',[a.id,today,value.cents,time]);
++  return this.snapshot(db,a,s,time,'week');
++ });}
++}
+diff --git a/training-center-app/lib/learner/server.mjs b/training-center-app/lib/learner/server.mjs
+index 3cde527..725525c 100644
+--- a/training-center-app/lib/learner/server.mjs
++++ b/training-center-app/lib/learner/server.mjs
+@@ -1,3 +1,4 @@
++import {DailyPnLRepository,pnlCommand,pnlRanges} from './daily-pnl.mjs';
+ import {DreamJournalRepository,dreamJournalCommand} from './dream-journal.mjs';
+ import {MockChartsRepository} from './mock-charts.mjs';
+ import {isMockChartId} from '../chart-catalog.mjs';
+@@ -55,6 +56,7 @@ export function createLearnerService({origin,repository,identityProvider,csrfSec
+  if(!repository||!charts||!identityProvider||typeof identityProvider.resolve!=='function'||typeof identityProvider.issuer!=='string'||!identityProvider.issuer||typeof csrfSecret!=='string'||Buffer.byteLength(csrfSecret)<32)throw Error('A verified learner provider, repository, chart resolver and separate CSRF secret are required.');
+  const patterns=new PatternRepository(repository,{studyEnabled:origin===DAILY_BALANCE_ORIGIN});
+  const weight=new WeightRepository(repository);
++ const pnl=new DailyPnLRepository(repository);
+  const positivity=new PositivityRepository(repository);
+  const dreams=new DreamJournalRepository(repository);
+  const daily=new DailyRepository(repository,{patternGoal:origin===DAILY_BALANCE_ORIGIN,tradingCardProfitFactor:origin===DAILY_BALANCE_ORIGIN});
+@@ -76,9 +78,9 @@ export function createLearnerService({origin,repository,identityProvider,csrfSec
+    const mockKey=path.startsWith('mock-charts/')?path.slice('mock-charts/'.length):null;
+    if(mockKey!==null&&(!mockCharts||mockKey==='catalog'&&!mockChartsEnabled||!['catalog','archive','proof'].includes(mockKey)&&!isMockChartId(mockKey)))fail(404,'not_found','This learner action was not found.');
+    if(mockKey!==null&&mutate)fail(405,'method_not_allowed','Supplemental practice charts are read-only.');
+-   if(mockKey===null&&!['session','profile','attempts','progress','stats','export','reset-intent','reset','logout','preferences','lesson-completions','guest-visit','practice','practice-markups','patterns','daily','improvements','hourly-reminders','life-lessons','daily-weight','daily-positivity','dream-journal'].includes(path)&&! /^(attempts|patterns)\/[a-f0-9-]{36}$/.test(path))fail(404,'not_found','This learner action was not found.');
+-   if(['life-lessons','daily-weight','daily-positivity','dream-journal'].includes(path)&&origin!==DAILY_BALANCE_ORIGIN)fail(404,'not_found','This learner action was not found.');
+-   if([...url.searchParams.keys()].some(key=>path==='dream-journal'?key!=='cursor'||mutate:['daily-weight','daily-positivity'].includes(path)?key!=='date'||mutate:path==='life-lessons'?!['cursor','state'].includes(key)||mutate:path==='daily'?key!=='date':path==='patterns'?!['limit','cursor','state','q','sort'].includes(key):path!=='attempts'||!['limit','cursor','module',...(origin===DAILY_BALANCE_ORIGIN?['device']:[])].includes(key)))fail(400,'invalid_query','Unexpected query parameters.');
++   if(mockKey===null&&!['session','profile','attempts','progress','stats','export','reset-intent','reset','logout','preferences','lesson-completions','guest-visit','practice','practice-markups','patterns','daily','improvements','hourly-reminders','life-lessons','daily-weight','daily-positivity','dream-journal','daily-pnl'].includes(path)&&! /^(attempts|patterns)\/[a-f0-9-]{36}$/.test(path))fail(404,'not_found','This learner action was not found.');
++   if(['life-lessons','daily-weight','daily-positivity','dream-journal','daily-pnl'].includes(path)&&origin!==DAILY_BALANCE_ORIGIN)fail(404,'not_found','This learner action was not found.');
++   if([...url.searchParams.keys()].some(key=>path==='daily-pnl'?key!=='range'||mutate:path==='dream-journal'?key!=='cursor'||mutate:['daily-weight','daily-positivity'].includes(path)?key!=='date'||mutate:path==='life-lessons'?!['cursor','state'].includes(key)||mutate:path==='daily'?key!=='date':path==='patterns'?!['limit','cursor','state','q','sort'].includes(key):path!=='attempts'||!['limit','cursor','module',...(origin===DAILY_BALANCE_ORIGIN?['device']:[])].includes(key)))fail(400,'invalid_query','Unexpected query parameters.');
+    if(path==='guest-visit'&&request.method!=='POST')fail(405,'method_not_allowed','Guest session counts require a POST request.');
+    if(path==='guest-visit'&&(!guestVisits||typeof guestAudience!=='function'))fail(503,'visits_unavailable','Guest visit counting is not enabled.');
+    statsRead=origin===DAILY_BALANCE_ORIGIN&&path==='stats'&&request.method==='GET';
+@@ -91,6 +93,7 @@ export function createLearnerService({origin,repository,identityProvider,csrfSec
+     return !single?json(result):new Response(result,{headers:{...HEADERS,'Content-Type':'application/json; charset=utf-8'}});
+    }
+    if(!mutate){
++    if(path==='daily-pnl'){const range=url.searchParams.get('range')??'week';if(url.searchParams.getAll('range').length>1||!pnlRanges.includes(range))fail(400,'invalid_query','Choose Week, Month or All history.');return json(await pnl.read(p,now,range));}
+     if(path==='dream-journal'){if(url.searchParams.getAll('cursor').length>1)fail(400,'invalid_query','Use one journal cursor.');return json(await dreams.list(p,now,cursor(url.searchParams.get('cursor'))));}
+     if(path==='daily-positivity'){if(url.searchParams.getAll('date').length>1)fail(400,'invalid_query','Choose one date.');return json(await positivity.read(p,now,url.searchParams.get('date')));}
+     if(path==='daily-weight'){if(url.searchParams.getAll('date').length>1)fail(400,'invalid_query','Choose one date.');return json(await weight.read(p,now,url.searchParams.get('date')));}
+@@ -112,6 +115,7 @@ export function createLearnerService({origin,repository,identityProvider,csrfSec
+    stage='body';const value=await body(request);
+    if(path==='dream-journal'){const command=dreamJournalCommand(value);return json(await dreams.write(p,now,context(command.context),command),command.revision===undefined?201:200);}
+    if(path==='daily-positivity')return json(await positivity.write(p,context(value.context),positivityCommand(value),now));
++   if(path==='daily-pnl')return json(await pnl.write(p,context(value.context),pnlCommand(value),now));
+    if(path==='daily-weight')return json(await weight.write(p,context(value.context),weightCommand(value),now));
+    if(path==='life-lessons')return json(await lifeLessons.mutate(p,context(value.context),lifeLessonCommand(value),now));
+    if(path==='hourly-reminders'){hourlyRemindersCommand(value);return json(await hourlyReminders.write(p,context(value.context),value,now));}
+diff --git a/training-center-app/migrations/045_daily_pnl.sql b/training-center-app/migrations/045_daily_pnl.sql
+new file mode 100644
+index 0000000..2776be0
+--- /dev/null
++++ b/training-center-app/migrations/045_daily_pnl.sql
+@@ -0,0 +1,13 @@
++BEGIN;
++CREATE TABLE IF NOT EXISTS learner_app.daily_pnl (
++ account_id uuid NOT NULL REFERENCES learner_app.accounts(id),
++ day_key date NOT NULL,
++ cents integer NOT NULL CHECK(cents BETWEEN -100000000 AND 100000000),
++ revision integer NOT NULL DEFAULT 1 CHECK(revision>0),
++ updated_at bigint NOT NULL,
++ PRIMARY KEY(account_id,day_key)
++);
++REVOKE ALL ON learner_app.daily_pnl FROM PUBLIC;
++GRANT SELECT,INSERT ON learner_app.daily_pnl TO learner_runtime;
++GRANT UPDATE(cents,revision,updated_at) ON learner_app.daily_pnl TO learner_runtime;
++COMMIT;
+diff --git a/training-center-app/tests/daily-pnl.test.mjs b/training-center-app/tests/daily-pnl.test.mjs
+new file mode 100644
+index 0000000..afc0e25
+--- /dev/null
++++ b/training-center-app/tests/daily-pnl.test.mjs
+@@ -0,0 +1,49 @@
++import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import {PGlite} from '@electric-sql/pglite';import {LearnerRepository} from '../lib/learner/repository.mjs';import {createLearnerService} from '../lib/learner/server.mjs';import {DAILY_BALANCE_ORIGIN,LEARNER_ORIGIN} from '../lib/learner/google-config.mjs';import {restrictToPrivateOwner} from '../lib/learner/private-owner.mjs';
++const read=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');
++import {pnlStart} from '../lib/learner/daily-pnl.mjs';
++test('P&L starts Monday across a month/year boundary',()=>{
++ assert.equal(pnlStart('2027-01-01','week'),'2026-12-28');
++ assert.equal(pnlStart('2027-01-04','week'),'2027-01-04');
++ assert.equal(pnlStart('2027-01-04','month'),'2027-01-01');
++});
++test('Private P&L supports signed cents, corrections, Monday roll-over, monthly totals and owner isolation',async()=>{
++ const db=new PGlite();let who='owner',email='lbranjord@gmail.com',now=Date.parse('2026-12-07T05:59:59Z');
++ try{
++  await db.exec('CREATE ROLE learner_runtime');
++  for(const m of ['006_learner_accounts','045_daily_pnl'])await db.exec(read('migrations/'+m+'.sql'));
++  const repository=new LearnerRepository({transaction:fn=>db.transaction(tx=>fn(tx))});
++  const issuer='https://pnl.test',services=Object.fromEntries([DAILY_BALANCE_ORIGIN,LEARNER_ORIGIN].map(origin=>[origin,createLearnerService({origin,repository,identityProvider:restrictToPrivateOwner({issuer,resolve:async()=>who?{issuer,subject:who,name:'Synthetic',email,emailVerified:true,sessionId:'synthetic-session-pnl-'+who,expiresAt:now+86400000}:null}),csrfSecret:'synthetic-only-secret-at-least-32-characters',charts:async()=>null,now:()=>now})]));
++  async function req(path,{body,csrf,origin=DAILY_BALANCE_ORIGIN}={}){
++   const r=await services[origin](new Request(origin+'/api/learner/'+path,{method:body?'POST':'GET',headers:{host:new URL(origin).host,origin,'sec-fetch-site':'same-origin',...(body?{'content-type':'application/json'}:{}),...(csrf?{'x-csrf-token':csrf}:{})},...(body?{body:JSON.stringify(body)}:{})}));
++   return{status:r.status,cache:r.headers.get('cache-control'),body:await r.json()};
++  }
++  let session=(await req('session')).body;
++  const command={context:session.context,date:'2026-12-06',cents:-4050,revision:0};
++  const post=(body=command,csrf=session.csrfToken)=>req('daily-pnl',{body,csrf});
++  const start=await req('daily-pnl');assert.equal(start.body.start,'2026-11-30');assert.deepEqual(start.body.entries,[]);
++  assert.equal((await post(command,'invalid')).status,403);
++  for(const cents of [100000001,-100000001,'500',0.01,null])assert.equal((await post({...command,cents})).status,400);
++  const saved=await post();assert.equal(saved.status,200);assert.equal(saved.cache,'private, no-store');
++  assert.deepEqual(saved.body.entries,[{date:'2026-12-06',cents:-4050,revision:1}]);assert.deepEqual(await post(),saved);
++  assert.equal((await post({...command,cents:12025})).status,409);
++  assert.equal((await post({...command,cents:12025,revision:1})).status,200);
++  now=Date.parse('2026-12-07T06:00:00Z');
++  assert.equal((await post()).status,409);
++  const monday=await req('daily-pnl');assert.equal(monday.body.start,'2026-12-07');assert.deepEqual(monday.body.entries,[]);
++  assert.deepEqual((await post({...command,date:'2026-12-07',cents:0})).body.entries,[{date:'2026-12-07',cents:0,revision:1}]);
++  await db.query("INSERT INTO learner_app.daily_pnl(account_id,day_key,cents,updated_at) VALUES ($1,'2026-11-28',-2200,$2)",[session.context.accountId,now]);
++  const month=(await req('daily-pnl?range=month')).body;assert.deepEqual(month.entries.map(r=>r.cents),[12025,0]);
++  const all=(await req('daily-pnl?range=all')).body;assert.deepEqual(all.entries,[{date:'2026-11',cents:-2200},{date:'2026-12',cents:12025}]);
++  assert.equal((await req('daily-pnl?range=all&range=month')).status,400);
++  assert.equal((await req('daily-pnl',{origin:LEARNER_ORIGIN})).status,404);
++  email='not-owner@example.com';assert.equal((await req('daily-pnl')).status,403);
++  email='lbranjord@gmail.com';who='different-subject';const second=(await req('session')).body;
++  assert.deepEqual((await req('daily-pnl?range=all')).body.entries,[]);
++  assert.equal((await post({...command,date:'2026-12-07'},second.csrfToken)).status,409);
++  who=null;assert.equal((await req('daily-pnl')).status,401);
++  await db.exec(read('migrations/045_daily_pnl.sql'));
++  assert.equal((await db.query('SELECT count(*)::int AS n FROM learner_app.daily_pnl')).rows[0].n,3);
++  const grants=(await db.query("SELECT has_table_privilege('learner_runtime','learner_app.daily_pnl','DELETE') AS del,has_column_privilege('learner_runtime','learner_app.daily_pnl','cents','UPDATE') AS edit,has_column_privilege('learner_runtime','learner_app.daily_pnl','account_id','UPDATE') AS reassign")).rows[0];
++  assert.deepEqual(grants,{del:false,edit:true,reassign:false});
++ }finally{await db.close();}
++});
