@@ -1,0 +1,296 @@
+diff --git a/training-center-app/components/daily-pnl.tsx b/training-center-app/components/daily-pnl.tsx
+--- a/training-center-app/components/daily-pnl.tsx
++++ b/training-center-app/components/daily-pnl.tsx
+@@ -1,6 +1,6 @@
+ 'use client';
+ 
+-import {useEffect,useState} from 'react';
++import {useEffect,useRef,useState} from 'react';
+ import styles from './daily-pnl.module.css';
+ 
+ type Owner={accountId:string;generation:number;sessionTag:string};
+@@ -10,6 +10,82 @@
+ const currency=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
+ const money=(cents:number)=>currency.format(cents/100);
+ const DAY=86400000;
++const MIN_DAY='2020-01-01';
++const amountCents=(value:string)=>{
++ const amount=value.trim();
++ return /^[+-]?(?:\d+(?:\.\d{1,2})?|\.\d{1,2})$/.test(amount)&&Math.abs(Number(amount))<=1e6?Math.round(Number(amount)*100):null;
++};
++type DayEntry=Entry&{revision:number};
++type DayRecord={date:string;entry:DayEntry|null};
++type DayPage={entries:DayEntry[];nextBefore:string|null};
++async function fetchDays<T>(owner:Owner,query='',init?:RequestInit):Promise<T>{
++ const response=await fetch('/api/learner/daily-pnl/days'+query,{...init,cache:'no-store',credentials:'same-origin'});
++ const data=await response.json();
++ if(!response.ok)throw Error(data.error||'Past P&L is unavailable.');
++ if(data.context?.accountId!==owner.accountId||data.context.generation!==owner.generation||data.context.sessionTag!==owner.sessionTag)throw Error('The account changed. Reload to continue.');
++ return data;
++}
++function PastDays({owner,csrf,today,onSaved,onBusy,disabled}:{owner:Owner;csrf:string;today:string;onSaved:()=>void;onBusy:(busy:boolean)=>void;disabled:boolean}){
++ const {accountId,generation,sessionTag}=owner;
++ const latest=new Date(Date.parse(today+'T12:00:00Z')-DAY).toISOString().slice(0,10);
++ const [date,setDate]=useState(''),[value,setValue]=useState(''),[record,setRecord]=useState<DayRecord|null>(null);
++ const [page,setPage]=useState<DayPage|null>(null),[cursors,setCursors]=useState<string[]>([]);
++ const [pageError,setPageError]=useState(''),[error,setError]=useState(''),[status,setStatus]=useState(''),[busy,setBusy]=useState(false);
++ const [refresh,setRefresh]=useState(0),[retryDay,setRetryDay]=useState(0);
++ const locked=useRef(false),amountInput=useRef<HTMLInputElement>(null),focusAmount=useRef(false);
++ const before=cursors.at(-1)??'';
++ useEffect(()=>{
++  const controller=new AbortController();
++  setPage(null);setPageError('');
++  fetchDays<DayPage>({accountId,generation,sessionTag},before?'?before='+encodeURIComponent(before):'',{signal:controller.signal})
++   .then(next=>{if(!controller.signal.aborted)setPage(next);})
++   .catch(e=>{if(!controller.signal.aborted)setPageError(e.message);});
++  return()=>controller.abort();
++ },[accountId,generation,sessionTag,before,refresh]);
++ useEffect(()=>{
++  if(!date||date<MIN_DAY||date>latest)return;
++  const controller=new AbortController();
++  fetchDays<DayRecord>({accountId,generation,sessionTag},'?date='+encodeURIComponent(date),{signal:controller.signal})
++   .then(next=>{
++    if(controller.signal.aborted)return;
++    if(next.date!==date)throw Error('Could not verify that date.');
++    setRecord(next);setValue(next.entry?(next.entry.cents/100).toFixed(2):'');
++   }).catch(e=>{if(!controller.signal.aborted)setError(e.message);});
++  return()=>controller.abort();
++ },[accountId,generation,sessionTag,date,latest,retryDay]);
++ useEffect(()=>{if(record&&focusAmount.current){focusAmount.current=false;amountInput.current?.focus();}},[record]);
++ function select(next:string,fromList=false){if(locked.current||disabled)return;focusAmount.current=fromList;if(next===date){if(record){focusAmount.current=false;if(fromList)amountInput.current?.focus();}return;}setRecord(null);setValue('');setError('');setStatus('');setDate(next);}
++ async function save(){
++  if(locked.current||disabled||!record||record.date!==date||!csrf)return;
++  const cents=amountCents(value);
++  if(cents===null){setError('Enter a dollar amount such as 125.50 or -40.');return;}
++  locked.current=true;setBusy(true);onBusy(true);setError('');setStatus('');
++  try{
++   const next=await fetchDays<DayRecord>(owner,'',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({context:owner,date,cents,revision:record.entry?.revision??0})});
++   if(next.date!==date||next.entry?.date!==date||next.entry.cents!==cents||!Number.isSafeInteger(next.entry.revision)||next.entry.revision<1)throw Error('Save was not confirmed. Check the saved amount to continue.');
++   setRecord(next);setValue((cents/100).toFixed(2));setStatus('Saved '+date+'.');if(!record.entry)setCursors([]);setRefresh(n=>n+1);onSaved();
++  }catch(e){setError(e instanceof Error?e.message:'Save was not confirmed.');}finally{locked.current=false;setBusy(false);onBusy(false);}
++ }
++ return <div className={styles.past} id="past-pnl-days">
++  <form className={styles.form} onSubmit={e=>{e.preventDefault();void save();}}>
++   <label htmlFor="past-pnl-date">Date</label>
++   <input id="past-pnl-date" className={styles.date} type="date" min={MIN_DAY} max={latest} value={date} disabled={busy||disabled} onChange={e=>select(e.target.value)} required/>
++   <label htmlFor="past-pnl-amount">P&L ($)</label>
++   <input id="past-pnl-amount" ref={amountInput} type="text" inputMode="decimal" maxLength={14} placeholder="e.g. -40.00" value={value} disabled={busy||disabled||!record||record.date!==date} onChange={e=>{setValue(e.target.value);setStatus('');}} required/>
++   <button type="submit" disabled={busy||disabled||!record||!value.trim()||!csrf}>{record?.entry?'Update':'Save'}</button>
++  </form>
++  {error&&<p role="alert" className={styles.note}>{error} <button type="button" disabled={busy} onClick={()=>{setError('');setRecord(null);setRetryDay(n=>n+1);}}>Check saved amount</button></p>}
++  <div role="status" className={styles.note}>{busy?'Saving…':status||(!record&&date&&date>=MIN_DAY&&date<=latest&&!error?'Checking that date…':'')}</div>
++  {pageError?<p role="alert" className={styles.note}>{pageError} <button type="button" onClick={()=>setRefresh(n=>n+1)}>Retry list</button></p>:page?(page.entries.length?<ul className={styles.pastList} aria-label="Past daily P&L">{page.entries.map(row=><li key={row.date}>
++   <time dateTime={row.date}>{new Date(row.date+'T12:00:00Z').toLocaleDateString('en-US',{timeZone:'UTC',month:'short',day:'numeric',year:'numeric'})}</time><b>{money(row.cents)}</b><button type="button" aria-label={'Edit P&L for '+row.date} disabled={busy||disabled} onClick={()=>select(row.date,true)}>Edit</button>
++  </li>)}</ul>:<p className={styles.note}>No past entries yet.</p>):<p role="status" className={styles.note}>Loading past days…</p>}
++  {(!!cursors.length||page?.nextBefore)&&<div className={styles.ranges}>
++   {!!cursors.length&&<button type="button" disabled={busy} onClick={()=>setCursors(old=>old.slice(0,-1))}>Newer</button>}
++   {!!page?.nextBefore&&<button type="button" disabled={busy} onClick={()=>setCursors(old=>[...old,page.nextBefore!])}>Older</button>}
++  </div>}
++ </div>;
++}
++
+ function labels(data:Snapshot){
+  const entries=new Map(data.entries.map(entry=>[entry.date,entry]));
+  const start=Date.parse(data.start+'T12:00:00Z'),today=Date.parse(data.today+'T12:00:00Z');
+@@ -33,6 +109,7 @@
+ export default function DailyPnL({owner,csrf}:{owner:Owner;csrf:string}){
+  const [range,setRange]=useState<Range>('week'),[week,setWeek]=useState<Snapshot|null>(null),[shown,setShown]=useState<Snapshot|null>(null);
+  const [value,setValue]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[status,setStatus]=useState(''),[reload,setReload]=useState(0);
++ const [pastOpen,setPastOpen]=useState(false),[pastBusy,setPastBusy]=useState(false),todayDraft=useRef<{date:string;revision:number}|null>(null);
+  const {accountId,generation,sessionTag}=owner;
+  useEffect(()=>{
+   const controller=new AbortController();
+@@ -43,7 +120,7 @@
+     const next=await fetchPnL(context,range,{signal:controller.signal});
+     if(controller.signal.aborted)return;
+     setShown(next);
+-    if(range==='week'){setWeek(next);const today=next.entries.find(e=>e.date===next.today);setValue(today?(today.cents/100).toFixed(2):'');}
++    if(range==='week'){setWeek(next);const today=next.entries.find(e=>e.date===next.today);if(!todayDraft.current)setValue(today?(today.cents/100).toFixed(2):'');}
+    }catch(e){if(!controller.signal.aborted)setError(e instanceof Error?e.message:'Could not load P&L.');}
+   };
+   void load();
+@@ -54,22 +131,23 @@
+  const bars=display?labels(display):[];
+  const max=Math.max(1,...bars.map(b=>Math.abs(b.cents??0)));
+  async function save(){
+-  if(!week||busy||!csrf)return;
+-  const amount=value.trim();
+-  if(!/^[+-]?(?:\d+(?:\.\d{1,2})?|\.\d{1,2})$/.test(amount)||Math.abs(Number(amount))>1e6){setError('Enter a dollar amount such as 125.50 or -40.');return;}
++  if(!week||busy||pastBusy||!csrf)return;
++  if(todayDraft.current&&todayDraft.current.date!==week.today){setError('The Central date changed. Reload before saving today’s P&L.');return;}
++  const cents=amountCents(value);
++  if(cents===null){setError('Enter a dollar amount such as 125.50 or -40.');return;}
+   setBusy(true);setError('');setStatus('');
+   try{
+-   const next=await fetchPnL(owner,'week',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({context:owner,date:week.today,cents:Math.round(Number(amount)*100),revision:today?.revision??0})});
+-   if(next.today!==week.today||!next.entries.some(e=>e.date===next.today&&e.cents===Math.round(Number(amount)*100)))throw Error('Save was not confirmed. Reload before trying again.');
+-   setWeek(next);setShown(next);setValue((Math.round(Number(amount)*100)/100).toFixed(2));setRange('week');setStatus('Saved.');
++   const next=await fetchPnL(owner,'week',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({context:owner,date:week.today,cents,revision:todayDraft.current?.revision??today?.revision??0})});
++   if(next.today!==week.today||!next.entries.some(e=>e.date===next.today&&e.cents===cents))throw Error('Save was not confirmed. Reload before trying again.');
++   setWeek(next);setShown(next);todayDraft.current=null;setValue((cents/100).toFixed(2));setRange('week');setStatus('Saved.');
+   }catch(e){setError(e instanceof Error?e.message:'Save was not confirmed.');}finally{setBusy(false);}
+  }
+  return <section className={styles.panel} aria-label="Private P&L Journal">
+   <div className={styles.heading}><h2>P&L Journal</h2>{display&&<b>{money(display.entries.reduce((sum,e)=>sum+e.cents,0))} net</b>}</div>
+   <form className={styles.form} onSubmit={e=>{e.preventDefault();void save();}}>
+    <label htmlFor="daily-pnl">Today’s P&L ($)</label>
+-   <input id="daily-pnl" type="text" inputMode="text" maxLength={14} autoComplete="off" placeholder="e.g. -40.00" value={value} disabled={!week||busy} onChange={e=>{setValue(e.target.value);setStatus('');}}/>
+-   <button type="submit" disabled={!week||busy||!value.trim()}>{today?'Update':'Save'}</button>
++   <input id="daily-pnl" type="text" inputMode="text" maxLength={14} autoComplete="off" placeholder="e.g. -40.00" value={value} disabled={!week||busy||pastBusy} onChange={e=>{if(!todayDraft.current&&week)todayDraft.current={date:week.today,revision:today?.revision??0};setValue(e.target.value);setStatus('');}}/>
++   <button type="submit" disabled={!week||busy||pastBusy||!value.trim()}>{today?'Update':'Save'}</button>
+   </form>
+   <div className={styles.ranges} aria-label="P&L history range">
+    {(['week','month','all'] as const).map(r=><button type="button" key={r} disabled={busy} aria-pressed={r===range} onClick={()=>{setRange(r);setStatus('');}}>{r==='week'?'This week':r==='month'?'This month':'All history'}</button>)}
+@@ -79,6 +157,8 @@
+    <span>{b.label}</span><span className={styles.sr}>{b.cents===undefined?': No entry':': '+money(b.cents)}</span>
+   </li>)}</ul></div>:<p className={styles.note}>No entries yet.</p>):!error&&<p className={styles.note}>Loading P&L…</p>}
+   <div role="status" className={styles.note}>{busy?'Saving…':status||(display&&range==='week'?'Monday–Sunday · Central time':'')}</div>
+-  {error&&<p role="alert" className={styles.note}>{error} <button type="button" onClick={()=>{setRange('week');setReload(n=>n+1);}}>Reload</button></p>}
++  {error&&<p role="alert" className={styles.note}>{error} <button type="button" onClick={()=>{todayDraft.current=null;setRange('week');setReload(n=>n+1);}}>Reload</button></p>}
++  {week&&<><button type="button" className={styles.pastToggle} aria-controls="past-pnl-days" aria-expanded={pastOpen} disabled={pastBusy} onClick={()=>setPastOpen(open=>!open)}>{pastOpen?'Hide past days':'Past days'}</button>
++   {pastOpen&&<PastDays owner={owner} today={week.today} csrf={csrf} disabled={busy} onBusy={setPastBusy} onSaved={()=>setReload(n=>n+1)}/>}</>}
+  </section>;
+ }
+diff --git a/training-center-app/components/daily-pnl.module.css b/training-center-app/components/daily-pnl.module.css
+--- a/training-center-app/components/daily-pnl.module.css
++++ b/training-center-app/components/daily-pnl.module.css
+@@ -19,3 +19,9 @@
+ .flat{top:calc(50% - 1px);background:currentColor}
+ .note{font-size:.77rem;margin:.45rem 0 0}
+ .sr{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
++.pastToggle{margin-top:.65rem}
++.past{margin-top:.45rem;padding-top:.55rem;border-top:1px solid color-mix(in srgb,currentColor 20%,transparent)}
++.form .date{width:auto;max-width:100%;color-scheme:light dark}
++.pastList{padding:0;margin:.45rem 0 0;list-style:none;font-size:.83rem;max-width:27rem}
++.pastList li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:.55rem;align-items:center;padding:.25rem 0;border-bottom:1px solid color-mix(in srgb,currentColor 15%,transparent)}
++.pastList b{font-variant-numeric:tabular-nums}
+diff --git a/training-center-app/lib/learner/daily-pnl.mjs b/training-center-app/lib/learner/daily-pnl.mjs
+--- a/training-center-app/lib/learner/daily-pnl.mjs
++++ b/training-center-app/lib/learner/daily-pnl.mjs
+@@ -13,8 +13,37 @@
+  if(typeof value.date!=='string'||!integer(value.cents,-100000000,100000000)||!integer(value.revision,0))fail(400,'invalid_pnl','Enter a dollar amount with up to two decimal places.');
+  return value;
+ }
++function pastDay(value,today){
++ const date=dateKey(value,today);
++ if(date===today)fail(400,'invalid_day','Use the main P&L entry for today.');
++ return date;
++}
++const contextFor=(a,s)=>({accountId:a.id,generation:a.generation,sessionTag:s.session_tag});
++const pastEntry=row=>({date:row.day,cents:Number(row.cents),revision:row.revision});
+ export class DailyPnLRepository{
+  constructor(repository){this.repository=repository;}
++ readDays(p,now,date,before){return this.repository.owned(p,now,false,async(db,a,s,time)=>{
++  const today=todayKey(time),context=contextFor(a,s);
++  if(date!==null){
++   const key=pastDay(date,today);
++   const found=(await db.query('SELECT day_key::text AS day,cents,revision FROM learner_app.daily_pnl WHERE account_id=$1 AND day_key=$2',[a.id,key])).rows[0];
++   return {context,today,date:key,entry:found?pastEntry(found):null};
++  }
++  const pageSize=8,upper=before===null?today:pastDay(before,today);
++  const {rows}=await db.query("SELECT day_key::text AS day,cents,revision FROM learner_app.daily_pnl WHERE account_id=$1 AND day_key>='2020-01-01' AND day_key<$2 ORDER BY day_key DESC LIMIT $3",[a.id,upper,pageSize+1]);
++  const entries=rows.slice(0,pageSize).map(pastEntry);
++  return {context,today,entries,nextBefore:rows.length>pageSize?entries.at(-1).date:null};
++ });}
++ writePast(p,context,value,now){return this.repository.owned(p,now,false,async(db,a,s,time)=>{
++  this.repository.check(a,s,context);
++  const today=todayKey(time),date=pastDay(value.date,today);
++  let row=(await db.query('SELECT day_key::text AS day,cents,revision FROM learner_app.daily_pnl WHERE account_id=$1 AND day_key=$2',[a.id,date])).rows[0];
++  if(row?.cents!==value.cents){
++   if((row?.revision??0)!==value.revision)fail(409,'pnl_conflict','This day changed on another screen. Check the saved amount before trying again.');
++   row=(await db.query('INSERT INTO learner_app.daily_pnl(account_id,day_key,cents,revision,updated_at) VALUES($1,$2,$3,1,$4) ON CONFLICT(account_id,day_key) DO UPDATE SET cents=EXCLUDED.cents,revision=daily_pnl.revision+1,updated_at=EXCLUDED.updated_at RETURNING day_key::text AS day,cents,revision',[a.id,date,value.cents,time])).rows[0];
++  }
++  return {context:contextFor(a,s),today,date,entry:pastEntry(row)};
++ });}
+  async snapshot(db,a,s,time,range){
+   const today=todayKey(time),start=pnlStart(today,range);
+   const query=range==='all'
+diff --git a/training-center-app/lib/learner/server.mjs b/training-center-app/lib/learner/server.mjs
+--- a/training-center-app/lib/learner/server.mjs
++++ b/training-center-app/lib/learner/server.mjs
+@@ -78,10 +78,10 @@
+    const mockKey=path.startsWith('mock-charts/')?path.slice('mock-charts/'.length):null;
+    if(mockKey!==null&&(!mockCharts||mockKey==='catalog'&&!mockChartsEnabled||!['catalog','archive','proof'].includes(mockKey)&&!isMockChartId(mockKey)))fail(404,'not_found','This learner action was not found.');
+    if(mockKey!==null&&mutate)fail(405,'method_not_allowed','Supplemental practice charts are read-only.');
+-   if(mockKey===null&&!['session','profile','attempts','progress','stats','export','reset-intent','reset','logout','preferences','lesson-completions','guest-visit','practice','practice-markups','patterns','patterns/saved-dates','daily','improvements','hourly-reminders','life-lessons','daily-weight','daily-positivity','dream-journal','daily-pnl'].includes(path)&&! /^(attempts|patterns)\/[a-f0-9-]{36}$/.test(path))fail(404,'not_found','This learner action was not found.');
++   if(mockKey===null&&!['session','profile','attempts','progress','stats','export','reset-intent','reset','logout','preferences','lesson-completions','guest-visit','practice','practice-markups','patterns','patterns/saved-dates','daily','improvements','hourly-reminders','life-lessons','daily-weight','daily-positivity','dream-journal','daily-pnl','daily-pnl/days'].includes(path)&&! /^(attempts|patterns)\/[a-f0-9-]{36}$/.test(path))fail(404,'not_found','This learner action was not found.');
+    if(path==='patterns/saved-dates'&&(origin!==DAILY_BALANCE_ORIGIN||mutate))fail(mutate?405:404,mutate?'method_not_allowed':'not_found','This learner action is not available.');
+-   if(['life-lessons','daily-weight','daily-positivity','dream-journal','daily-pnl'].includes(path)&&origin!==DAILY_BALANCE_ORIGIN)fail(404,'not_found','This learner action was not found.');
+-   if([...url.searchParams.keys()].some(key=>path==='daily-pnl'?key!=='range'||mutate:path==='dream-journal'?key!=='cursor'||mutate:['daily-weight','daily-positivity'].includes(path)?key!=='date'||mutate:path==='life-lessons'?!['cursor','state'].includes(key)||mutate:path==='daily'?key!=='date':path==='patterns'?!['limit','cursor','state','q','sort'].includes(key):path!=='attempts'||!['limit','cursor','module',...(origin===DAILY_BALANCE_ORIGIN?['device']:[])].includes(key)))fail(400,'invalid_query','Unexpected query parameters.');
++   if(['life-lessons','daily-weight','daily-positivity','dream-journal','daily-pnl','daily-pnl/days'].includes(path)&&origin!==DAILY_BALANCE_ORIGIN)fail(404,'not_found','This learner action was not found.');
++   if([...url.searchParams.keys()].some(key=>path==='daily-pnl/days'?mutate||!['date','before'].includes(key):path==='daily-pnl'?key!=='range'||mutate:path==='dream-journal'?key!=='cursor'||mutate:['daily-weight','daily-positivity'].includes(path)?key!=='date'||mutate:path==='life-lessons'?!['cursor','state'].includes(key)||mutate:path==='daily'?key!=='date':path==='patterns'?!['limit','cursor','state','q','sort'].includes(key):path!=='attempts'||!['limit','cursor','module',...(origin===DAILY_BALANCE_ORIGIN?['device']:[])].includes(key)))fail(400,'invalid_query','Unexpected query parameters.');
+    if(path==='guest-visit'&&request.method!=='POST')fail(405,'method_not_allowed','Guest session counts require a POST request.');
+    if(path==='guest-visit'&&(!guestVisits||typeof guestAudience!=='function'))fail(503,'visits_unavailable','Guest visit counting is not enabled.');
+    statsRead=origin===DAILY_BALANCE_ORIGIN&&path==='stats'&&request.method==='GET';
+@@ -94,6 +94,7 @@
+     return !single?json(result):new Response(result,{headers:{...HEADERS,'Content-Type':'application/json; charset=utf-8'}});
+    }
+    if(!mutate){
++    if(path==='daily-pnl/days'){const dates=url.searchParams.getAll('date'),before=url.searchParams.getAll('before');if(dates.length+before.length>1)fail(400,'invalid_query','Choose one P&L date or page.');return json(await pnl.readDays(p,now,dates[0]??null,before[0]??null));}
+     if(path==='daily-pnl'){const range=url.searchParams.get('range')??'week';if(url.searchParams.getAll('range').length>1||!pnlRanges.includes(range))fail(400,'invalid_query','Choose Week, Month or All history.');return json(await pnl.read(p,now,range));}
+     if(path==='dream-journal'){if(url.searchParams.getAll('cursor').length>1)fail(400,'invalid_query','Use one journal cursor.');return json(await dreams.list(p,now,cursor(url.searchParams.get('cursor'))));}
+     if(path==='daily-positivity'){if(url.searchParams.getAll('date').length>1)fail(400,'invalid_query','Choose one date.');return json(await positivity.read(p,now,url.searchParams.get('date')));}
+@@ -117,6 +118,7 @@
+    stage='body';const value=await body(request);
+    if(path==='dream-journal'){const command=dreamJournalCommand(value);return json(await dreams.write(p,now,context(command.context),command),command.revision===undefined?201:200);}
+    if(path==='daily-positivity')return json(await positivity.write(p,context(value.context),positivityCommand(value),now));
++   if(path==='daily-pnl/days')return json(await pnl.writePast(p,context(value.context),pnlCommand(value),now));
+    if(path==='daily-pnl')return json(await pnl.write(p,context(value.context),pnlCommand(value),now));
+    if(path==='daily-weight')return json(await weight.write(p,context(value.context),weightCommand(value),now));
+    if(path==='life-lessons')return json(await lifeLessons.mutate(p,context(value.context),lifeLessonCommand(value),now));
+diff --git a/training-center-app/tests/daily-pnl.test.mjs b/training-center-app/tests/daily-pnl.test.mjs
+--- a/training-center-app/tests/daily-pnl.test.mjs
++++ b/training-center-app/tests/daily-pnl.test.mjs
+@@ -47,3 +47,52 @@
+   assert.deepEqual(grants,{del:false,edit:true,reassign:false});
+  }finally{await db.close();}
+ });
++
++test('Past days add and edit exact dates, protect revisions, and page privately without changing today',async()=>{
++ const db=new PGlite();const now=Date.parse('2026-12-07T06:00:01Z'),issuer='https://pnl-past.test';
++ let who='owner',email='lbranjord@gmail.com';
++ try{
++  await db.exec('CREATE ROLE learner_runtime');
++  for(const migration of ['006_learner_accounts','045_daily_pnl'])await db.exec(read('migrations/'+migration+'.sql'));
++  const repository=new LearnerRepository({transaction:fn=>db.transaction(fn)});
++  const provider=restrictToPrivateOwner({issuer,resolve:async()=>who?{issuer,subject:who,name:'Synthetic',email,emailVerified:true,sessionId:'synthetic-past-days-'+who,expiresAt:now+86400000}:null});
++  const services=new Map([DAILY_BALANCE_ORIGIN,LEARNER_ORIGIN].map(origin=>[origin,createLearnerService({origin,repository,identityProvider:provider,csrfSecret:'synthetic-secret-of-at-least-32-characters',charts:async()=>null,now:()=>now})]));
++  async function request(path,opt={}){
++   const {origin=DAILY_BALANCE_ORIGIN,body,csrf}=opt;
++   const r=await services.get(origin)(new Request(origin+'/api/learner/'+path,{method:body?'POST':'GET',headers:{host:new URL(origin).host,origin,'sec-fetch-site':'same-origin',...(body?{'content-type':'application/json'}:{}),...(csrf?{'x-csrf-token':csrf}:{})},...(body?{body:JSON.stringify(body)}:{})}));
++   return {status:r.status,cache:r.headers.get('cache-control'),body:await r.json()};
++  }
++  const endpoint='daily-pnl/days',session=(await request('session')).body;
++  const history=date=>request(endpoint+'?date='+date);
++  const write=(date,cents,revision,csrf=session.csrfToken)=>request(endpoint,{body:{context:session.context,date,cents,revision},csrf});
++  assert.equal((await history('2026-12-06')).body.entry,null);
++  for(const date of ['2026-12-07','2026-12-08','2026-02-30','2019-12-31']){
++   assert.equal((await history(date)).status,400);
++   assert.equal((await write(date,500,0)).status,400);
++  }
++  assert.equal((await write('2026-12-06',500,0,'wrong')).status,403);
++  const added=await write('2026-12-06',-450,0);
++  assert.equal(added.cache,'private, no-store');
++  assert.deepEqual(added.body.entry,{date:'2026-12-06',cents:-450,revision:1});
++  assert.deepEqual((await write('2026-12-06',-450,0)).body.entry,added.body.entry);
++  assert.equal((await write('2026-12-06',-250,0)).status,409);
++  const changed=await write('2026-12-06',0,1);
++  assert.deepEqual(changed.body.entry,{date:'2026-12-06',cents:0,revision:2});
++  assert.equal((await write('2026-12-05',0,1)).status,409);
++  assert.equal((await write('2026-12-05',1900,0)).status,200);
++  for(let i=1;i<=8;i++)await write('2026-11-'+String(i).padStart(2,'0'),i,0);
++  assert.deepEqual((await request('daily-pnl')).body.entries,[]);
++  assert.deepEqual((await request('daily-pnl?range=month')).body.entries,[{date:'2026-12-05',cents:1900,revision:1},{date:'2026-12-06',cents:0,revision:2}]);
++  const page=(await request(endpoint)).body;
++  assert.equal(page.entries.length,8);assert.equal(page.entries[0].date,'2026-12-06');
++  const older=(await request(endpoint+'?before='+page.nextBefore)).body;
++  assert.deepEqual(older.entries.map(e=>e.date),['2026-11-02','2026-11-01']);assert.equal(older.nextBefore,null);
++  assert.equal((await request(endpoint+'?date=2026-12-06&before=2026-12-05')).status,400);
++  assert.equal((await request(endpoint,{origin:LEARNER_ORIGIN})).status,404);
++  who='second';const other=(await request('session')).body;
++  assert.deepEqual((await request(endpoint)).body.entries,[]);
++  assert.equal((await write('2026-12-06',1,0,other.csrfToken)).status,409);
++  email='other@example.test';assert.equal((await request(endpoint)).status,403);
++  who=null;assert.equal((await request(endpoint)).status,401);
++ }finally{await db.close();}
++});

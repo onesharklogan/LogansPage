@@ -331,13 +331,13 @@
   },
   {
     "path": "components/daily-pnl.module.css",
-    "bytes": 1440,
-    "sha256": "26dd90028469ee5d7124b380771d52090a38382b8a9f718f958aff988e86a7eb"
+    "bytes": 1974,
+    "sha256": "2453a8b8b9d1ce03c66b5074850b7442d32b3894f7a6b2747ee05f648ecd3622"
   },
   {
     "path": "components/daily-pnl.tsx",
-    "bytes": 6056,
-    "sha256": "291eef820981ea91a5b92345539e7354fcf9b289c383c30ff0bb87d15d1fc250"
+    "bytes": 13236,
+    "sha256": "520bf0825aff27448812c92badfa7b11687c15b52caab3a32b03e3cdd5027c6a"
   },
   {
     "path": "components/daily-positivity.module.css",
@@ -1091,8 +1091,8 @@
   },
   {
     "path": "lib/learner/daily-pnl.mjs",
-    "bytes": 2555,
-    "sha256": "c7ed932f823c814f46cfebf97722ed5b2223f747bdcd617959aeef8b4ca96066"
+    "bytes": 4716,
+    "sha256": "0459c1cbf40096e5d96e0a1354d1e118b21b2ffce0cd12a5d185e33c6061ab43"
   },
   {
     "path": "lib/learner/daily-positivity.mjs",
@@ -1226,8 +1226,8 @@
   },
   {
     "path": "lib/learner/server.mjs",
-    "bytes": 24970,
-    "sha256": "f1fdf992d797a06e45e779618fcc1e6396741ab8ff92709adce2eea5204a375c"
+    "bytes": 25459,
+    "sha256": "fbfc276151784f3b919974cc8913e56ec2ceae83b2b58dc59668768a0ff965e9"
   },
   {
     "path": "lib/learner/stats.mjs",
@@ -6101,8 +6101,8 @@
   },
   {
     "path": "tests/daily-pnl.test.mjs",
-    "bytes": 4947,
-    "sha256": "28a95a68dce4dd82b107b6c2eb9fd346af99e9af62862ea7d223719561eef448"
+    "bytes": 8721,
+    "sha256": "7fb884806d6bacb628d96945f8d26f72e9daccee0c268e5e10785203619bc79d"
   },
   {
     "path": "tests/daily-positivity-ui.test.mjs",
