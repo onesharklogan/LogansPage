@@ -5786,8 +5786,8 @@
   },
   {
     "path": "public/modules/order-price-ruler.js",
-    "bytes": 1641,
-    "sha256": "0c51d8f00b2b41be9cdae2bed683c59163818c338e1ed9fe5b4d3cbfb6c77d9b"
+    "bytes": 2123,
+    "sha256": "42122a63745350169602360dcf6f0a66d61c99340a6b215fdaab8861a8ceaa2e"
   },
   {
     "path": "public/modules/pattern-finder-link.js",
@@ -6261,8 +6261,8 @@
   },
   {
     "path": "tests/order-price-ruler.test.mjs",
-    "bytes": 3245,
-    "sha256": "18505124fdf2bbfc2ff141c6474dc34ca10ab8f99e5c75dd5fb21ea91a5eb052"
+    "bytes": 3579,
+    "sha256": "fe70b89c363ec3aa561ef9c44d98604004089cc09f8dadd5334fa7fbe64a8c35"
   },
   {
     "path": "tests/overview-ema.test.mjs",
