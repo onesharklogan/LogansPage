@@ -1,0 +1,33 @@
+--- a/training-center-app/components/life-lessons.tsx
++++ b/training-center-app/components/life-lessons.tsx
+@@ -80,8 +80,8 @@
+  }
+  const visible=page&&ownerKey===active.current&&key(page.context)===ownerKey?page:null;
+  return <section className={styles.panel} aria-labelledby="life-lessons-heading">
+-  <h2 id="life-lessons-heading">New life lessons</h2>
+-  {!visible?(error&&ownerKey===active.current?<><p className={styles.error} role="alert">{error}</p><button type="button" onClick={()=>load()}>Retry lessons</button></>:<p role="status"><LoadingIndicator size="small" label="Loading life lessons…" /></p>):<>
++  <h2 id="life-lessons-heading">Lessons and Habits</h2>
++  {!visible?(error&&ownerKey===active.current?<><p className={styles.error} role="alert">{error}</p><button type="button" onClick={()=>load()}>Retry lessons</button></>:<p role="status"><LoadingIndicator size="small" label="Loading lessons…" /></p>):<>
+    <button type="button" disabled={busy||!!editing} onClick={()=>load(undefined,!removedView)}>{removedView?'Back to lessons':'View Trash'}</button>
+    {!removedView&&<form onSubmit={add}><label htmlFor="life-lesson">What did you learn?</label><textarea ref={input} id="life-lesson" rows={3} maxLength={2000} disabled={busy} value={text} onChange={e=>setText(e.target.value)} placeholder="A lesson you want to remember…" /><button disabled={busy||!text.trim()}>Add lesson</button></form>}
+    {error&&<p className={styles.error} role="alert">{error}</p>}{status&&<p role="status">{status}</p>}
+@@ -97,7 +97,7 @@
+       <svg viewBox="8 6 20 23" aria-hidden="true" focusable="false"><path d="M12 13h12m-10 0 1 12h6l1-12m-6 0v-3h4v3m-3 3v6m2-6v6" /></svg>
+      </button>
+     </>}</div>{trashPending===lesson.id&&!removedView&&<div className={styles.actions} role="group" aria-label="Confirm moving lesson to Trash"><span>You can restore this lesson later.</span><button type="button" disabled={busy} onClick={()=>mutate('remove',lesson)}>Move to Trash</button><button type="button" disabled={busy} onClick={()=>setTrashPending(null)}>Cancel</button></div>}</>}
+-   </li>)}</ul>:<p>{removedView?'Trash is empty.':'No life lessons yet.'}</p>}
++   </li>)}</ul>:<p>{removedView?'Trash is empty.':'No lessons yet.'}</p>}
+    {error&&<button type="button" disabled={busy} onClick={()=>load()}>Reload lessons</button>}
+    {visible.nextCursor&&<button type="button" disabled={busy||!!editing} onClick={()=>load(visible.nextCursor!)}>Show older lessons</button>}
+   </>}
+--- a/training-center-app/tests/life-lessons.test.mjs
++++ b/training-center-app/tests/life-lessons.test.mjs
+@@ -116,7 +116,7 @@
+  const page=read('app/page.tsx'),dash=read('components/daily-dashboard.tsx'),ui=read('components/life-lessons.tsx');
+  assert.match(page,/lifeLessonsEnabled=\{process.env.LEARNER_APP_ORIGIN===DAILY_BALANCE_ORIGIN\}/);
+  assert.match(dash,/lifeLessonsEnabled&&<LifeLessons owner=\{data\?\.context\}/);
+- assert.match(ui,/<h2 id="life-lessons-heading">New life lessons<\/h2>/);
++ assert.match(ui,/<h2 id="life-lessons-heading">Lessons and Habits<\/h2>/);
+  assert.match(ui,/!visible\?.*Retry lessons.*LoadingIndicator/);
+  assert.match(ui,/More|Show older lessons/);
+  assert.match(read('components/pattern-encyclopedia.tsx'),/data-daily-catalog-pending=\{initialPending/);

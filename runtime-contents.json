@@ -531,8 +531,8 @@
   },
   {
     "path": "components/life-lessons.tsx",
-    "bytes": 9815,
-    "sha256": "06fd401e01949705c1e0a1ae2472e16d11057e7405a050bbbd6fb9c3932ae9f2"
+    "bytes": 9807,
+    "sha256": "c90a465c63a609e00635cdbe51d03bbcfe6c39c5cfd71ec92261e860825000c5"
   },
   {
     "path": "components/limit-trade-review.tsx",
@@ -6266,8 +6266,8 @@
   },
   {
     "path": "tests/life-lessons.test.mjs",
-    "bytes": 12181,
-    "sha256": "89a4c029208fe0ab367a6333215fa628e6bf4b667dc6219ff5634571a847170b"
+    "bytes": 12183,
+    "sha256": "e7afc72025287a0aceedaf02bd7bebe726690e035c50e0bd6fa3153f6f70d114"
   },
   {
     "path": "tests/mock-charts-db.test.mjs",
