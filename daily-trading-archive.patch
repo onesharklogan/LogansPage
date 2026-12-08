@@ -1,0 +1,407 @@
+--- a/training-center-app/app/page.tsx
++++ b/training-center-app/app/page.tsx
+@@ -1,5 +1,6 @@
+ import {DAILY_BALANCE_ORIGIN} from '../lib/learner/google-config.mjs';
++import {isTradingArchived} from '../lib/learner/trading-archive.mjs';
+ import DailyDashboard from '../components/daily-dashboard';
+ export const dynamic='force-dynamic';
+ export const metadata={title:'Daily Balance',description:'Balanced Day Goals'};
+-export default function Home(){return <DailyDashboard pnlEnabled={process.env.LEARNER_APP_ORIGIN===DAILY_BALANCE_ORIGIN} dreamJournalEnabled={process.env.LEARNER_APP_ORIGIN===DAILY_BALANCE_ORIGIN} lifeLessonsEnabled={process.env.LEARNER_APP_ORIGIN===DAILY_BALANCE_ORIGIN} positivityEnabled={process.env.LEARNER_APP_ORIGIN===DAILY_BALANCE_ORIGIN} weightEnabled={process.env.LEARNER_APP_ORIGIN===DAILY_BALANCE_ORIGIN} initialChakraTime={process.env.LEARNER_APP_ORIGIN===DAILY_BALANCE_ORIGIN?Date.now():undefined}/>;}
++export default function Home(){return <DailyDashboard personalOnly={isTradingArchived(process.env.LEARNER_APP_ORIGIN)} dreamJournalEnabled={process.env.LEARNER_APP_ORIGIN===DAILY_BALANCE_ORIGIN} lifeLessonsEnabled={process.env.LEARNER_APP_ORIGIN===DAILY_BALANCE_ORIGIN} positivityEnabled={process.env.LEARNER_APP_ORIGIN===DAILY_BALANCE_ORIGIN} weightEnabled={process.env.LEARNER_APP_ORIGIN===DAILY_BALANCE_ORIGIN} initialChakraTime={process.env.LEARNER_APP_ORIGIN===DAILY_BALANCE_ORIGIN?Date.now():undefined}/>;}
+--- a/training-center-app/components/app-navigation.tsx
++++ b/training-center-app/components/app-navigation.tsx
+@@ -18,8 +18,8 @@
+ }
+ 
+ /** Navigation only: no account lookup, storage writes, or inferred student profile. */
+-export default function AppHeader({ section, current, onNavigate, children, className = '', teacher = false, keepSection = false, brandMark, brandLabel, brandSubtitle, headerTheme }: {
+-  section: string; current?: string; onNavigate?: NavigateHandler; children?: ReactNode; className?: string; teacher?: boolean; keepSection?: boolean; brandMark?: ReactNode; brandLabel?: string; brandSubtitle?: string; headerTheme?: string;
++export default function AppHeader({ section, current, onNavigate, children, className = '', teacher = false, keepSection = false, brandMark, brandLabel, brandSubtitle, headerTheme, personalOnly = false }: {
++  section: string; current?: string; onNavigate?: NavigateHandler; children?: ReactNode; className?: string; teacher?: boolean; keepSection?: boolean; brandMark?: ReactNode; brandLabel?: string; brandSubtitle?: string; headerTheme?: string; personalOnly?: boolean;
+ }) {
+   const tradingChakra = useTradingChakra(current, section);
+   const menu = useRef<HTMLDetailsElement>(null);
+@@ -36,10 +36,10 @@
+   return <header className={`app-header ${className}${tradingChakra?` ${chakraStyles.chakraHeader} ${chakraStyles.tradingChakraHeader}`: ''}`} data-header-theme={headerTheme??tradingChakra?.id}>
+     <div className="app-nav-left">
+       <a className="app-brand" href="/" aria-label={brandLabel??(tradingChakra?`Home · Chakra focus: ${tradingChakra.name}`:"Home")} title="Home" onClick={navigate} onAuxClick={onNavigate && navigate} onContextMenu={onNavigate && navigate}>{brandMark??(tradingChakra?<DailyChakraMark focus={tradingChakra}/>:<CandleMark />)}<span className="app-brand-text"><strong>Daily Balance</strong><small data-page-subtitle={sharedSubtitle ? true : undefined}>{brandSubtitle??section}</small>{sharedSubtitle&&<small data-daily-subtitle>DAILY DASHBOARD</small>}{tradingChakra&&<small className={chakraStyles.tradingChakraName}>{tradingChakra.name}</small>}</span></a>
+-      <details className="app-nav-menu" ref={menu} onKeyDown={event => { if (event.key === 'Escape' && menu.current?.open) { event.preventDefault(); event.stopPropagation(); menu.current.open = false; menu.current.querySelector<HTMLElement>('summary')?.focus(); } }}>
++      {!personalOnly&&<details className="app-nav-menu" ref={menu} onKeyDown={event => { if (event.key === 'Escape' && menu.current?.open) { event.preventDefault(); event.stopPropagation(); menu.current.open = false; menu.current.querySelector<HTMLElement>('summary')?.focus(); } }}>
+         <summary aria-label="Navigation menu" title="Navigation menu"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg></summary>
+         <nav aria-label="Site navigation">{destinations.map(([href, label]) => <a key={href} href={href} aria-current={current === href ? 'page' : undefined} onClick={navigate} onAuxClick={onNavigate && navigate} onContextMenu={onNavigate && navigate}>{label}</a>)}</nav>
+-      </details>
++      </details>}
+     </div>
+     {children && <div className="app-account" aria-label="Account">{children}</div>}
+   </header>;
+--- a/training-center-app/components/daily-dashboard.tsx
++++ b/training-center-app/components/daily-dashboard.tsx
+@@ -6,7 +6,6 @@
+ import AppHeader from './app-navigation';
+ import LifeLessons from './life-lessons';
+ import DailyWeight from './daily-weight';
+-import DailyPnL from './daily-pnl';
+ import DailyPositivity from './daily-positivity';
+ import DreamJournal from './dream-journal';
+ import ImprovementsNotes from './improvements-notes';
+@@ -37,7 +36,7 @@
+  </button>;
+ }
+ 
+-export default function DailyDashboard({lifeLessonsEnabled=false,weightEnabled=false,positivityEnabled=false,dreamJournalEnabled=false,pnlEnabled=false,initialChakraTime}:{lifeLessonsEnabled?:boolean;weightEnabled?:boolean;positivityEnabled?:boolean;dreamJournalEnabled?:boolean;pnlEnabled?:boolean;initialChakraTime?:number}={}){
++export default function DailyDashboard({lifeLessonsEnabled=false,weightEnabled=false,positivityEnabled=false,dreamJournalEnabled=false,personalOnly=false,initialChakraTime}:{lifeLessonsEnabled?:boolean;weightEnabled?:boolean;positivityEnabled?:boolean;dreamJournalEnabled?:boolean;personalOnly?:boolean;initialChakraTime?:number}={}){
+  const [data,setData]=useState<Snapshot|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[category,setCategory]=useState<string|null>(null),[title,setTitle]=useState(''),[editing,setEditing]=useState<Task|null>(null);
+  const [chakraViewedDate,setChakraViewedDate]=useState<string|null>(null);
+  const checklist=useRef<HTMLElement|null>(null),hourlyChecklist=useRef<HTMLElement|null>(null);
+@@ -63,12 +62,12 @@
+  },[serverNow,initialChakraTime]);
+  const chakra=dashboardChakra({enabled:initialChakraTime!==undefined,viewedDay:chakraViewedDate,serverDay:data?.today,clockDay:clock?.day,initialDay:initialChakraTime===undefined?null:hourlyClock(initialChakraTime).day});
+  const renderTaskForm=()=><form onSubmit={submit} className={styles.add}><label>{editing?'Edit recurring task':'Add a daily task'}<input maxLength={160} value={title} onChange={e=>setTitle(e.target.value)} disabled={busy} placeholder="One small thing you want to do" required/></label><button disabled={busy||!title.trim()}>{editing?'Save task':'Add task'}</button>{editing&&<button type="button" disabled={busy} onClick={()=>{setEditing(null);setTitle('');}}>Cancel</button>}</form>;
+- const percentage=data?.percentage||0,selected=data?.categories.find(c=>c.id===category&&(c.active||data.date!==data.today));
++ const percentage=data?.percentage||0,selected=data?.categories.find(c=>c.id===category&&(!personalOnly||c.id!=='trading')&&(c.active||data.date!==data.today));
+  const days=data?Array.from({length:weightEnabled?7:14},(_,i)=>{const date=shift(data.date,i-(weightEnabled?6:13)),row=data.history.find(r=>r.date===date);return{date,row,tracked:!!row&&row.total>0,percent:row?row.percentage:0};}):[];
+  const hourlyComplete=data?.hourly.completedHours.length===HOURLY_HOURS.length;
+  const profitFactor=data&&data.date===data.today&&(!clock||clock.day===data.today)?data.trading.profitFactor:undefined;
+  const pfLabel=typeof profitFactor==='number'&&Number.isFinite(profitFactor)&&profitFactor>=0?profitFactor.toLocaleString('en-US',{maximumFractionDigits:2}):profitFactor==='no-losses'?'No losses':profitFactor==='flat-only'?'Flat only':null;
+- const cards=data?data.categories.filter(c=>c.active||data.date!==data.today&&data.items.some(i=>i.category===c.id)).map(c=>{const items=data.items.filter(i=>i.category===c.id),done=c.id==='trading'?data.trading.completed:items.filter(i=>i.completed).length,count=c.id==='trading'?5:items.length,patternGoal=c.id==='trading'?(data.trading.patternGoal??0):0,patternsDone=(data.trading.patternsCompleted??0)+(data.trading.patternsStudied??0);const complete=count>0&&done>=count&&patternsDone>=patternGoal;const pct=patternGoal?Math.round(100*(Math.min(done,count)+Math.min(patternsDone,patternGoal))/(count+patternGoal)):c.id==='trading'?Math.min(100,Math.round(done/5*100)):count?Math.round(done/count*100):0;const patternProgress=patternGoal>0&&<p className={styles.cardCount}><strong>{Math.min(patternsDone,patternGoal)} <span>/ {patternGoal}</span></strong><span>Daily Open Encyclopedia slide saved or studied</span></p>;const footer=(status:string)=>c.id==='trading'&&pfLabel!==null?<span className={styles.tradingTileFooter}><span className={styles.tilePercent}>{status}</span><span className={styles.tradingTileProfitFactor} aria-label={`Today's profit factor: ${pfLabel}`}>PF {pfLabel}</span></span>:<span className={styles.tilePercent}>{status}</span>;const content=complete?<><span className={styles.icon} aria-hidden="true">{c.icon}</span><h2>{c.name}{!c.active&&<small className={styles.archivedLabel}> · archived</small>}</h2>{patternGoal>0&&<span className={styles.compactTradingProgress}>{count}/{count} sessions · {patternGoal}/{patternGoal} slide</span>}{footer('✓ Complete')}</>:<><span aria-hidden="true" className={styles.tileFill} style={{height:pct+'%'}}/><div className={styles.cardTop}><span className={styles.icon}>{c.icon}</span><span>{c.id==='trading'?'Open trading ↗':category===c.id?'View checklist ↓':'Open checklist ↗'}</span></div><h2>{c.name}{!c.active&&<small className={styles.archivedLabel}> · archived</small>}</h2><p className={styles.cardCount}><strong>{patternGoal?Math.min(done,count):done} <span>/ {count}</span></strong><span>{c.id==='trading'?'completed sessions':'tasks completed'}</span></p>{patternProgress}{footer(pct>=100?'✓ Complete':pct+'% complete')}</>;return {complete,element:c.id==='trading'?<a key={c.id} data-category={c.id} className={`${styles.card} ${complete?styles.completeCard:''}`} href="/training">{content}</a>:<button key={c.id} data-category={c.id} className={`${styles.card} ${category===c.id?styles.selected:''} ${complete?styles.completeCard:''}`} aria-expanded={category===c.id} onClick={()=>{if(category===c.id){checklist.current?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});return;}setCategory(c.id);setEditing(null);setTitle('');setRenaming(false);}}>{content}</button>};}): [];
++ const cards=data?data.categories.filter(c=>(!personalOnly||c.id!=='trading')&&(c.active||data.date!==data.today&&data.items.some(i=>i.category===c.id))).map(c=>{const items=data.items.filter(i=>i.category===c.id),done=c.id==='trading'?data.trading.completed:items.filter(i=>i.completed).length,count=c.id==='trading'?5:items.length,patternGoal=c.id==='trading'?(data.trading.patternGoal??0):0,patternsDone=(data.trading.patternsCompleted??0)+(data.trading.patternsStudied??0);const complete=count>0&&done>=count&&patternsDone>=patternGoal;const pct=patternGoal?Math.round(100*(Math.min(done,count)+Math.min(patternsDone,patternGoal))/(count+patternGoal)):c.id==='trading'?Math.min(100,Math.round(done/5*100)):count?Math.round(done/count*100):0;const patternProgress=patternGoal>0&&<p className={styles.cardCount}><strong>{Math.min(patternsDone,patternGoal)} <span>/ {patternGoal}</span></strong><span>Daily Open Encyclopedia slide saved or studied</span></p>;const footer=(status:string)=>c.id==='trading'&&pfLabel!==null?<span className={styles.tradingTileFooter}><span className={styles.tilePercent}>{status}</span><span className={styles.tradingTileProfitFactor} aria-label={`Today's profit factor: ${pfLabel}`}>PF {pfLabel}</span></span>:<span className={styles.tilePercent}>{status}</span>;const content=complete?<><span className={styles.icon} aria-hidden="true">{c.icon}</span><h2>{c.name}{!c.active&&<small className={styles.archivedLabel}> · archived</small>}</h2>{patternGoal>0&&<span className={styles.compactTradingProgress}>{count}/{count} sessions · {patternGoal}/{patternGoal} slide</span>}{footer('✓ Complete')}</>:<><span aria-hidden="true" className={styles.tileFill} style={{height:pct+'%'}}/><div className={styles.cardTop}><span className={styles.icon}>{c.icon}</span><span>{c.id==='trading'?'Open trading ↗':category===c.id?'View checklist ↓':'Open checklist ↗'}</span></div><h2>{c.name}{!c.active&&<small className={styles.archivedLabel}> · archived</small>}</h2><p className={styles.cardCount}><strong>{patternGoal?Math.min(done,count):done} <span>/ {count}</span></strong><span>{c.id==='trading'?'completed sessions':'tasks completed'}</span></p>{patternProgress}{footer(pct>=100?'✓ Complete':pct+'% complete')}</>;return {complete,element:c.id==='trading'?<a key={c.id} data-category={c.id} className={`${styles.card} ${complete?styles.completeCard:''}`} href="/training">{content}</a>:<button key={c.id} data-category={c.id} className={`${styles.card} ${category===c.id?styles.selected:''} ${complete?styles.completeCard:''}`} aria-expanded={category===c.id} onClick={()=>{if(category===c.id){checklist.current?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});return;}setCategory(c.id);setEditing(null);setTitle('');setRenaming(false);}}>{content}</button>};}): [];
+  if(data)cards.push({complete:hourlyComplete,element:<button key="hourly" type="button" data-category="hourly" className={`${styles.card} ${category==='hourly'?styles.selected:''} ${hourlyComplete?styles.completeCard:''}`} aria-expanded={category==='hourly'} onClick={()=>{if(category==='hourly'){hourlyChecklist.current?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});return;}setCategory('hourly');setEditing(null);setTitle('');setRenaming(false);}}>
+   {hourlyComplete?<><span className={styles.icon} aria-hidden="true">◷</span><h2>Hourly Checkin</h2><span className={styles.tilePercent}>✓ Complete</span></>:<>
+   <span aria-hidden="true" className={styles.tileFill} style={{height:Math.round(data.hourly.completedHours.length/13*100)+'%'}}/>
+@@ -77,16 +76,15 @@
+  </>}
+  </button>});
+  const incompleteCards=cards.filter(card=>!card.complete),completedCards=cards.filter(card=>card.complete);
+- return <div className={styles.page}><AppHeader section="DAILY DASHBOARD" current="/" className={chakra?styles.chakraHeader:undefined} headerTheme={chakra?.id} brandMark={chakra?<DailyChakraMark focus={chakra}/>:undefined} brandLabel={chakra?`Home · Chakra focus: ${chakra.name}`:undefined} brandSubtitle={chakra?.name}><LearnerAccountControl/></AppHeader><main className={styles.main}>
++ return <div className={styles.page}><AppHeader section="DAILY DASHBOARD" current="/" personalOnly={personalOnly} className={chakra?styles.chakraHeader:undefined} headerTheme={chakra?.id} brandMark={chakra?<DailyChakraMark focus={chakra}/>:undefined} brandLabel={chakra?`Home · Chakra focus: ${chakra.name}`:undefined} brandSubtitle={chakra?.name}><LearnerAccountControl personalOnly={personalOnly}/></AppHeader><main className={styles.main}>
+  {data&&<>
+- <div className={styles.hero}><div><h1>Balanced Day Goals</h1><p>Make a great day by completing the elements of a great day.</p></div><a className={styles.training} href="/training">PATC <span aria-hidden="true">↗</span></a></div>
++ <div className={styles.hero}><div><h1>Balanced Day Goals</h1><p>Make a great day by completing the elements of a great day.</p></div>{!personalOnly&&<a className={styles.training} href="/training">PATC <span aria-hidden="true">↗</span></a>}</div>
+  <div className={styles.toolbar}><div className={styles.dateControls}><button type="button" aria-label="Previous day" disabled={!data||busy||data.date<='2020-01-01'} onClick={()=>data&&void load(shift(data.date,-1))}>←</button><label>Date<input type="date" value={data?.date||''} min="2020-01-01" max={data?.today} disabled={!data||busy} onChange={e=>e.target.value&&void load(e.target.value)}/></label><button type="button" aria-label="Next day" disabled={!data||busy||data.date>=data.today} onClick={()=>data&&void load(shift(data.date,1))}>→</button><button disabled={!data||busy} onClick={()=>void load()}>Today</button></div><span className={styles.saveState} role="status">{busy?'Syncing…':''}</span></div>
+  </>}
+  {error&&<div role="alert" className={styles.error}><span>{error}</span><button disabled={busy} onClick={()=>void load(lastDate.current)}>Refresh</button></div>}
+  <section hidden={!data} className={`${styles.overview} ${weightEnabled?styles.withWeight:''}`} aria-label="Daily progress">{data&&<><div className={styles.score}><div className={styles.progressRing} role="progressbar" aria-label="Daily completion" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percentage}><svg viewBox="0 0 180 180" aria-hidden="true"><circle className={styles.ringTrack} cx="90" cy="90" r="76"/><circle className={styles.ringValue} cx="90" cy="90" r="76" pathLength="100" strokeDasharray="100" strokeDashoffset={100-percentage}/></svg><div><strong>{percentage}<small>%</small></strong><span>Daily completion</span></div></div></div><div className={styles.history}><div className={styles.chartHeading}><div><h2>{weightEnabled?'Your last 7 days':'Your last 14 days'}</h2><p>{label(days[0].date)} – {label(data.date)}</p></div><span>Completion · %</span></div><div className={styles.chartScroll} ref={showLatestHistory}><div className={styles.chart} role="group" aria-label="Daily completion history. Select a day to view it.">{days.map(d=><button key={d.date} disabled={busy} onClick={()=>void load(d.date)} className={d.date===data.date?styles.currentBar:''} title={`${label(d.date)} · ${d.tracked?d.percent+'%':'Not tracked'}`} aria-label={`${label(d.date)}, ${d.tracked?d.percent+' percent complete':'not tracked'}`} aria-current={d.date===data.date?'date':undefined}><span className={styles.barValue}>{d.tracked?d.percent+'%':'—'}</span><span className={styles.barSlot}><span className={styles.bar} style={{height:d.tracked?Math.max(2,d.percent)+'%':'2%',opacity:d.tracked?1:.2}}/></span><small>{new Date(d.date+'T12:00:00Z').getUTCDate()}</small><span className={styles.weekday}>{new Date(d.date+'T12:00:00Z').toLocaleDateString('en-US',{weekday:'narrow',timeZone:'UTC'})}</span></button>)}</div></div><p className={styles.chartNote}>Select a day to revisit it. — means no progress was tracked.</p></div></>}{weightEnabled&&<DailyWeight owner={data?.context} date={data?.date}/>}</section>
+  {!data?(!error&&<div className={styles.empty} role="status"><LoadingIndicator label="Loading your day…" /></div>):<>
+ 
+- {pnlEnabled&&<DailyPnL key={JSON.stringify(data.context)+'|'+data.today} owner={data.context} csrf={token.current}/>}
+  {incompleteCards.length>0&&<section className={styles.categories} aria-label="Daily categories">{incompleteCards.map(card=>card.element)}</section>}
+  {completedCards.length>0&&<section className={styles.completedCategories} aria-label="Completed categories">{completedCards.map(card=>card.element)}</section>}
+  {selected&&<section ref={checklist} className={styles.checklist} aria-label={`${selected.name} checklist`}><div className={styles.listHeading}><div><p className={styles.eyebrow}>{label(data.date)}</p><h2>{selected.name}</h2>{data.date===data.today&&selected.id!=='trading'&&<div className={styles.categoryActions}><button type="button" disabled={busy} onClick={()=>{setRenaming(!renaming);setCategoryName(selected.name);}}>Rename category</button><button type="button" disabled={busy} onClick={()=>{if(window.confirm(`Delete ${selected.name} and its tasks from today and future days? Past days stay saved.`))void save({action:'category',category:selected.id,revision:selected.revision,name:selected.name,active:false}).then(ok=>{if(ok){setCategory(null);setRenaming(false);}});}}>Delete category</button></div>}</div></div>{renaming&&data.date===data.today&&selected.id!=='trading'&&<form className={styles.add} onSubmit={e=>{e.preventDefault();void save({action:'category',category:selected.id,revision:selected.revision,name:categoryName.trim(),active:true}).then(ok=>{if(ok)setRenaming(false);});}}><label>Category name<input value={categoryName} maxLength={60} required disabled={busy} onChange={e=>setCategoryName(e.target.value)}/></label><button disabled={busy||!categoryName.trim()}>Save name</button><button type="button" onClick={()=>setRenaming(false)}>Cancel</button></form>}<div className={styles.tasks}>{data.items.filter(i=>i.category===category).map((i,index,rows)=>{const task=data.tasks.find(t=>t.id===i.id);return <div key={i.id} className={styles.taskContainer}><div className={styles.taskRow}><label className={`${styles.task} ${i.completed?styles.done:''}`}><input type="checkbox" checked={i.completed} disabled={busy} onChange={e=>void save({action:'complete',id:i.id,date:data.date,revision:i.revision,completed:e.target.checked})}/><span>{i.title}</span></label>{data.date===data.today&&task&&<div className={styles.rowActions}><button type="button" className={styles.editTask} disabled={busy||index===0} aria-label={`Move ${i.title} up`} onClick={()=>void save({action:'move',id:task.id,revision:task.revision,direction:'up'})}>↑</button><button type="button" className={styles.editTask} disabled={busy||index===rows.length-1} aria-label={`Move ${i.title} down`} onClick={()=>void save({action:'move',id:task.id,revision:task.revision,direction:'down'})}>↓</button><button type="button" className={styles.editTask} disabled={busy} aria-label={`Edit ${i.title}`} onClick={()=>{setEditing(task);setTitle(task.title);}}>Edit</button><HoldDelete title={i.title} disabled={busy} onDelete={()=>{void save({action:'edit',id:task.id,revision:task.revision,title:task.title,category:task.category,active:false}).then(ok=>{if(ok&&editing?.id===task.id){setEditing(null);setTitle('');}});}}/></div>}</div>{editing?.id===i.id&&data.date===data.today&&renderTaskForm()}</div>;})}</div>{!data.items.some(i=>i.category===category)&&<p className={styles.muted}>No tasks tracked for this day.</p>}
+--- a/training-center-app/components/learner-account-control.tsx
++++ b/training-center-app/components/learner-account-control.tsx
+@@ -15,7 +15,7 @@
+ const initials=(name:string)=>{const words=name.trim().split(/\s+/u).filter(Boolean);return Array.from(((Array.from(words[0]||'')[0]||'')+(words.length>1?(Array.from(words.at(-1)||'')[0]||''):'')).toUpperCase()).slice(0,2).join('')||'L';};
+ const defaultClient=learnerClient;
+ /** This control does not read or migrate any browser-local learner profile. */
+-export default function LearnerAccountControl({client=defaultClient,authDriver=googleAuthDriver,promptOnEntry=false,hideTrigger=false,navigationWarning,onBeforeNavigate,onOpenChange,isActive=()=>true,idPrefix="learner-account",historyDestination,onShowProfileHistory}:{client?:ReturnType<typeof createLearnerClient>;authDriver?:LearnerAuthDriver;promptOnEntry?:boolean;hideTrigger?:boolean;navigationWarning?:string;onBeforeNavigate?:()=>boolean;onOpenChange?:(open:boolean)=>void;isActive?:()=>boolean;idPrefix?:string;historyDestination?:'route'|'current';onShowProfileHistory?:()=>void}){
++export default function LearnerAccountControl({client=defaultClient,authDriver=googleAuthDriver,promptOnEntry=false,hideTrigger=false,navigationWarning,onBeforeNavigate,onOpenChange,isActive=()=>true,idPrefix="learner-account",historyDestination,onShowProfileHistory,personalOnly=false}:{client?:ReturnType<typeof createLearnerClient>;authDriver?:LearnerAuthDriver;promptOnEntry?:boolean;hideTrigger?:boolean;navigationWarning?:string;onBeforeNavigate?:()=>boolean;onOpenChange?:(open:boolean)=>void;isActive?:()=>boolean;idPrefix?:string;historyDestination?:'route'|'current';onShowProfileHistory?:()=>void;personalOnly?:boolean}){
+  const [snapshot,setSnapshot]=useState<ReturnType<typeof client.getSnapshot>>(client.getSnapshot),[opened,setOpened]=useState(false),[view,setView]=useState<View>('choose'),[accepted,setAccepted]=useState(false),[localError,setLocalError]=useState('');
+  const [dailyBalance,setDailyBalance]=useState(false);
+  useLayoutEffect(()=>{setDailyBalance(document.documentElement.dataset.dailyNav==='true');},[]);
+@@ -46,8 +46,8 @@
+  function close(){if(!alive.current||!openRef.current||renderedPanel!==panelVersion.current)return;panelVersion.current++;openRef.current=false;setOpened(false);clearPrivateFields();setLocalError('');if(authenticationOwner.current){authenticationOwner.current=null;client.cancelAuthentication();}openChange.current?.(false);}
+  useEffect(()=>{alive.current=true;const unsubscribe=client.subscribe((next:ReturnType<typeof client.getSnapshot>)=>{if(!next.ready||next.revalidating||next.reconcileRequired||next.signOutNeeded)clearDownloadHelp();setSnapshot(next);});void client.refresh();const restore=()=>{if(isActive())void client.revalidate();};window.addEventListener('focus',restore);window.addEventListener('pageshow',restore);return()=>{alive.current=false;panelVersion.current++;if(authenticationOwner.current){authenticationOwner.current=null;client.cancelAuthentication();}if(openRef.current)openChange.current?.(false);unsubscribe();window.removeEventListener('focus',restore);window.removeEventListener('pageshow',restore);};},[client]);
+  useEffect(()=>{
+-  if(lastIdentity.current!==identity){lastIdentity.current=identity;clearPrivateFields();panelVersion.current++;if(openRef.current){setView(snapshot.profile?'details':'choose');if(snapshot.profile&&!profileHistory)void client.loadDetails();}}
+- },[identity,profileHistory]);
++  if(lastIdentity.current!==identity){lastIdentity.current=identity;clearPrivateFields();panelVersion.current++;if(openRef.current){setView(snapshot.profile?'details':'choose');if(snapshot.profile&&!profileHistory&&!personalOnly)void client.loadDetails();}}
++ },[identity,profileHistory,personalOnly]);
+  // A hidden retained simulator must never own a native top-layer modal.
+  useLayoutEffect(()=>{if(!isActive()&&openRef.current){panelVersion.current++;openRef.current=false;setOpened(false);clearPrivateFields();setLocalError('');if(authenticationOwner.current){authenticationOwner.current=null;client.cancelAuthentication();}if(dialog.current?.open)dialog.current.close();openChange.current?.(false);}});
+  useEffect(()=>{const request=snapshot.panelRequest;if(request&&request.id!==lastPanelRequest.current){lastPanelRequest.current=request.id;open(request);}},[snapshot.panelRequest]);
+@@ -58,7 +58,7 @@
+   else if(node.open){node.close();if(isActive())trigger.current?.focus();}
+  },[opened,active]);
+  useEffect(()=>{if(!opened||!isActive())return;if(view==='reset')dialog.current?.querySelector<HTMLButtonElement>('[data-reset-cancel]')?.focus();else if(view==='details')closeButton.current?.focus();},[opened,view]);
+- function open(request?:{view?:string;module?:string}){if(!alive.current||!isActive()||openRef.current)return;panelVersion.current++;openRef.current=true;openChange.current?.(true);setOpened(true);const history=!profileHistory&&request?.view==='history'&&snapshot.profile;setView(history?'stats':snapshot.profile?'details':'choose');setStatsPage(request?.module==='trade-simulator'?1:0);clearPrivateFields();setLocalError('');if(snapshot.profile&&!profileHistory)void client.loadDetails();}
++ function open(request?:{view?:string;module?:string}){if(!alive.current||!isActive()||openRef.current)return;panelVersion.current++;openRef.current=true;openChange.current?.(true);setOpened(true);const history=!personalOnly&&!profileHistory&&request?.view==='history'&&snapshot.profile;setView(history?'stats':snapshot.profile?'details':'choose');setStatsPage(request?.module==='trade-simulator'?1:0);clearPrivateFields();setLocalError('');if(snapshot.profile&&!profileHistory&&!personalOnly)void client.loadDetails();}
+  function showStats(page:number){if(!actionAllowed()||page<0||page>2)return;panelVersion.current++;setStatsPage(page);setView('stats');setLocalError('');}
+  function changeView(next:View){panelVersion.current++;clearPrivateFields();setLocalError('');setView(next);}
+  async function google(){
+@@ -77,25 +77,25 @@
+   else if(event.shiftKey&&(focused===first||!dialog.current?.contains(focused))){event.preventDefault();last?.focus();}
+   else if(!event.shiftKey&&(focused===last||!dialog.current?.contains(focused))){event.preventDefault();first.focus();}
+  }
+- const verified=snapshot.ready&&!snapshot.reconcileRequired&&!snapshot.revalidating&&!snapshot.signOutNeeded,signedIn=verified&&!!snapshot.profile,authReady=!!authDriver&&snapshot.authConfigured&&verified,verifying=!verified&&!snapshot.signOutNeeded&&(snapshot.revalidating||!snapshot.ready&&!snapshot.reconcileRequired&&!snapshot.error&&!snapshot.busy),warning='Guests will not be able to track their history + skill progress';
++ const verified=snapshot.ready&&!snapshot.reconcileRequired&&!snapshot.revalidating&&!snapshot.signOutNeeded,signedIn=verified&&!!snapshot.profile,authReady=!!authDriver&&snapshot.authConfigured&&verified,verifying=!verified&&!snapshot.signOutNeeded&&(snapshot.revalidating||!snapshot.ready&&!snapshot.reconcileRequired&&!snapshot.error&&!snapshot.busy),warning=personalOnly?'Sign in to view your Daily Balance.':'Guests will not be able to track their history + skill progress';
+  const downloadHelpVisible=signedIn&&opened&&view==='details'&&downloadHelp.open&&downloadHelp.id===downloadHelpSequence.current&&downloadHelp.panel===renderedPanel&&client.guard(downloadHelp.capture);
+  const avatarKey=signedIn?`${snapshot.profile!.id}:${snapshot.profile!.generation}:${snapshot.context?.sessionTag||''}:${snapshot.avatarUrl||''}`:null;if(currentAvatar.current.key!==avatarKey)currentAvatar.current={key:avatarKey};const displayedAvatar=currentAvatar.current;
+  return <><div className={styles.control} hidden={hideTrigger||!active} style={hideTrigger||!active?{display:'none'}:undefined}><>{verifying?<span className={styles.verifying} role="status"><LoadingIndicator label="Verifying profile…" size="small" /></span>:<button ref={trigger} className={`${styles.trigger}${signedIn?' '+styles.withAvatar:''}`} type="button" aria-haspopup="dialog" aria-expanded={opened} aria-controls={`${idPrefix}-dialog`} onClick={()=>open()}>{signedIn?<><span className={styles.avatar} aria-hidden="true" data-initials={initials(snapshot.profile!.name)}>{snapshot.avatarUrl&&failedAvatar!==displayedAvatar?<img key={avatarKey} src={snapshot.avatarUrl} width={32} height={32} alt="" referrerPolicy="no-referrer" decoding="async" onError={()=>{if(alive.current&&currentAvatar.current===displayedAvatar&&client.guard(renderCapture))setFailedAvatar(displayedAvatar);}}/>:null}</span><span className={styles.triggerName}>{snapshot.profile!.name}</span></>:verified?'Guest':snapshot.busy?<LoadingIndicator label={snapshot.busy} size="small" />:'Profile unavailable'}</button>}</>{verified&&!signedIn&&<span className={styles.guestHelp}>{warning}</span>}</div>
+  <dialog id={`${idPrefix}-dialog`} ref={dialog} className={`${styles.dialog}${signedIn&&view==='stats'?' '+styles.statsDialog:''}`} aria-labelledby={`${idPrefix}-title`} aria-describedby={verifying||signedIn?undefined:`${idPrefix}-description`} onCancel={event=>{event.preventDefault();if(!closeDownloadHelp())close();}} onKeyDown={keys} onClick={event=>{if(event.target===event.currentTarget)close();}}>
+-  <section>{signedIn&&view==='stats'&&<AppHeader section="TRADE HISTORY" className={styles.historyHeader} onNavigate={navigateHistory}/>}<div className={styles.heading}><div>{!verifying&&!signedIn&&<p className={styles.eyebrow}>Professional Price Action Training</p>}<h2 id={`${idPrefix}-title`} className={verifying?styles.verificationTitle:undefined} role={verifying?'status':undefined}>{verifying?<LoadingIndicator label="Verifying profile…" />:view==='reset'?'Reset my trading stats':signedIn&&view==='stats'?`${snapshot.profile!.name} Trader Stats`:signedIn?snapshot.profile!.name:'Sign in or continue as Guest'}{signedIn&&view==='details'&&<ProfileCompanion/>}</h2></div><button ref={closeButton} className={styles.close} type="button" aria-label="Close learner account" onClick={close}>×</button></div>
++  <section>{signedIn&&view==='stats'&&<AppHeader section="TRADE HISTORY" className={styles.historyHeader} onNavigate={navigateHistory}/>}<div className={styles.heading}><div>{!personalOnly&&!verifying&&!signedIn&&<p className={styles.eyebrow}>Professional Price Action Training</p>}<h2 id={`${idPrefix}-title`} className={verifying?styles.verificationTitle:undefined} role={verifying?'status':undefined}>{verifying?<LoadingIndicator label="Verifying profile…" />:view==='reset'?'Reset my trading stats':signedIn&&view==='stats'?`${snapshot.profile!.name} Trader Stats`:signedIn?snapshot.profile!.name:'Sign in or continue as Guest'}{signedIn&&view==='details'&&<ProfileCompanion/>}</h2></div><button ref={closeButton} className={styles.close} type="button" aria-label="Close learner account" onClick={close}>×</button></div>
+   {!verifying&&navigationWarning?<p className={styles.warning}>{navigationWarning}</p>:null}
+   {!verifying&&!signedIn&&<p id={`${idPrefix}-description`}>{warning}</p>}
+   {!verifying&&(localError||snapshot.error)&&<p className={styles.error} role="alert">{localError||snapshot.error}</p>}
+   {snapshot.busy&&!verifying&&<p className={styles.status} role="status"><LoadingIndicator label={snapshot.busy} /></p>}{!verified&&!verifying&&!snapshot.busy&&!snapshot.signOutNeeded&&<p className={styles.status} role="status">Your profile could not be confirmed. Retry before continuing.</p>}{snapshot.signOutNeeded&&<button type="button" disabled={!!snapshot.busy||!authDriver} onClick={()=>void client.retrySignOut(authDriver).catch(()=>{})}>Retry sign-out</button>}{snapshot.reconcileRequired&&!verifying&&<button type="button" onClick={()=>void client.revalidate()} disabled={!!snapshot.busy}>Retry account check</button>}
+   {verified&&!signedIn&&<>
+    {!authReady&&<p className={styles.warning}>Account sign-in is not configured yet. Continue as Guest.</p>}
+-   <p>Saved simulator account history may be reviewed by approved administrators when administrator history review is enabled. Guest and browser-local practice are not shared.</p><div className={styles.signInActions}><button className={`${styles.choiceButton} ${styles.googleButton}`} type="button" disabled={!authReady||!!snapshot.busy} onClick={()=>void google()}>Sign in with Google</button>
+-   <button type="button" className={`${styles.choiceButton} ${styles.guestButton}`} disabled={!verified||!!snapshot.busy} onClick={continueGuest} aria-describedby={`${idPrefix}-guest-visit-privacy`}>Continue as Guest</button></div><p id={`${idPrefix}-guest-visit-privacy`} className={styles.guestHelp}>Anonymous app sessions are counted. No guest trading history is shared.</p>
++   {!personalOnly&&<p>Saved simulator account history may be reviewed by approved administrators when administrator history review is enabled. Guest and browser-local practice are not shared.</p>}<div className={styles.signInActions}><button className={`${styles.choiceButton} ${styles.googleButton}`} type="button" disabled={!authReady||!!snapshot.busy} onClick={()=>void google()}>Sign in with Google</button>
++   <button type="button" className={`${styles.choiceButton} ${styles.guestButton}`} disabled={!verified||!!snapshot.busy} onClick={continueGuest} aria-describedby={personalOnly?undefined:`${idPrefix}-guest-visit-privacy`}>Continue as Guest</button></div>{!personalOnly&&<p id={`${idPrefix}-guest-visit-privacy`} className={styles.guestHelp}>Anonymous app sessions are counted. No guest trading history is shared.</p>}
+   </>}
+   {signedIn&&view!=='reset'&&<>
+-   {opened&&!profileHistory&&<LearnerTraderStats client={client} page={view==='stats'?statsPage:null} onPage={showStats} onBack={()=>{if(actionAllowed()){changeView('details');closeButton.current?.focus();}}} onReplay={navigateReplay} canAct={actionAllowed} refreshKey={statsRefresh}/>}
+-   {view==='details'&&<>{profileHistory==='route'&&<div className={styles.actions}><a className="primary-button" href="/market-direction?history=1" onClick={enterProfileHistory} onAuxClick={enterProfileHistory} onContextMenu={enterProfileHistory}>Trade History</a></div>}<AppearanceOption key={identity} client={client} canChange={actionAllowed} disabled={!!snapshot.busy}/><div className={styles.actions}>{!profileHistory&&<button type="button" disabled={!!snapshot.busy} onClick={()=>{if(actionAllowed()){setStatsRefresh(n=>n+1);void client.loadDetails();}}}>Refresh stats</button>}<button type="button" disabled={!!snapshot.busy} onClick={logout}>Sign out</button></div>
+-   <p>Approved administrators can review saved simulator history and completed markup counts when administrator history review is enabled. Markup images and drawings remain only in your open workspace. Guest and browser-local practice are not shared.</p><div className={styles.actions}><div className={styles.downloadAction}><button type="button" disabled={!!snapshot.busy} onClick={downloadHistory}>Download account history</button><button ref={downloadHelpButton} type="button" className={styles.downloadHelpToggle} aria-label="About downloading account history" aria-expanded={downloadHelpVisible} aria-controls={`${idPrefix}-history-download-help`} disabled={!!snapshot.busy} onClick={toggleDownloadHelp}>?</button></div><button className={styles.danger} type="button" disabled={!!snapshot.busy} onClick={prepareReset}>Reset my trading stats</button></div><p id={`${idPrefix}-history-download-help`} className={styles.downloadHelp} hidden={!downloadHelpVisible} role="note">Download your history and upload it to an AI assistant for custom reports. The file includes an explanation of the data.</p></>}
++   {opened&&!profileHistory&&!personalOnly&&<LearnerTraderStats client={client} page={view==='stats'?statsPage:null} onPage={showStats} onBack={()=>{if(actionAllowed()){changeView('details');closeButton.current?.focus();}}} onReplay={navigateReplay} canAct={actionAllowed} refreshKey={statsRefresh}/>}
++   {view==='details'&&<>{!personalOnly&&profileHistory==='route'&&<div className={styles.actions}><a className="primary-button" href="/market-direction?history=1" onClick={enterProfileHistory} onAuxClick={enterProfileHistory} onContextMenu={enterProfileHistory}>Trade History</a></div>}<AppearanceOption key={identity} client={client} canChange={actionAllowed} disabled={!!snapshot.busy}/><div className={styles.actions}>{!personalOnly&&!profileHistory&&<button type="button" disabled={!!snapshot.busy} onClick={()=>{if(actionAllowed()){setStatsRefresh(n=>n+1);void client.loadDetails();}}}>Refresh stats</button>}<button type="button" disabled={!!snapshot.busy} onClick={logout}>Sign out</button></div>
++   {!personalOnly&&<><p>Approved administrators can review saved simulator history and completed markup counts when administrator history review is enabled. Markup images and drawings remain only in your open workspace. Guest and browser-local practice are not shared.</p><div className={styles.actions}><div className={styles.downloadAction}><button type="button" disabled={!!snapshot.busy} onClick={downloadHistory}>Download account history</button><button ref={downloadHelpButton} type="button" className={styles.downloadHelpToggle} aria-label="About downloading account history" aria-expanded={downloadHelpVisible} aria-controls={`${idPrefix}-history-download-help`} disabled={!!snapshot.busy} onClick={toggleDownloadHelp}>?</button></div><button className={styles.danger} type="button" disabled={!!snapshot.busy} onClick={prepareReset}>Reset my trading stats</button></div><p id={`${idPrefix}-history-download-help`} className={styles.downloadHelp} hidden={!downloadHelpVisible} role="note">Download your history and upload it to an AI assistant for custom reports. The file includes an explanation of the data.</p></>}</>}
+   </>}
+   {signedIn&&view==='reset'&&<form className={styles.form} onSubmit={reset}><p className={styles.warning}>This permanently clears both simulators’ saved history, stats and enabled completed markup counts for <strong>{snapshot.profile!.name}</strong>. Any unfinished simulator run is invalidated. Your login, settings, lessons, other accounts and browser-local history stay unchanged.</p><label className={styles.check}><input type="checkbox" checked={accepted} onChange={event=>acceptReset(event.target.checked)} disabled={!!snapshot.busy}/>I understand this cannot be undone.</label><div className={styles.actions}><button data-reset-cancel type="button" onClick={()=>{if(actionAllowed()&&view==='reset')changeView('details');}}>Cancel reset</button><button className={styles.danger} type="submit" disabled={!!snapshot.busy||!accepted}>Reset my trading stats</button></div></form>}
+   </section>
+--- a/training-center-app/lib/learner/daily.mjs
++++ b/training-center-app/lib/learner/daily.mjs
+@@ -62,21 +62,21 @@
+  const ratio=won/lost;return Number.isFinite(ratio)?ratio:null;
+ }
+ export class DailyRepository{
+- constructor(repository,{patternGoal=false,tradingCardProfitFactor=false}={}){this.repository=repository;this.patternGoal=patternGoal;this.tradingCardProfitFactor=tradingCardProfitFactor;}
++ constructor(repository,{patternGoal=false,tradingCardProfitFactor=false,tradingArchived=false}={}){this.repository=repository;this.patternGoal=patternGoal;this.tradingCardProfitFactor=tradingCardProfitFactor;this.tradingArchived=tradingArchived;}
+  async seed(db,a,time){
+-  for(let i=0;i<DAILY_CATEGORIES.length;i++){const c=DAILY_CATEGORIES[i];const inserted=(await db.query('INSERT INTO learner_app.daily_categories(account_id,category,name) VALUES($1,$2,$3) ON CONFLICT DO NOTHING RETURNING category',[a.id,c.id,c.name])).rows;
++  for(let i=0;i<DAILY_CATEGORIES.length;i++){const c=DAILY_CATEGORIES[i];if(this.tradingArchived&&c.id==='trading')continue;const inserted=(await db.query('INSERT INTO learner_app.daily_categories(account_id,category,name) VALUES($1,$2,$3) ON CONFLICT DO NOTHING RETURNING category',[a.id,c.id,c.name])).rows;
+    if(inserted.length&&c.id!=='trading'){const found=(await db.query('SELECT task_id FROM learner_app.daily_tasks WHERE account_id=$1 AND category=$2 LIMIT 1',[a.id,c.id])).rows;if(!found.length)await db.query('INSERT INTO learner_app.daily_tasks(account_id,task_id,category,title,created_at,position) VALUES($1,$2,$3,$4,$5,1)',[a.id,randomUUID(),c.id,defaults[i],time+i]);}
+   }
+  }
+  async snapshot(db,a,s,time,requested){const today=todayKey(time),date=dateKey(requested||today,today);await this.seed(db,a,time);
+  const categories=(await db.query('SELECT * FROM learner_app.daily_categories WHERE account_id=$1',[a.id])).rows;
+  const tasks=(await db.query('SELECT * FROM learner_app.daily_tasks WHERE account_id=$1 ORDER BY position,created_at,task_id',[a.id])).rows;
+- if(date===today)await db.query('INSERT INTO learner_app.daily_items(account_id,day_key,task_id,category,title,position,updated_at) SELECT t.account_id,$2,t.task_id,t.category,t.title,t.position,$3 FROM learner_app.daily_tasks t JOIN learner_app.daily_categories c ON c.account_id=t.account_id AND c.category=t.category WHERE t.account_id=$1 AND t.active=true AND c.active=true ON CONFLICT DO NOTHING',[a.id,date,time]);
+- const items=(await db.query('SELECT * FROM learner_app.daily_items WHERE account_id=$1 AND day_key=$2 AND active=true ORDER BY category,position,task_id',[a.id,date])).rows;
++ if(date===today)await db.query(`INSERT INTO learner_app.daily_items(account_id,day_key,task_id,category,title,position,updated_at) SELECT t.account_id,$2,t.task_id,t.category,t.title,t.position,$3 FROM learner_app.daily_tasks t JOIN learner_app.daily_categories c ON c.account_id=t.account_id AND c.category=t.category WHERE t.account_id=$1 AND t.active=true AND c.active=true AND (NOT $4::boolean OR t.category<>'trading') ON CONFLICT DO NOTHING`,[a.id,date,time,this.tradingArchived]);
++ const items=(await db.query(`SELECT * FROM learner_app.daily_items WHERE account_id=$1 AND day_key=$2 AND active=true AND (NOT $3::boolean OR category<>'trading') ORDER BY category,position,task_id`,[a.id,date,this.tradingArchived])).rows;
+  const since=new Date(Date.parse(date+'T12:00:00Z')-13*86400000).toISOString().slice(0,10);
+- const history=(await db.query('SELECT day_key AS date,count(*)::integer AS total,count(*) FILTER (WHERE completed)::integer AS completed FROM learner_app.daily_items WHERE account_id=$1 AND active=true AND day_key >= $2 AND day_key <= $3 GROUP BY day_key ORDER BY day_key',[a.id,since,date])).rows;
+- const includeOutcomes=this.tradingCardProfitFactor&&date===today;
+- const attempts=(await db.query(includeOutcomes?attemptDatesWithTodayOutcomesSQL:attemptDatesSQL,includeOutcomes?[a.id,a.generation,today,new Date(time).toISOString()]:[a.id,a.generation])).rows;
++ const history=(await db.query(`SELECT day_key AS date,count(*)::integer AS total,count(*) FILTER (WHERE completed)::integer AS completed FROM learner_app.daily_items WHERE account_id=$1 AND active=true AND day_key >= $2 AND day_key <= $3 AND (NOT $4::boolean OR category<>'trading') GROUP BY day_key ORDER BY day_key`,[a.id,since,date,this.tradingArchived])).rows;
++ const includeOutcomes=!this.tradingArchived&&this.tradingCardProfitFactor&&date===today;
++ const attempts=this.tradingArchived?[]:(await db.query(includeOutcomes?attemptDatesWithTodayOutcomesSQL:attemptDatesSQL,includeOutcomes?[a.id,a.generation,today,new Date(time).toISOString()]:[a.id,a.generation])).rows;
+  const trading={},outcomes={won:0,lost:0,samples:0,complete:true},seen=new Set();
+  for(const attempt of attempts){if(seen.has(attempt.attempt_id))continue;seen.add(attempt.attempt_id);const completedAt=Date.parse(attempt.completed_at);if(!Number.isFinite(completedAt))continue;const day=todayKey(completedAt);if(day>=since&&day<=date)trading[day]=(trading[day]||0)+1;
+   if(includeOutcomes&&day===today&&completedAt<=time&&attempt.today_outcomes?.excluded!==true&&outcomes.complete)outcomes.complete=addTodayOutcomes(outcomes,attempt.today_outcomes);
+@@ -85,12 +85,12 @@
+  const combined=new Map(history.map(h=>[h.date,{...h,percentage:percent(h.completed,h.total),trading:trading[h.date]||0}]));for(const [day,count] of Object.entries(trading))if(!combined.has(day))combined.set(day,{date:day,total:0,completed:0,percentage:0,trading:count});
+  // Check immutable creation rather than update time, without changing existing daily history totals.
+  // Trash does not undo a historical creation. Chicago boundaries also cover 23/25-hour DST days.
+- const patterns=this.patternGoal&&this.repository.patternEncyclopediaEnabled
++ const patterns=!this.tradingArchived&&this.patternGoal&&this.repository.patternEncyclopediaEnabled
+   ?(await db.query("SELECT count(*)::integer AS n FROM learner_app.pattern_entries WHERE account_id=$1 AND created_at >= (extract(epoch FROM ($2::date::timestamp AT TIME ZONE 'America/Chicago'))*1000)::bigint AND created_at < (extract(epoch FROM (($2::date+1)::timestamp AT TIME ZONE 'America/Chicago'))*1000)::bigint",[a.id,date])).rows[0].n
+   :null;
+  const reviewed=patterns===null?null:(await db.query("SELECT count(*)::integer AS n FROM learner_app.pattern_study_days WHERE account_id=$1 AND day_key=$2",[a.id,date])).rows[0].n;
+  const hourly=(await db.query('SELECT hour FROM learner_app.daily_hourly_checkins WHERE account_id=$1 AND day_key=$2 AND completed ORDER BY hour',[a.id,date])).rows;
+- return{context:ctx(a,s),today,date,timeZone:DAILY_TIME_ZONE,hourly:{completedHours:hourly.map(r=>r.hour),serverNow:time},percentage:percent(items.filter(i=>i.completed).length,items.length),categories:DAILY_CATEGORIES.map(c=>{const r=categories.find(r=>r.category===c.id);return{...c,name:r.name,active:r.active,revision:r.revision};}),tasks:tasks.map(task),items:items.map(item),trading:{completed:trading[date]||0,goal:5,...(profitFactor===null?{}:{profitFactor}),...(patterns===null?{}:{patternsCompleted:patterns,patternsStudied:reviewed,patternGoal:1})},history:[...combined.values()].sort((a,b)=>a.date.localeCompare(b.date))};
++ return{context:ctx(a,s),today,date,timeZone:DAILY_TIME_ZONE,hourly:{completedHours:hourly.map(r=>r.hour),serverNow:time},percentage:percent(items.filter(i=>i.completed).length,items.length),categories:DAILY_CATEGORIES.filter(c=>!this.tradingArchived||c.id!=='trading').map(c=>{const r=categories.find(r=>r.category===c.id);return{...c,name:r.name,active:r.active,revision:r.revision};}),tasks:tasks.filter(t=>!this.tradingArchived||t.category!=='trading').map(task),items:items.map(item),trading:{completed:trading[date]||0,goal:this.tradingArchived?0:5,...(profitFactor===null?{}:{profitFactor}),...(patterns===null?{}:{patternsCompleted:patterns,patternsStudied:reviewed,patternGoal:1})},history:[...combined.values()].sort((a,b)=>a.date.localeCompare(b.date))};
+  }
+  read(p,now,date){return this.repository.owned(p,now,false,(db,a,s,time)=>this.snapshot(db,a,s,time,date));}
+  write(p,context,value,now){return this.repository.owned(p,now,false,async(db,a,s,time)=>{this.repository.check(a,s,context);const today=todayKey(time);
+@@ -100,7 +100,7 @@
+   await db.query('INSERT INTO learner_app.daily_hourly_checkins(account_id,day_key,hour,completed,updated_at) VALUES($1,$2,$3,$4,$5) ON CONFLICT(account_id,day_key,hour) DO UPDATE SET completed=EXCLUDED.completed,updated_at=EXCLUDED.updated_at',[a.id,value.date,value.hour,value.completed,time]);
+   return this.snapshot(db,a,s,time,value.date);
+  }
+- if(value.action==='complete'){dateKey(value.date,today);const found=(await db.query('SELECT * FROM learner_app.daily_items WHERE account_id=$1 AND day_key=$2 AND task_id=$3 AND active=true',[a.id,value.date,value.id])).rows[0];if(!found)fail(404,'daily_task_missing','This daily task was not found. Refresh the dashboard.');if(found.revision!==value.revision&&found.completed!==value.completed)fail(409,'daily_conflict','This task changed on another screen. Refresh before trying again.');if(found.completed!==value.completed)await db.query('UPDATE learner_app.daily_items SET completed=$4,revision=revision+1,updated_at=$5 WHERE account_id=$1 AND day_key=$2 AND task_id=$3 AND active=true',[a.id,value.date,value.id,value.completed,time]);return this.snapshot(db,a,s,time,value.date);}
++ if(value.action==='complete'){dateKey(value.date,today);const found=(await db.query('SELECT * FROM learner_app.daily_items WHERE account_id=$1 AND day_key=$2 AND task_id=$3 AND active=true',[a.id,value.date,value.id])).rows[0];if(!found||this.tradingArchived&&found.category==='trading')fail(404,'daily_task_missing','This daily task was not found. Refresh the dashboard.');if(found.revision!==value.revision&&found.completed!==value.completed)fail(409,'daily_conflict','This task changed on another screen. Refresh before trying again.');if(found.completed!==value.completed)await db.query('UPDATE learner_app.daily_items SET completed=$4,revision=revision+1,updated_at=$5 WHERE account_id=$1 AND day_key=$2 AND task_id=$3 AND active=true',[a.id,value.date,value.id,value.completed,time]);return this.snapshot(db,a,s,time,value.date);}
+  await this.seed(db,a,time);
+  const categories=(await db.query('SELECT * FROM learner_app.daily_categories WHERE account_id=$1',[a.id])).rows;
+  if(value.action==='category'){
+--- a/training-center-app/lib/learner/runtime.mjs
++++ b/training-center-app/lib/learner/runtime.mjs
+@@ -1,6 +1,7 @@
+ import {restrictToPrivateOwner} from './private-owner.mjs';
+ import {guestVisitAnonymous} from './guest-audience.mjs';
+ import {GuestVisitRepository} from './guest-visits.mjs';
++import {isTradingArchived} from './trading-archive.mjs';
+ import {createLearnerService,saveDiagnosticCode} from './server.mjs';
+ import {learnerConfiguration} from './google-config.mjs';
+ import {createGoogleIdentityProvider} from './google-identity.mjs';
+@@ -17,7 +18,7 @@
+   const identityProvider=restrictToPrivateOwner(createGoogleIdentityProvider({issuer:config.baseUrl,authForRequest,includeEmail:true}));
+   const repository=new LearnerRepository({databaseUrl:config.databaseUrl,practiceMarkupsEnabled:process.env.LEARNER_PRACTICE_MARKUPS_ENABLED==='true',patternEncyclopediaEnabled:process.env.LEARNER_PATTERN_ENCYCLOPEDIA_ENABLED==='true'});
+   const guestVisits=process.env.GUEST_VISITS_ENABLED==='true'?new GuestVisitRepository({pool:repository.pool,transaction:repository.transact}):null;
+-  const service=createLearnerService({origin:config.origin,repository,identityProvider,csrfSecret:config.csrfSecret,charts:createChartResolver(),mockChartsEnabled:process.env.DAILY_BALANCE_PRIVATE_MOCK_CHARTS!=='0',guestVisits,guestAudience:async request=>guestVisitAnonymous(request,(await import('../portal/render-runtime.mjs')).handleRenderRequest)});
++  const service=createLearnerService({origin:config.origin,repository,identityProvider,csrfSecret:config.csrfSecret,charts:createChartResolver(),tradingArchived:isTradingArchived(config.origin),mockChartsEnabled:process.env.DAILY_BALANCE_PRIVATE_MOCK_CHARTS!=='0',guestVisits,guestAudience:async request=>guestVisitAnonymous(request,(await import('../portal/render-runtime.mjs')).handleRenderRequest)});
+   const auth=createNeonAuth({baseUrl:config.baseUrl,cookies:{secret:config.cookieSecret,sameSite:'lax'},logLevel:'silent'});
+   const access=createLearnerOriginAdapter(async request=>{try{const identity=await identityProvider.resolve(request);return new Response(null,{status:identity?204:401});}catch(error){return new Response(null,{status:[401,403].includes(error?.status)?error.status:503});}},{origin:config.origin});
+   return{access,service:createLearnerOriginAdapter(service,{origin:config.origin}),auth:createLearnerOriginAdapter(createGoogleAuthHandler({config,handlers:auth.handler()}),{origin:config.origin})};
+--- a/training-center-app/lib/learner/server.mjs
++++ b/training-center-app/lib/learner/server.mjs
+@@ -44,7 +44,7 @@
+ /** Trusted server-only provider must revalidate the live session for EVERY request.
+  * Never implement resolve() by trusting body/header IDs, unverified JWTs, teacher cookies,
+  * or a stale client/session-data cache. Provider setup is intentionally not part of this draft. */
+-export function createLearnerService({origin,repository,identityProvider,csrfSecret,charts,guestVisits=null,guestAudience=null,mockChartsEnabled=false,now=Date.now,saveDiagnostic=entry=>console.warn('[learner-attempt-save]',JSON.stringify(entry)),statsDiagnostic}={}){
++export function createLearnerService({origin,repository,identityProvider,csrfSecret,charts,guestVisits=null,guestAudience=null,mockChartsEnabled=false,tradingArchived=false,now=Date.now,saveDiagnostic=entry=>console.warn('[learner-attempt-save]',JSON.stringify(entry)),statsDiagnostic}={}){
+  const json=(value,status=200)=>{
+   if(origin!==DAILY_BALANCE_ORIGIN&&value.preferences&&Object.hasOwn(value.preferences,'favoriteTradeScale')){
+    const {favoriteTradeScale,...preferences}=value.preferences;
+@@ -59,7 +59,7 @@
+  const pnl=new DailyPnLRepository(repository);
+  const positivity=new PositivityRepository(repository);
+  const dreams=new DreamJournalRepository(repository);
+- const daily=new DailyRepository(repository,{patternGoal:origin===DAILY_BALANCE_ORIGIN,tradingCardProfitFactor:origin===DAILY_BALANCE_ORIGIN});
++ const daily=new DailyRepository(repository,{patternGoal:origin===DAILY_BALANCE_ORIGIN,tradingCardProfitFactor:origin===DAILY_BALANCE_ORIGIN,tradingArchived});
+  const improvements=new ImprovementsRepository(repository);
+  const lifeLessons=new LifeLessonsRepository(repository);
+  const mockCharts=origin===DAILY_BALANCE_ORIGIN?new MockChartsRepository(repository):null;
+--- /dev/null
++++ b/training-center-app/lib/learner/trading-archive.mjs
+@@ -0,0 +1,16 @@
++import {DAILY_BALANCE_ORIGIN} from './google-config.mjs';
++
++// Archive is local to this deployment; code and owner records are retained for restoration.
++export const isTradingArchived = origin => origin === DAILY_BALANCE_ORIGIN;
++const matches = (path, prefix) => path === prefix || path.startsWith(prefix + '/');
++const pages = ['/training','/chart-marker','/chart-match','/day-type-search','/market-direction','/trade-simulator','/pattern-match','/pattern-encyclopedia','/speak-the-chart','/learner/local-history','/admin/trader-history'];
++const data = ['/charts','/modules/market-direction.html','/modules/chart-marker.html','/modules/chart-match-index.json','/modules/history-candle-index.json','/modules/history-candle-index','/api/learner/daily-pnl','/api/learner/mock-charts','/api/learner/patterns','/api/learner/practice','/api/learner/practice-markups','/api/learner/attempts','/api/learner/stats','/api/learner/export','/api/learner/reset-intent','/api/learner/reset'];
++export function archivedTradingRequest(origin, pathname) {
++  if (!isTradingArchived(origin)) return null;
++  const path = pathname.split('/').map(part => {
++    try { return decodeURIComponent(part); } catch { return part; }
++  }).join('/');
++  if (data.some(prefix => matches(path,prefix))) return 'data';
++  if (pages.some(prefix => matches(path,prefix))) return 'page';
++  return null;
++}
+--- a/training-center-app/proxy.ts
++++ b/training-center-app/proxy.ts
+@@ -4,6 +4,7 @@
+ import {DAILY_BALANCE_ORIGIN} from './lib/learner/google-config.mjs';
+ import {recordHistoryAccessDenial} from './lib/learner/history-diagnostics.mjs';
+ import {isRetiredTeacherPage} from './lib/portal/retired-teacher.mjs';
++import {archivedTradingRequest} from './lib/learner/trading-archive.mjs';
+ import {speakChartAccess} from './lib/speak-chart/access.mjs';
+ import {handleRenderRequest} from './lib/portal/render-runtime.mjs';
+ import {teacherRouteAccess,lessonRouteAccess} from './lib/portal/teacher-route-guard.mjs';
+@@ -18,6 +19,14 @@
+   }
+   if(access.public){const response=NextResponse.next();response.headers.set('Cache-Control','private, no-store');return response;}
+   const path=request.nextUrl.pathname;
++  const archive=archivedTradingRequest(process.env.LEARNER_APP_ORIGIN,path);
++  if(archive){
++    const headers={'Cache-Control':'private, no-store','Vary':'Cookie'};
++    if(archive==='data'||(request.method!=='GET'&&request.method!=='HEAD'))return NextResponse.json({code:'trading_archived',error:'This tool has been archived.'},{status:404,headers});
++    const response=NextResponse.redirect(new URL('/',request.url),303);
++    for(const [key,value] of Object.entries(headers))response.headers.set(key,value);
++    return response;
++  }
+   const protectedTeacher=path==='/speak-the-chart'||path.startsWith('/speak-the-chart/')||path==='/library'||path.startsWith('/library/')||path==='/studio'||path.startsWith('/studio/')||path==='/editor'||path.startsWith('/editor/')||path==='/admin/lesson-preview'||path.startsWith('/admin/lesson-preview/')||path==='/admin/modules'||path.startsWith('/admin/modules/');
+   if(!protectedTeacher&&!isRetiredTeacherPage(path)){const response=NextResponse.next();response.headers.set('Cache-Control','private, no-store');response.headers.set('Vary','Cookie');return response;}
+   if(isRetiredTeacherPage(request.nextUrl.pathname)) return NextResponse.redirect(new URL('/',request.url),303);
+--- a/training-center-app/tests/appearance-fixture.mjs
++++ b/training-center-app/tests/appearance-fixture.mjs
+@@ -2,4 +2,4 @@
+ import {LearnerRepository} from '../lib/learner/repository.mjs';import {createLearnerService} from '../lib/learner/server.mjs';import {createLearnerClient} from '../lib/learner/client.mjs';import {createChartResolver} from '../lib/learner/charts.mjs';
+ import {historicalPrefix,historicalGap,rankMatches} from '../lib/chart-match.mjs';import {directionPoints} from '../lib/learner/direction-points.mjs';import {initialState,placeBracket,advanceCandle,statistics} from '../lib/trade-simulator.mjs';
+ const read=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');const time=Date.parse('2026-11-16T12:00:00Z'),origin='https://learner.test',issuer='https://synthetic.test';
+-export async function fixture(){const db=new PGlite();await db.exec(read('migrations/006_learner_accounts.sql'));await db.exec(read('migrations/027_learner_appearance.sql'));let name='Theme Test';const principal=()=>name?{issuer,subject:name,name,sessionId:'synthetic-session-abcdefghijklmnop',expiresAt:time+86400000,emailVerified:true}:null;const repository=new LearnerRepository({transaction:fn=>db.transaction(tx=>fn({query:(sql,args)=>tx.query(sql,args)}))});const service=createLearnerService({origin,repository,identityProvider:{issuer,resolve:async()=>principal()},csrfSecret:'synthetic-only-no-production-secret-123456789',charts:createChartResolver(),now:()=>time});const fetcher=(url,init={})=>service(new Request(origin+url,{...init,headers:{host:'learner.test','sec-fetch-site':'same-origin',origin,...init.headers}}));return{db,service,fetcher,setIdentity:v=>name=v,client:()=>createLearnerClient({fetcher,now:()=>time})};}
+\ No newline at end of file
++export async function fixture({tradingArchived=false}={}){const db=new PGlite();await db.exec(read('migrations/006_learner_accounts.sql'));await db.exec(read('migrations/027_learner_appearance.sql'));let name='Theme Test';const principal=()=>name?{issuer,subject:name,name,sessionId:'synthetic-session-abcdefghijklmnop',expiresAt:time+86400000,emailVerified:true}:null;const repository=new LearnerRepository({transaction:fn=>db.transaction(tx=>fn({query:(sql,args)=>tx.query(sql,args)}))});const service=createLearnerService({origin,repository,tradingArchived,identityProvider:{issuer,resolve:async()=>principal()},csrfSecret:'synthetic-only-no-production-secret-123456789',charts:createChartResolver(),now:()=>time});const fetcher=(url,init={})=>service(new Request(origin+url,{...init,headers:{host:'learner.test','sec-fetch-site':'same-origin',origin,...init.headers}}));return{db,service,fetcher,setIdentity:v=>name=v,client:()=>createLearnerClient({fetcher,now:()=>time})};}
+\ No newline at end of file
+--- a/training-center-app/tests/daily-dashboard.test.mjs
++++ b/training-center-app/tests/daily-dashboard.test.mjs
+@@ -1,7 +1,7 @@
+ import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
+ import {fixture} from './appearance-fixture.mjs';import {todayKey,dateKey,dailyCommand} from '../lib/learner/daily.mjs';
+ const id='11111111-1111-4111-8111-111111111111';
+-async function setup(){const f=await fixture();await f.db.exec(fs.readFileSync(new URL('../migrations/028_daily_dashboard.sql',import.meta.url),'utf8'));await f.db.exec(fs.readFileSync(new URL('../migrations/030_daily_dashboard_points.sql',import.meta.url),'utf8').replace(/GRANT UPDATE\(points\)[^;]+;/,'') );await f.db.exec(fs.readFileSync(new URL('../migrations/032_daily_categories_order.sql',import.meta.url),'utf8').replace(/GRANT[^;]+;/g,''));await f.db.exec(fs.readFileSync(new URL('../migrations/033_daily_hourly_checkins.sql',import.meta.url),'utf8').replace(/GRANT[^;]+;/g,''));let session=await(await f.fetcher('/api/learner/session')).json();return {...f,session,get:async date=>{const r=await f.fetcher('/api/learner/daily'+(date?'?date='+date:''));return{status:r.status,body:await r.json()};},write:async command=>{const r=await f.fetcher('/api/learner/daily',{method:'POST',headers:{'content-type':'application/json','x-csrf-token':session.csrfToken},body:JSON.stringify({context:session.context,...command})});return {status:r.status,body:await r.json()};}};}
++async function setup(options){const f=await fixture(options);await f.db.exec(fs.readFileSync(new URL('../migrations/028_daily_dashboard.sql',import.meta.url),'utf8'));await f.db.exec(fs.readFileSync(new URL('../migrations/030_daily_dashboard_points.sql',import.meta.url),'utf8').replace(/GRANT UPDATE\(points\)[^;]+;/,'') );await f.db.exec(fs.readFileSync(new URL('../migrations/032_daily_categories_order.sql',import.meta.url),'utf8').replace(/GRANT[^;]+;/g,''));await f.db.exec(fs.readFileSync(new URL('../migrations/033_daily_hourly_checkins.sql',import.meta.url),'utf8').replace(/GRANT[^;]+;/g,''));let session=await(await f.fetcher('/api/learner/session')).json();return {...f,session,get:async date=>{const r=await f.fetcher('/api/learner/daily'+(date?'?date='+date:''));return{status:r.status,body:await r.json()};},write:async command=>{const r=await f.fetcher('/api/learner/daily',{method:'POST',headers:{'content-type':'application/json','x-csrf-token':session.csrfToken},body:JSON.stringify({context:session.context,...command})});return {status:r.status,body:await r.json()};}};}
+ test('Chicago dates handle midnight and DST and invalid dates fail',()=>{assert.equal(todayKey(Date.parse('2026-11-16T05:59:00Z')),'2026-11-15');assert.equal(todayKey(Date.parse('2026-11-16T06:00:00Z')),'2026-11-16');assert.equal(todayKey(Date.parse('2026-07-16T05:00:00Z')),'2026-07-16');for(const d of ['2026-02-30','2027-01-01','oops'])assert.throws(()=>dateKey(d,'2026-11-16'));assert.throws(()=>dailyCommand({context:{},action:'create',id,category:'trading',title:'Manual session'}));});
+ test('daily tasks persist independently, stale conflicting writes fail, snapshots survive edits and archive',async()=>{const f=await setup();try{const initial=await f.get();assert.equal(initial.status,200);assert.equal(initial.body.items.length,5);assert.equal(initial.body.trading.goal,5);assert(!initial.body.items.some(t=>t.category==='trading'));const t=initial.body.items[0];const done=await f.write({action:'complete',id:t.id,date:initial.body.date,revision:t.revision,completed:true});assert.equal(done.status,200);assert.equal((await f.get()).body.items.find(i=>i.id===t.id).completed,true);assert.equal((await f.write({action:'complete',id:t.id,date:initial.body.date,revision:t.revision,completed:true})).status,200);assert.equal((await f.write({action:'complete',id:t.id,date:initial.body.date,revision:t.revision,completed:false})).status,409);const task=done.body.tasks.find(i=>i.id===t.id);assert.equal((await f.write({action:'edit',id:t.id,revision:task.revision,category:task.category,title:'New task name',active:false})).status,200);const read=(await f.get()).body;assert.equal(read.items.length,4);assert(!read.items.some(i=>i.id===t.id));assert.equal((await f.db.query('SELECT count(*)::int n FROM learner_app.attempts')).rows[0].n,0);assert.equal((await f.get('2026-11-15')).body.items.length,0);assert.equal((await f.get('2026-11-17')).status,400);}finally{await f.db.close();}});
+ test('daily endpoint requires sign-in, csrf, same account and strict command fields',async()=>{const f=await setup();try{await f.get();const bad=await f.fetcher('/api/learner/daily',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({})});assert.equal(bad.status,403);assert.equal((await f.write({action:'create',id,category:'family',title:'One new task',surprise:true})).status,400);const created=await f.write({action:'create',id,category:'family',title:'One new task'});assert.equal(created.status,200);assert.equal((await f.write({action:'create',id,category:'family',title:'One new task'})).status,200);assert.equal((await f.get()).body.items.length,6);f.setIdentity('Other');await f.fetcher('/api/learner/session');assert.equal((await f.write({action:'create',id,category:'fitness',title:'Spoof'})).status,403);assert.equal((await f.get()).body.items.length,5);f.setIdentity(null);assert.equal((await f.get()).status,401);}finally{await f.db.close();}});
+@@ -53,3 +53,24 @@
+  f.setIdentity('Other');await f.fetcher('/api/learner/session');assert.equal((await f.write({action:'move',id,direction:'down',revision:current.revision})).status,403);
+  }finally{await f.db.close();}
+ });
++
++test('archived trading goal and prior trading items never affect the journal score',async()=>{
++ const f=await setup({tradingArchived:true});
++ try{
++  const d=(await f.get()).body, account=d.context.accountId, family=d.items.find(i=>i.category==='family');
++  assert.equal(d.categories.some(x=>x.id==='trading'),false);
++  assert.equal((await f.db.query("SELECT count(*)::int n FROM learner_app.daily_categories WHERE category='trading'")).rows[0].n,0);
++  await f.db.query("INSERT INTO learner_app.daily_categories(account_id,category,name) VALUES($1,'trading','Trading')",[account]);
++  await f.db.query("INSERT INTO learner_app.daily_tasks(account_id,task_id,category,title,created_at) VALUES($1,$2,'trading','Archived goal',1)",[account,id]);
++  await f.db.query("INSERT INTO learner_app.daily_items(account_id,day_key,task_id,category,title,completed,updated_at) VALUES($1,$2,$3,'trading','Archived goal',true,1)",[account,d.date,id]);
++  const before=(await f.db.query("SELECT * FROM learner_app.daily_items WHERE task_id=$1",[id])).rows;
++  assert.equal((await f.write({action:'complete',id,date:d.date,revision:1,completed:false})).status,404);
++  assert.equal((await f.write({action:'complete',id:family.id,date:d.date,revision:family.revision,completed:true})).status,200);
++  const snap=(await f.get()).body;
++  assert.equal(snap.percentage,20);
++  assert.equal(snap.history.find(x=>x.date===d.date).percentage,20);
++  assert.equal(snap.tasks.some(x=>x.id===id)||snap.items.some(x=>x.id===id),false);
++  assert.deepEqual(snap.trading,{completed:0,goal:0});
++  assert.deepEqual((await f.db.query("SELECT * FROM learner_app.daily_items WHERE task_id=$1",[id])).rows,before);
++ }finally{await f.db.close();}
++});
+--- /dev/null
++++ b/training-center-app/tests/daily-personal-dashboard.test.mjs
+@@ -0,0 +1,35 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import fs from 'node:fs';
++import vm from 'node:vm';
++import ts from 'typescript';
++import React from 'react';
++import * as jsx from 'react/jsx-runtime';
++import {renderToStaticMarkup} from 'react-dom/server';
++
++const read=path=>fs.readFileSync(new URL('../'+path,import.meta.url),'utf8');
++function compile(path,mocks){
++ const source=ts.transpileModule(read(path),{compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.CommonJS}}).outputText;
++ const exports={};vm.runInNewContext(source,{exports,Date,Intl,require:name=>mocks[name]??(name==='react/jsx-runtime'?jsx:{__esModule:true,default:()=>null})});
++ return exports.default;
++}
++test('private Daily Balance shows non-trading cards only; alternate dashboard remains unchanged',()=>{
++ const date='2026-12-07',profile={accountId:'owner',sessionTag:'session',generation:0};
++ const row={today:date,date,hourly:{completedHours:[],serverNow:0},percentage:0,history:[],context:profile,trading:{completed:4,profitFactor:1.23,patternsStudied:1,patternGoal:1},items:[{category:'family',completed:false}],tasks:[],categories:[{id:'family',name:'Family',icon:'F',active:true},{id:'trading',name:'Trading',icon:'T',active:true}]};
++ const Header=compile('components/app-navigation.tsx',{react:{...React,useRef:()=>({}),useEffect:()=>{}},'./daily-chakra-clock':{useTradingChakra:()=>null}});
++ const render=(personalOnly,snapshot=row)=>{
++  let first=true;
++  const Dashboard=compile('components/daily-dashboard.tsx',{react:{useState:initial=>[first?(first=false,snapshot):initial,()=>{}],useRef:current=>({current}),useCallback:fn=>fn,useEffect:()=>{}},'@/lib/learner/daily-hourly.mjs':{HOURLY_HOURS:[],hourlyClock:()=>({day:date})},'../lib/chakra-focus.mjs':{dashboardChakra:()=>null},'./app-navigation':{__esModule:true,default:Header},'./learner-account-control':{__esModule:true,default:({personalOnly})=>personalOnly?'Personal profile':'Trading profile'}});
++  return renderToStaticMarkup(jsx.jsx(Dashboard,{personalOnly}));
++ };
++ for(const snapshot of [row,{...row,date:'2026-12-06',items:[...row.items,{category:'trading',completed:true}]}]){
++  const dashboard=render(true,snapshot);
++  assert.match(dashboard,/Family/);
++  assert.match(dashboard,/Hourly Checkin/);
++  assert.match(dashboard,/Personal profile/);
++  assert.doesNotMatch(dashboard,/data-category="trading"|Navigation menu|href="\/training"|profit factor|P&L Journal|Trade Simulator|Daily Open Encyclopedia/);
++ }
++ assert.match(render(false),/data-category="trading"/);
++ assert.match(render(false),/PF 1\.23/);
++ assert.match(render(false),/href="\/training"/);
++});
+--- a/training-center-app/tests/daily-profile-history.test.mjs
++++ b/training-center-app/tests/daily-profile-history.test.mjs
+@@ -16,7 +16,7 @@
+  assert.equal(resolveMode('current',true),'current');
+  assert.equal(resolveMode('route',false),'route');
+  assert.match(account,/view==='details'.*profileHistory==='route'.*href="\/market-direction\?history=1".*onClick=\{enterProfileHistory\}[^>]*>Trade History<\/a>/);
+- assert.match(account,/opened&&!profileHistory&&<LearnerTraderStats/);
++ assert.match(account,/opened&&!profileHistory&&!personalOnly&&<LearnerTraderStats/);
+  assert.doesNotMatch(read('components/app-navigation.tsx'),/Trade History|history=1/);
+  assert.doesNotMatch(read('components/daily-dashboard.tsx'),/Trade History|history=1/);
+  assert.doesNotMatch(read('app/training/page.tsx'),/Trade History|history=1/);
+--- /dev/null
++++ b/training-center-app/tests/daily-trading-archive.test.mjs
+@@ -0,0 +1,18 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import {readFileSync} from 'node:fs';
++import {archivedTradingRequest} from '../lib/learner/trading-archive.mjs';
++import {DAILY_BALANCE_ORIGIN,LEARNER_ORIGIN} from '../lib/learner/google-config.mjs';
++const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
++test('archive covers bookmarks, raw chart feeds, stale clients, and removed journal endpoints',()=>{
++ for(const path of ['/training','/trade-simulator','/chart-marker','/chart-match/full','/day-type-search','/market-direction','/pattern-match','/pattern-encyclopedia/item','/speak-the-chart/workspace','/learner/local-history'])assert.equal(archivedTradingRequest(DAILY_BALANCE_ORIGIN,path),'page',path);
++ for(const path of ['/charts/catalog.json','/%63harts/catalog.json','/modules/market-direction.html','/api/learner/mock-charts/catalog','/api/learner/patterns/id','/api/learner/attempts/id','/api/learner/daily-pnl','/api/learner/daily-pnl/days'])assert.equal(archivedTradingRequest(DAILY_BALANCE_ORIGIN,path),'data',path);
++});
++test('standalone trading and personal Daily Balance pages and endpoints are unchanged',()=>{
++ for(const path of ['/','/sign-in','/api/learner/daily','/api/learner/daily-weight','/api/learner/improvements','/api/learner/dream-journal','/api/learner/life-lessons','/api/learner/preferences'])assert.equal(archivedTradingRequest(DAILY_BALANCE_ORIGIN,path),null,path);
++ for(const path of ['/training','/trade-simulator','/pattern-encyclopedia','/charts/catalog.json','/api/learner/patterns'])assert.equal(archivedTradingRequest(LEARNER_ORIGIN,path),null,path);
++ const code=read('proxy.ts');
++ assert.ok(code.indexOf('await privateSiteAccess')<code.indexOf('const archive=archivedTradingRequest'));
++ assert.match(code,/NextResponse.redirect\(new URL\('\/',request.url\),303\)/);
++ assert.doesNotMatch(read('components/daily-dashboard.tsx'),/DailyPnL|<TradingJournal/);
++});

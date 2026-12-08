@@ -121,8 +121,8 @@
   },
   {
     "path": "app/page.tsx",
-    "bytes": 764,
-    "sha256": "a53300dc74d7d86d337e58f32133022146e0b30d758395a918acefb7cdd77b5d"
+    "bytes": 832,
+    "sha256": "b392edcd3b3335e88f28f8c262eb4ab605bb4d4e63e049988692cdd007f35cf1"
   },
   {
     "path": "app/pattern-encyclopedia/[id]/page.tsx",
@@ -221,8 +221,8 @@
   },
   {
     "path": "components/app-navigation.tsx",
-    "bytes": 4061,
-    "sha256": "b8032d8daf299842d1b369ebd7fc71e7d1046f4d4b9c2da33170a8f49941449e"
+    "bytes": 4124,
+    "sha256": "fbb2c20a1cf7f0a087f0c18d1544bdb4501ce86acc020065036711869d736445"
   },
   {
     "path": "components/appearance-option.tsx",
@@ -326,8 +326,8 @@
   },
   {
     "path": "components/daily-dashboard.tsx",
-    "bytes": 23258,
-    "sha256": "c913136f1fecaf1172373bdb2e00ab1be4a241a2f8038d078205eb0d1a195f3f"
+    "bytes": 23252,
+    "sha256": "59a04e0c9c5799943895aa63cf14347faabb741282a859a88bcbf66301ab3c2a"
   },
   {
     "path": "components/daily-pnl.module.css",
@@ -421,8 +421,8 @@
   },
   {
     "path": "components/learner-account-control.tsx",
-    "bytes": 22013,
-    "sha256": "fc23f80cc3e7b4db0c8d5f53a834a1fca3300bf4984fbdb29e80d8c0447724ce"
+    "bytes": 22302,
+    "sha256": "8da9318276ea280647f189c62837676f17a2440759ca83d5aa0f0fd0946879ba"
   },
   {
     "path": "components/learner-account.module.css",
@@ -1106,8 +1106,8 @@
   },
   {
     "path": "lib/learner/daily.mjs",
-    "bytes": 16596,
-    "sha256": "386d68c039e0a465eec6482407f1035c8376169bc372bec241873b01d83df628"
+    "bytes": 17157,
+    "sha256": "236402ccfacb342cb153eeb7f1cfb80d870aace3ebdefedeb113aeb53e6dbdab"
   },
   {
     "path": "lib/learner/direction-points.mjs",
@@ -1221,13 +1221,13 @@
   },
   {
     "path": "lib/learner/runtime.mjs",
-    "bytes": 3982,
-    "sha256": "529531ec620e715596b13329bae264081bf9040fd8a11999cd3b704b45cdf345"
+    "bytes": 4088,
+    "sha256": "7cd378c07dad44e907a044c072c6f82efe421e9377cebb660c4dfc23804d2182"
   },
   {
     "path": "lib/learner/server.mjs",
-    "bytes": 25459,
-    "sha256": "fbfc276151784f3b919974cc8913e56ec2ceae83b2b58dc59668768a0ff965e9"
+    "bytes": 25497,
+    "sha256": "71d3884ed4db1824e76c725a28c0d983bcda0d6594d10ee9a9faa9eaac39237b"
   },
   {
     "path": "lib/learner/stats.mjs",
@@ -1238,6 +1238,11 @@
     "path": "lib/learner/trade-adapter.mjs",
     "bytes": 10104,
     "sha256": "8ae6837424eaba4dea4d20b576225dc81aa98dc866b7ad065986414b85bc6686"
+  },
+  {
+    "path": "lib/learner/trading-archive.mjs",
+    "bytes": 1363,
+    "sha256": "a974fd7e1f71328d7c7e1c1b8f251292df5307ac3ec9cade8f39fe0a20563ed3"
   },
   {
     "path": "lib/learner/validation.mjs",
@@ -1811,8 +1816,8 @@
   },
   {
     "path": "proxy.ts",
-    "bytes": 3253,
-    "sha256": "6b11b185667a27f51ad00a39d0c486dabfacf0f89d563baf9c5f6d384be7ddf6"
+    "bytes": 3861,
+    "sha256": "a3f9e3fcf497149e2aa1d672f0c9dd473c464878b7202747666be49d2ea0f477"
   },
   {
     "path": "public/appearance-frame.js",
@@ -5996,8 +6001,8 @@
   },
   {
     "path": "tests/appearance-fixture.mjs",
-    "bytes": 1778,
-    "sha256": "28ded1435f42940348c56592a33c78414b466871372bc816f9d9e8d383970517"
+    "bytes": 1820,
+    "sha256": "dc40d173306d54063566410472b5f9c2aecb4aa9d42d9f34276b9c1bc6f85ab2"
   },
   {
     "path": "tests/appearance.test.mjs",
@@ -6061,8 +6066,8 @@
   },
   {
     "path": "tests/daily-dashboard.test.mjs",
-    "bytes": 11631,
-    "sha256": "b21f40be1fef4c929e55d055be292c2296df8f5d4a94843eb664f0c39ccae57b"
+    "bytes": 13349,
+    "sha256": "82b83cf3470491b85f08aa464fbb43e136211da995271c54d5efa3013c4f8c1f"
   },
   {
     "path": "tests/daily-delete-ui.test.mjs",
@@ -6100,6 +6105,11 @@
     "sha256": "16daf280d7e191ed1aed9a6c463c483dd77c2d60456fdf38bdbee3441823b2f6"
   },
   {
+    "path": "tests/daily-personal-dashboard.test.mjs",
+    "bytes": 2636,
+    "sha256": "168a7cb5cea464431a76c9f1e64ac823a2de806e1f40257b09954ad9712d406e"
+  },
+  {
     "path": "tests/daily-pnl.test.mjs",
     "bytes": 8721,
     "sha256": "7fb884806d6bacb628d96945f8d26f72e9daccee0c268e5e10785203619bc79d"
@@ -6116,8 +6126,8 @@
   },
   {
     "path": "tests/daily-profile-history.test.mjs",
-    "bytes": 3239,
-    "sha256": "25004f983ecf721e6ad8cbeb3afee817eeb218c3d4e31b02f34017cb8405d609"
+    "bytes": 3254,
+    "sha256": "6f76f845fecf650ff3fac5655b878655691f7452230da9463861c02801c76acf"
   },
   {
     "path": "tests/daily-r28-loading-cards.test.mjs",
@@ -6143,6 +6153,11 @@
     "path": "tests/daily-spy-calendar.test.mjs",
     "bytes": 7575,
     "sha256": "0719f9e99934f6f1094405433c3b91226218173dd5d30e89638e3d4602c7e2d4"
+  },
+  {
+    "path": "tests/daily-trading-archive.test.mjs",
+    "bytes": 1937,
+    "sha256": "71e8803a2e01f062dacf7b158ff41422ff7a98b391c91fa00804fde05d401d74"
   },
   {
     "path": "tests/daily-trading-profit-factor.test.mjs",
