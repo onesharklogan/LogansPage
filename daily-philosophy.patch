@@ -1,0 +1,180 @@
+--- a/training-center-app/app/page.tsx
++++ b/training-center-app/app/page.tsx
+@@ -3,4 +3,4 @@
+ import DailyDashboard from '../components/daily-dashboard';
+ export const dynamic='force-dynamic';
+ export const metadata={title:'Daily Balance',description:'Balanced Day Goals'};
+-export default function Home(){return <DailyDashboard personalOnly={isTradingArchived(process.env.LEARNER_APP_ORIGIN)} dreamJournalEnabled={process.env.LEARNER_APP_ORIGIN===DAILY_BALANCE_ORIGIN} lifeLessonsEnabled={process.env.LEARNER_APP_ORIGIN===DAILY_BALANCE_ORIGIN} positivityEnabled={process.env.LEARNER_APP_ORIGIN===DAILY_BALANCE_ORIGIN} weightEnabled={process.env.LEARNER_APP_ORIGIN===DAILY_BALANCE_ORIGIN} initialChakraTime={process.env.LEARNER_APP_ORIGIN===DAILY_BALANCE_ORIGIN?Date.now():undefined}/>;}
++export default function Home(){return <DailyDashboard personalOnly={isTradingArchived(process.env.LEARNER_APP_ORIGIN)} dreamJournalEnabled={process.env.LEARNER_APP_ORIGIN===DAILY_BALANCE_ORIGIN} positivityEnabled={process.env.LEARNER_APP_ORIGIN===DAILY_BALANCE_ORIGIN} weightEnabled={process.env.LEARNER_APP_ORIGIN===DAILY_BALANCE_ORIGIN} initialChakraTime={process.env.LEARNER_APP_ORIGIN===DAILY_BALANCE_ORIGIN?Date.now():undefined}/>;}
+--- a/training-center-app/components/daily-dashboard.module.css
++++ b/training-center-app/components/daily-dashboard.module.css
+@@ -21,6 +21,8 @@
+ .page .card[data-category="self"]{--accent:#c9b3eb;--fill:rgba(168,130,218,.18)}
+ .page .card[data-category="meditation"]{--accent:#9fd1c6;--fill:rgba(111,181,167,.18)}
+ .page .card[data-category="hourly"]{--accent:#e2acd0;--fill:rgba(198,117,172,.17)}
++.page .card[data-category="philosophy"]{--accent:#a7c8f1;--fill:rgba(122,163,214,.18)}
++:global(html[data-appearance="light"]) .page .card[data-category="philosophy"]{--accent:#38577b;--fill:#e0eaf6}
+ :global(html[data-appearance="light"]) .page .card[data-category="family"]{--accent:#873f34;--fill:#f7e1da}
+ :global(html[data-appearance="light"]) .page .card[data-category="fitness"]{--accent:#426128;--fill:#e6efd9}
+ :global(html[data-appearance="light"]) .page .card[data-category="trading"]{--accent:#375984;--fill:#e1ebf9}
+--- a/training-center-app/components/daily-dashboard.tsx
++++ b/training-center-app/components/daily-dashboard.tsx
+@@ -4,7 +4,6 @@
+ import {dashboardChakra} from '../lib/chakra-focus.mjs';
+ import DailyChakraMark from './daily-chakra-mark';
+ import AppHeader from './app-navigation';
+-import LifeLessons from './life-lessons';
+ import DailyWeight from './daily-weight';
+ import DailyPositivity from './daily-positivity';
+ import DreamJournal from './dream-journal';
+@@ -36,7 +35,7 @@
+  </button>;
+ }
+ 
+-export default function DailyDashboard({lifeLessonsEnabled=false,weightEnabled=false,positivityEnabled=false,dreamJournalEnabled=false,personalOnly=false,initialChakraTime}:{lifeLessonsEnabled?:boolean;weightEnabled?:boolean;positivityEnabled?:boolean;dreamJournalEnabled?:boolean;personalOnly?:boolean;initialChakraTime?:number}={}){
++export default function DailyDashboard({weightEnabled=false,positivityEnabled=false,dreamJournalEnabled=false,personalOnly=false,initialChakraTime}:{weightEnabled?:boolean;positivityEnabled?:boolean;dreamJournalEnabled?:boolean;personalOnly?:boolean;initialChakraTime?:number}={}){
+  const [data,setData]=useState<Snapshot|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[category,setCategory]=useState<string|null>(null),[title,setTitle]=useState(''),[editing,setEditing]=useState<Task|null>(null);
+  const [chakraViewedDate,setChakraViewedDate]=useState<string|null>(null);
+  const checklist=useRef<HTMLElement|null>(null),hourlyChecklist=useRef<HTMLElement|null>(null);
+@@ -104,6 +103,6 @@
+  </section>
+  {positivityEnabled&&<div hidden={!data}><DailyPositivity owner={data?.context} date={data?.date} csrf={token.current} dayChanged={!!clock&&data?.date===data?.today&&clock.day!==data?.today}/></div>}
+  {dreamJournalEnabled&&<div hidden={!data}><DreamJournal owner={data?.context} today={clock?.day??data?.today} csrf={token.current}/></div>}
+- <div hidden={!data}>{lifeLessonsEnabled&&<LifeLessons owner={data?.context}/>}<ImprovementsNotes/></div>
++ <div hidden={!data}><ImprovementsNotes/></div>
+  </main></div>;
+ }
+--- a/training-center-app/lib/learner/daily-model.mjs
++++ b/training-center-app/lib/learner/daily-model.mjs
+@@ -1 +1 @@
+-export const DAILY_CATEGORIES=[{id:'family',name:'Family',icon:'♡'},{id:'fitness',name:'Fitness',icon:'↗'},{id:'trading',name:'Trading',icon:'⌁'},{id:'career',name:'Career development',icon:'◇'},{id:'self',name:'Self improvement',icon:'✦'},{id:'meditation',name:'Meditation',icon:'◌'}];
++export const DAILY_CATEGORIES=[{id:'family',name:'Family',icon:'♡'},{id:'fitness',name:'Fitness',icon:'↗'},{id:'trading',name:'Trading',icon:'⌁'},{id:'career',name:'Career development',icon:'◇'},{id:'self',name:'Self improvement',icon:'✦'},{id:'meditation',name:'Meditation',icon:'◌'},{id:'philosophy',name:'Philosophy',icon:'◈'}];
+--- a/training-center-app/lib/learner/daily.mjs
++++ b/training-center-app/lib/learner/daily.mjs
+@@ -62,10 +62,11 @@
+  const ratio=won/lost;return Number.isFinite(ratio)?ratio:null;
+ }
+ export class DailyRepository{
+- constructor(repository,{patternGoal=false,tradingCardProfitFactor=false,tradingArchived=false}={}){this.repository=repository;this.patternGoal=patternGoal;this.tradingCardProfitFactor=tradingCardProfitFactor;this.tradingArchived=tradingArchived;}
++ constructor(repository,{patternGoal=false,tradingCardProfitFactor=false,tradingArchived=false,philosophyEnabled=false}={}){this.repository=repository;this.patternGoal=patternGoal;this.tradingCardProfitFactor=tradingCardProfitFactor;this.tradingArchived=tradingArchived;this.philosophyEnabled=philosophyEnabled;}
++ get categories(){return DAILY_CATEGORIES.filter(c=>(!this.tradingArchived||c.id!=='trading')&&(this.philosophyEnabled||c.id!=='philosophy'));}
+  async seed(db,a,time){
+-  for(let i=0;i<DAILY_CATEGORIES.length;i++){const c=DAILY_CATEGORIES[i];if(this.tradingArchived&&c.id==='trading')continue;const inserted=(await db.query('INSERT INTO learner_app.daily_categories(account_id,category,name) VALUES($1,$2,$3) ON CONFLICT DO NOTHING RETURNING category',[a.id,c.id,c.name])).rows;
+-   if(inserted.length&&c.id!=='trading'){const found=(await db.query('SELECT task_id FROM learner_app.daily_tasks WHERE account_id=$1 AND category=$2 LIMIT 1',[a.id,c.id])).rows;if(!found.length)await db.query('INSERT INTO learner_app.daily_tasks(account_id,task_id,category,title,created_at,position) VALUES($1,$2,$3,$4,$5,1)',[a.id,randomUUID(),c.id,defaults[i],time+i]);}
++  for(let i=0;i<DAILY_CATEGORIES.length;i++){const c=DAILY_CATEGORIES[i];if(!this.categories.includes(c))continue;const inserted=(await db.query('INSERT INTO learner_app.daily_categories(account_id,category,name) VALUES($1,$2,$3) ON CONFLICT DO NOTHING RETURNING category',[a.id,c.id,c.name])).rows;
++   if(inserted.length&&defaults[i]&&c.id!=='trading'){const found=(await db.query('SELECT task_id FROM learner_app.daily_tasks WHERE account_id=$1 AND category=$2 LIMIT 1',[a.id,c.id])).rows;if(!found.length)await db.query('INSERT INTO learner_app.daily_tasks(account_id,task_id,category,title,created_at,position) VALUES($1,$2,$3,$4,$5,1)',[a.id,randomUUID(),c.id,defaults[i],time+i]);}
+   }
+  }
+  async snapshot(db,a,s,time,requested){const today=todayKey(time),date=dateKey(requested||today,today);await this.seed(db,a,time);
+@@ -90,10 +91,11 @@
+   :null;
+  const reviewed=patterns===null?null:(await db.query("SELECT count(*)::integer AS n FROM learner_app.pattern_study_days WHERE account_id=$1 AND day_key=$2",[a.id,date])).rows[0].n;
+  const hourly=(await db.query('SELECT hour FROM learner_app.daily_hourly_checkins WHERE account_id=$1 AND day_key=$2 AND completed ORDER BY hour',[a.id,date])).rows;
+- return{context:ctx(a,s),today,date,timeZone:DAILY_TIME_ZONE,hourly:{completedHours:hourly.map(r=>r.hour),serverNow:time},percentage:percent(items.filter(i=>i.completed).length,items.length),categories:DAILY_CATEGORIES.filter(c=>!this.tradingArchived||c.id!=='trading').map(c=>{const r=categories.find(r=>r.category===c.id);return{...c,name:r.name,active:r.active,revision:r.revision};}),tasks:tasks.filter(t=>!this.tradingArchived||t.category!=='trading').map(task),items:items.map(item),trading:{completed:trading[date]||0,goal:this.tradingArchived?0:5,...(profitFactor===null?{}:{profitFactor}),...(patterns===null?{}:{patternsCompleted:patterns,patternsStudied:reviewed,patternGoal:1})},history:[...combined.values()].sort((a,b)=>a.date.localeCompare(b.date))};
++ return{context:ctx(a,s),today,date,timeZone:DAILY_TIME_ZONE,hourly:{completedHours:hourly.map(r=>r.hour),serverNow:time},percentage:percent(items.filter(i=>i.completed).length,items.length),categories:this.categories.map(c=>{const r=categories.find(r=>r.category===c.id);return{...c,name:r.name,active:r.active,revision:r.revision};}),tasks:tasks.filter(t=>!this.tradingArchived||t.category!=='trading').map(task),items:items.map(item),trading:{completed:trading[date]||0,goal:this.tradingArchived?0:5,...(profitFactor===null?{}:{profitFactor}),...(patterns===null?{}:{patternsCompleted:patterns,patternsStudied:reviewed,patternGoal:1})},history:[...combined.values()].sort((a,b)=>a.date.localeCompare(b.date))};
+  }
+  read(p,now,date){return this.repository.owned(p,now,false,(db,a,s,time)=>this.snapshot(db,a,s,time,date));}
+  write(p,context,value,now){return this.repository.owned(p,now,false,async(db,a,s,time)=>{this.repository.check(a,s,context);const today=todayKey(time);
++ if(!this.philosophyEnabled&&value.category==='philosophy')fail(400,'invalid_daily_category','This category is not available.');
+  if(value.action==='hourly'){
+   dateKey(value.date,today);
+   if(value.date!==today||value.hour!==hourlyClock(time).hour)fail(409,'hourly_window_closed','Only the current hour can be checked in.');
+--- a/training-center-app/lib/learner/server.mjs
++++ b/training-center-app/lib/learner/server.mjs
+@@ -59,7 +59,7 @@
+  const pnl=new DailyPnLRepository(repository);
+  const positivity=new PositivityRepository(repository);
+  const dreams=new DreamJournalRepository(repository);
+- const daily=new DailyRepository(repository,{patternGoal:origin===DAILY_BALANCE_ORIGIN,tradingCardProfitFactor:origin===DAILY_BALANCE_ORIGIN,tradingArchived});
++ const daily=new DailyRepository(repository,{patternGoal:origin===DAILY_BALANCE_ORIGIN,tradingCardProfitFactor:origin===DAILY_BALANCE_ORIGIN,tradingArchived,philosophyEnabled:origin===DAILY_BALANCE_ORIGIN&&tradingArchived});
+  const improvements=new ImprovementsRepository(repository);
+  const lifeLessons=new LifeLessonsRepository(repository);
+  const mockCharts=origin===DAILY_BALANCE_ORIGIN?new MockChartsRepository(repository):null;
+--- /dev/null
++++ b/training-center-app/migrations/046_daily_philosophy.sql
+@@ -0,0 +1,13 @@
++-- Widen the existing category allowlists without deleting or rewriting saved rows.
++BEGIN;
++SET LOCAL lock_timeout = '5s';
++ALTER TABLE learner_app.daily_categories
++ DROP CONSTRAINT daily_categories_category_check,
++ ADD CONSTRAINT daily_categories_category_check CHECK(category IN ('family','fitness','trading','career','self','meditation','philosophy'));
++ALTER TABLE learner_app.daily_tasks
++ DROP CONSTRAINT daily_tasks_category_check,
++ ADD CONSTRAINT daily_tasks_category_check CHECK(category IN ('family','fitness','trading','career','self','meditation','philosophy'));
++ALTER TABLE learner_app.daily_items
++ DROP CONSTRAINT daily_items_category_check,
++ ADD CONSTRAINT daily_items_category_check CHECK(category IN ('family','fitness','trading','career','self','meditation','philosophy'));
++COMMIT;
+--- a/training-center-app/tests/appearance-fixture.mjs
++++ b/training-center-app/tests/appearance-fixture.mjs
+@@ -2,4 +2,4 @@
+ import {LearnerRepository} from '../lib/learner/repository.mjs';import {createLearnerService} from '../lib/learner/server.mjs';import {createLearnerClient} from '../lib/learner/client.mjs';import {createChartResolver} from '../lib/learner/charts.mjs';
+ import {historicalPrefix,historicalGap,rankMatches} from '../lib/chart-match.mjs';import {directionPoints} from '../lib/learner/direction-points.mjs';import {initialState,placeBracket,advanceCandle,statistics} from '../lib/trade-simulator.mjs';
+ const read=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');const time=Date.parse('2026-11-16T12:00:00Z'),origin='https://learner.test',issuer='https://synthetic.test';
+-export async function fixture({tradingArchived=false}={}){const db=new PGlite();await db.exec(read('migrations/006_learner_accounts.sql'));await db.exec(read('migrations/027_learner_appearance.sql'));let name='Theme Test';const principal=()=>name?{issuer,subject:name,name,sessionId:'synthetic-session-abcdefghijklmnop',expiresAt:time+86400000,emailVerified:true}:null;const repository=new LearnerRepository({transaction:fn=>db.transaction(tx=>fn({query:(sql,args)=>tx.query(sql,args)}))});const service=createLearnerService({origin,repository,tradingArchived,identityProvider:{issuer,resolve:async()=>principal()},csrfSecret:'synthetic-only-no-production-secret-123456789',charts:createChartResolver(),now:()=>time});const fetcher=(url,init={})=>service(new Request(origin+url,{...init,headers:{host:'learner.test','sec-fetch-site':'same-origin',origin,...init.headers}}));return{db,service,fetcher,setIdentity:v=>name=v,client:()=>createLearnerClient({fetcher,now:()=>time})};}
+\ No newline at end of file
++export async function fixture({tradingArchived=false,appOrigin=origin}={}){const db=new PGlite();await db.exec(read('migrations/006_learner_accounts.sql'));await db.exec(read('migrations/027_learner_appearance.sql'));let name='Theme Test';const principal=()=>name?{issuer,subject:name,name,sessionId:'synthetic-session-abcdefghijklmnop',expiresAt:time+86400000,emailVerified:true}:null;const repository=new LearnerRepository({transaction:fn=>db.transaction(tx=>fn({query:(sql,args)=>tx.query(sql,args)}))});const service=createLearnerService({origin:appOrigin,repository,tradingArchived,identityProvider:{issuer,resolve:async()=>principal()},csrfSecret:'synthetic-only-no-production-secret-123456789',charts:createChartResolver(),now:()=>time});const fetcher=(url,init={})=>service(new Request(appOrigin+url,{...init,headers:{host:new URL(appOrigin).host,'sec-fetch-site':'same-origin',origin:appOrigin,...init.headers}}));return{db,service,fetcher,setIdentity:v=>name=v,client:()=>createLearnerClient({fetcher,now:()=>time})};}
+\ No newline at end of file
+--- a/training-center-app/tests/daily-dashboard.test.mjs
++++ b/training-center-app/tests/daily-dashboard.test.mjs
+@@ -1,7 +1,7 @@
+ import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
+ import {fixture} from './appearance-fixture.mjs';import {todayKey,dateKey,dailyCommand} from '../lib/learner/daily.mjs';
+ const id='11111111-1111-4111-8111-111111111111';
+-async function setup(options){const f=await fixture(options);await f.db.exec(fs.readFileSync(new URL('../migrations/028_daily_dashboard.sql',import.meta.url),'utf8'));await f.db.exec(fs.readFileSync(new URL('../migrations/030_daily_dashboard_points.sql',import.meta.url),'utf8').replace(/GRANT UPDATE\(points\)[^;]+;/,'') );await f.db.exec(fs.readFileSync(new URL('../migrations/032_daily_categories_order.sql',import.meta.url),'utf8').replace(/GRANT[^;]+;/g,''));await f.db.exec(fs.readFileSync(new URL('../migrations/033_daily_hourly_checkins.sql',import.meta.url),'utf8').replace(/GRANT[^;]+;/g,''));let session=await(await f.fetcher('/api/learner/session')).json();return {...f,session,get:async date=>{const r=await f.fetcher('/api/learner/daily'+(date?'?date='+date:''));return{status:r.status,body:await r.json()};},write:async command=>{const r=await f.fetcher('/api/learner/daily',{method:'POST',headers:{'content-type':'application/json','x-csrf-token':session.csrfToken},body:JSON.stringify({context:session.context,...command})});return {status:r.status,body:await r.json()};}};}
++async function setup(options){const f=await fixture(options);await f.db.exec(fs.readFileSync(new URL('../migrations/028_daily_dashboard.sql',import.meta.url),'utf8'));await f.db.exec(fs.readFileSync(new URL('../migrations/030_daily_dashboard_points.sql',import.meta.url),'utf8').replace(/GRANT UPDATE\(points\)[^;]+;/,'') );await f.db.exec(fs.readFileSync(new URL('../migrations/032_daily_categories_order.sql',import.meta.url),'utf8').replace(/GRANT[^;]+;/g,''));await f.db.exec(fs.readFileSync(new URL('../migrations/033_daily_hourly_checkins.sql',import.meta.url),'utf8').replace(/GRANT[^;]+;/g,''));if(options?.appOrigin)await f.db.exec(fs.readFileSync(new URL('../migrations/046_daily_philosophy.sql',import.meta.url),'utf8'));let session=await(await f.fetcher('/api/learner/session')).json();return {...f,session,get:async date=>{const r=await f.fetcher('/api/learner/daily'+(date?'?date='+date:''));return{status:r.status,body:await r.json()};},write:async command=>{const r=await f.fetcher('/api/learner/daily',{method:'POST',headers:{'content-type':'application/json','x-csrf-token':session.csrfToken},body:JSON.stringify({context:session.context,...command})});return {status:r.status,body:await r.json()};}};}
+ test('Chicago dates handle midnight and DST and invalid dates fail',()=>{assert.equal(todayKey(Date.parse('2026-11-16T05:59:00Z')),'2026-11-15');assert.equal(todayKey(Date.parse('2026-11-16T06:00:00Z')),'2026-11-16');assert.equal(todayKey(Date.parse('2026-07-16T05:00:00Z')),'2026-07-16');for(const d of ['2026-02-30','2027-01-01','oops'])assert.throws(()=>dateKey(d,'2026-11-16'));assert.throws(()=>dailyCommand({context:{},action:'create',id,category:'trading',title:'Manual session'}));});
+ test('daily tasks persist independently, stale conflicting writes fail, snapshots survive edits and archive',async()=>{const f=await setup();try{const initial=await f.get();assert.equal(initial.status,200);assert.equal(initial.body.items.length,5);assert.equal(initial.body.trading.goal,5);assert(!initial.body.items.some(t=>t.category==='trading'));const t=initial.body.items[0];const done=await f.write({action:'complete',id:t.id,date:initial.body.date,revision:t.revision,completed:true});assert.equal(done.status,200);assert.equal((await f.get()).body.items.find(i=>i.id===t.id).completed,true);assert.equal((await f.write({action:'complete',id:t.id,date:initial.body.date,revision:t.revision,completed:true})).status,200);assert.equal((await f.write({action:'complete',id:t.id,date:initial.body.date,revision:t.revision,completed:false})).status,409);const task=done.body.tasks.find(i=>i.id===t.id);assert.equal((await f.write({action:'edit',id:t.id,revision:task.revision,category:task.category,title:'New task name',active:false})).status,200);const read=(await f.get()).body;assert.equal(read.items.length,4);assert(!read.items.some(i=>i.id===t.id));assert.equal((await f.db.query('SELECT count(*)::int n FROM learner_app.attempts')).rows[0].n,0);assert.equal((await f.get('2026-11-15')).body.items.length,0);assert.equal((await f.get('2026-11-17')).status,400);}finally{await f.db.close();}});
+ test('daily endpoint requires sign-in, csrf, same account and strict command fields',async()=>{const f=await setup();try{await f.get();const bad=await f.fetcher('/api/learner/daily',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({})});assert.equal(bad.status,403);assert.equal((await f.write({action:'create',id,category:'family',title:'One new task',surprise:true})).status,400);const created=await f.write({action:'create',id,category:'family',title:'One new task'});assert.equal(created.status,200);assert.equal((await f.write({action:'create',id,category:'family',title:'One new task'})).status,200);assert.equal((await f.get()).body.items.length,6);f.setIdentity('Other');await f.fetcher('/api/learner/session');assert.equal((await f.write({action:'create',id,category:'fitness',title:'Spoof'})).status,403);assert.equal((await f.get()).body.items.length,5);f.setIdentity(null);assert.equal((await f.get()).status,401);}finally{await f.db.close();}});
+@@ -74,3 +74,26 @@
+   assert.deepEqual((await f.db.query("SELECT * FROM learner_app.daily_items WHERE task_id=$1",[id])).rows,before);
+  }finally{await f.db.close();}
+ });
++
++test('private Philosophy card starts empty and shares the editable daily checklist lifecycle',async()=>{
++ const f=await setup({tradingArchived:true,appOrigin:'https://dailybalancelogan.onrender.com'});
++ try{
++  let r=await f.get(),d=r.body;
++  assert.equal(r.status,200);
++  assert.equal(d.categories.filter(c=>c.id==='philosophy'&&c.name==='Philosophy'&&c.active).length,1);
++  assert.equal(d.categories.some(c=>c.id==='trading'),false);
++  assert.equal(d.items.length,5);
++  assert.equal(d.tasks.some(t=>t.category==='philosophy'),false);
++  r=await f.write({action:'create',id,category:'philosophy',title:'Read one page and reflect'});
++  assert.equal(r.status,200);
++  d=r.body;const item=d.items.find(i=>i.id===id);assert.equal(item.category,'philosophy');
++  r=await f.write({action:'complete',id,date:d.date,revision:item.revision,completed:true});
++  assert.equal(r.status,200);d=r.body;assert.equal(d.items.find(i=>i.id===id).completed,true);
++  await f.db.query("INSERT INTO learner_app.daily_items SELECT account_id,'2026-11-15',task_id,category,title,active,completed,revision,updated_at,points,position FROM learner_app.daily_items WHERE account_id=$1 AND task_id=$2",[d.context.accountId,id]);
++  const task=d.tasks.find(t=>t.id===id);
++  r=await f.write({action:'edit',id,revision:task.revision,category:'philosophy',title:task.title,active:false});
++  assert.equal(r.status,200);assert.equal(r.body.items.some(i=>i.id===id),false);
++  assert.equal((await f.get('2026-11-15')).body.items.find(i=>i.id===id).completed,true);
++  assert.equal((await f.get()).body.categories.filter(c=>c.id==='philosophy').length,1);
++ }finally{await f.db.close();}
++});
+--- a/training-center-app/tests/daily-r28-loading-cards.test.mjs
++++ b/training-center-app/tests/daily-r28-loading-cards.test.mjs
+@@ -8,7 +8,7 @@
+  assert.match(ui,/<AppHeader section="DAILY DASHBOARD".*\n \{data&&<>\n <div className=\{styles.hero\}/);
+  assert.match(ui,/role="alert" className=\{styles.error\}.*>Refresh<\/button>/);
+  assert.match(ui,/!data\?\(!error&&<div className=\{styles.empty\} role="status"><LoadingIndicator/);
+- assert.match(ui,/<div hidden=\{!data\}>\{lifeLessonsEnabled&&<LifeLessons owner=\{data\?\.context\}\/>\}<ImprovementsNotes\/><\/div>/);
++ assert.match(ui,/<div hidden=\{!data\}><ImprovementsNotes\/><\/div>/);
+  assert.match(read('improvements-notes.tsx'),/if\(!saved\).*role="alert".*Retry notes.*<LoadingIndicator/);
+  assert.match(read('hourly-reminders.tsx'),/!saved&&ownerKey.*role="alert".*Retry reminders.*<LoadingIndicator/);
+ });
+--- a/training-center-app/tests/life-lessons.test.mjs
++++ b/training-center-app/tests/life-lessons.test.mjs
+@@ -114,8 +114,8 @@
+ });
+ test('new section and catalog hide unloaded controls on Daily Balance',()=>{
+  const page=read('app/page.tsx'),dash=read('components/daily-dashboard.tsx'),ui=read('components/life-lessons.tsx');
+- assert.match(page,/lifeLessonsEnabled=\{process.env.LEARNER_APP_ORIGIN===DAILY_BALANCE_ORIGIN\}/);
+- assert.match(dash,/lifeLessonsEnabled&&<LifeLessons owner=\{data\?\.context\}/);
++ assert.doesNotMatch(page,/lifeLessonsEnabled/);
++ assert.doesNotMatch(dash,/<LifeLessons/);
+  assert.match(ui,/<h2 id="life-lessons-heading">Lessons and Habits<\/h2>/);
+  assert.match(ui,/!visible\?.*Retry lessons.*LoadingIndicator/);
+  assert.match(ui,/More|Show older lessons/);

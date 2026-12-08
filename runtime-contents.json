@@ -121,8 +121,8 @@
   },
   {
     "path": "app/page.tsx",
-    "bytes": 832,
-    "sha256": "b392edcd3b3335e88f28f8c262eb4ab605bb4d4e63e049988692cdd007f35cf1"
+    "bytes": 757,
+    "sha256": "67a4aeaf085ca1802c5797d7d19b0ff3d3200bd9ada8910341bd75d2d097e282"
   },
   {
     "path": "app/pattern-encyclopedia/[id]/page.tsx",
@@ -321,13 +321,13 @@
   },
   {
     "path": "components/daily-dashboard.module.css",
-    "bytes": 17107,
-    "sha256": "a34f8448cb777933607d2daa4376e4b494ff40c02e5395af642456f29ae9deb8"
+    "bytes": 17306,
+    "sha256": "2f25a074446c061fe0d11c17d36d08f12391a6326aa2d2bb9d1cc661e62b5294"
   },
   {
     "path": "components/daily-dashboard.tsx",
-    "bytes": 23252,
-    "sha256": "59a04e0c9c5799943895aa63cf14347faabb741282a859a88bcbf66301ab3c2a"
+    "bytes": 23099,
+    "sha256": "e687e657940483bd764751b077bd9f3cbbf43ef5b0c528a922a0cd6993c244d4"
   },
   {
     "path": "components/daily-pnl.module.css",
@@ -1086,8 +1086,8 @@
   },
   {
     "path": "lib/learner/daily-model.mjs",
-    "bytes": 299,
-    "sha256": "4c26790f090b82a0af88460ee5e02c29839dcfdc14e4391ec12546852f422b3d"
+    "bytes": 346,
+    "sha256": "03ed15bd6c5c9f06fb0ffde9e69c770c80148f5ca3eb3a9b33ac8f5fc8af5d37"
   },
   {
     "path": "lib/learner/daily-pnl.mjs",
@@ -1106,8 +1106,8 @@
   },
   {
     "path": "lib/learner/daily.mjs",
-    "bytes": 17157,
-    "sha256": "236402ccfacb342cb153eeb7f1cfb80d870aace3ebdefedeb113aeb53e6dbdab"
+    "bytes": 17446,
+    "sha256": "bc64a634054e92a075d6b2fa04203714005020fe84165cb8ec4a6372d45e1c9c"
   },
   {
     "path": "lib/learner/direction-points.mjs",
@@ -1226,8 +1226,8 @@
   },
   {
     "path": "lib/learner/server.mjs",
-    "bytes": 25497,
-    "sha256": "71d3884ed4db1824e76c725a28c0d983bcda0d6594d10ee9a9faa9eaac39237b"
+    "bytes": 25562,
+    "sha256": "1051cdf70e80366ac605411aeb3b8056914df4cba9a4ffdfdb11064744a84b58"
   },
   {
     "path": "lib/learner/stats.mjs",
@@ -1788,6 +1788,11 @@
     "path": "migrations/045_daily_pnl.sql",
     "bytes": 544,
     "sha256": "d1cbd9c4bc3b9413984d0683b5a53755435b8e341edc47f03af4f61135787b39"
+  },
+  {
+    "path": "migrations/046_daily_philosophy.sql",
+    "bytes": 796,
+    "sha256": "99ffedd96059f29dca4b5becc0c7fee36f3359724f1970224c7c4d1f69f2cdb7"
   },
   {
     "path": "next-env.d.ts",
@@ -6001,8 +6006,8 @@
   },
   {
     "path": "tests/appearance-fixture.mjs",
-    "bytes": 1820,
-    "sha256": "dc40d173306d54063566410472b5f9c2aecb4aa9d42d9f34276b9c1bc6f85ab2"
+    "bytes": 1869,
+    "sha256": "90d57546757b04e15e4e846f58235028f725a83ba33297076ce01bd4cdac4312"
   },
   {
     "path": "tests/appearance.test.mjs",
@@ -6066,8 +6071,8 @@
   },
   {
     "path": "tests/daily-dashboard.test.mjs",
-    "bytes": 13349,
-    "sha256": "82b83cf3470491b85f08aa464fbb43e136211da995271c54d5efa3013c4f8c1f"
+    "bytes": 15126,
+    "sha256": "f7de8ad63a6490aa757793771334702cb858ba170d487e3634d4b2fd65b48fc1"
   },
   {
     "path": "tests/daily-delete-ui.test.mjs",
@@ -6131,8 +6136,8 @@
   },
   {
     "path": "tests/daily-r28-loading-cards.test.mjs",
-    "bytes": 1835,
-    "sha256": "f36624b2e8b3c46b86e380e185bc062474122f12575689e489d2675e61d65749"
+    "bytes": 1770,
+    "sha256": "8217f7c21bd774a2af22d5240a32b5f0eb4c4933a484941df4d92ef03cf5c026"
   },
   {
     "path": "tests/daily-revision11-ui.test.mjs",
@@ -6266,8 +6271,8 @@
   },
   {
     "path": "tests/life-lessons.test.mjs",
-    "bytes": 12183,
-    "sha256": "e7afc72025287a0aceedaf02bd7bebe726690e035c50e0bd6fa3153f6f70d114"
+    "bytes": 12093,
+    "sha256": "c7cf8845f48f35d612a789a2cd045809a4859daff069363bf395311066b02ff8"
   },
   {
     "path": "tests/mock-charts-db.test.mjs",
