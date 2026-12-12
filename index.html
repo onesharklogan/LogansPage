@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="emberwatch-build" content="dungeon-3"><title>Emberwatch • The Hollow Crypt</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="emberwatch-build" content="dungeon-4"><title>Emberwatch • The Hollow Crypt</title>
 <link rel="preload" href="./fonts/fell-english-sc.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face{font-family:"Fell Display";src:url("./fonts/fell-english-sc.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap;}
@@ -138,6 +138,28 @@ body[data-mode=run] .satchel.run-only:not([hidden]){display:flex!important;justi
 .loot-piece[data-equipped=true]::after{content:"Equipped";display:inline-block;margin-top:3px;color:var(--gear-ink);font:11px var(--body-face);letter-spacing:.05em}
 #gear-continue{margin-top:5px}
 @media(max-width:420px){.supply-draft{padding-inline:4px;gap:2px}.supply-draft svg{flex-basis:16px}}
+body[data-mode=run] #overlay:not([data-cleared=true]) #victory-gear{display:none!important}
+body[data-mode=run] #overlay[data-cleared=true]{background:linear-gradient(90deg,#11110c06 0%,#10141430 40%,#10141ab8 64%,#0e1518bd 100%);place-items:center end;padding:2.7% 4.5% 2.7% 0}
+body[data-mode=run] #overlay[data-cleared=true] .dialog{width:min(360px,55%);max-width:55%;text-align:left;padding:14px 18px;background:linear-gradient(130deg,#232423f4,#1a1c22fa);border-color:#a08561;box-shadow:0 14px 46px #0f111399}
+#victory-gear>div{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 10px}
+#victory-gear>div>span{border:1px solid #6b5e51;border-radius:4px;padding:3px 5px;font:14px/1 var(--title-face)}
+body[data-mode=run] #overlay[data-cleared=true] .dialog #again{font-family:var(--title-face)}
+@media(max-width:600px){
+ body[data-mode=run] #overlay[data-cleared=true]{padding-right:3%}
+ body[data-mode=run] #overlay[data-cleared=true] .dialog{width:60%;max-width:60%;padding:6px 8px}
+ body[data-mode=run] #overlay[data-cleared=true] .dialog h2{font-size:18px;line-height:1.04;margin:3px 0}
+ body[data-mode=run] #overlay[data-cleared=true] .dialog p{font-size:10px;margin:4px 0}
+ #victory-gear>div{gap:2px;margin:3px 0 5px}#victory-gear>div>span{font-size:10px;padding:2px 3px}
+}
+body[data-mode=run] .frame:has(#overlay[data-cleared=true]:not([hidden])) .actions,
+body[data-mode=run] .frame:has(#overlay[data-cleared=true]:not([hidden])) .satchel{display:none!important}
+@media(max-width:600px){
+ body[data-mode=run] #overlay[data-cleared=true]:not([hidden]){position:relative;display:block;inset:auto;padding:0;background:#1a1c21}
+ body[data-mode=run] #overlay[data-cleared=true] .dialog{width:100%;max-width:none;min-height:0;padding:11px 12px;border:0;border-top:1px solid #726147;border-radius:0;box-shadow:none}
+ body[data-mode=run] #overlay[data-cleared=true] .dialog h2{font-size:23px}
+ body[data-mode=run] #overlay[data-cleared=true] .dialog p{font-size:12px}
+ #victory-gear>div>span{font-size:12px;padding:3px 4px}
+}
 
 </style>
 <div class="wrap"><header><div class="brand"><div class="seal" aria-hidden="true"><span>✦</span></div><div><div class="eyebrow">The Hollow Crypt • Timeline duel</div><h1>Emberwatch</h1></div></div><div class="commands"><span class="badge">TIMELINE DEMO</span><button id="sound" aria-pressed="false">Sound: Off</button></div></header>
@@ -149,7 +171,7 @@ body[data-mode=run] .satchel.run-only:not([hidden]){display:flex!important;justi
 <section class="arena" aria-label="The Hollow Crypt combat arena"><canvas id="arena" width="1000" height="445" aria-label="Side-view fantasy combat arena"></canvas><div class="hud">
 <div class="unit"><div class="row"><span id="heroname">Ashwarden</span><small id="hp"></small></div><div class="track"><i id="health"></i></div><div class="track energy"><i id="focus"></i></div><div class="focus-note">Focus <span id="focus-number">35 / 100</span></div></div>
 <div class="unit enemy"><div class="row"><span id="enemyname">Moss King</span><small id="bhp"></small></div><div class="track"><i id="bosshealth"></i></div></div></div>
-<div id="message" class="callout">Watch the timeline for your next command.</div><div class="overlay" id="overlay" hidden><div class="dialog"><div class="eyebrow" id="resultLabel"></div><h2 id="result"></h2><p id="detail"></p><button id="again">Fight again</button></div></div></section>
+<div id="message" class="callout">Watch the timeline for your next command.</div><div class="overlay" id="overlay" hidden><div class="dialog"><div class="eyebrow" id="resultLabel"></div><h2 id="result"></h2><p id="detail"></p><div class="run-only" id="victory-gear"><span class="eyebrow">Final Loadout</span><div><span id="victory-mantle"></span><span id="victory-chest"></span><span id="victory-crown"></span></div></div><button id="again">Fight again</button></div></div></section>
 <section id="run-loot" class="loot-yard run-only" aria-label="Armor sorting" hidden><div class="eyebrow">The Spoils</div><h2 id="loot-title">Sort your loot</h2><p id="loot-copy"></p><p id="loot-pair"></p><div class="loot-slots" aria-label="Armor slot"><button class="loot-slot" type="button" data-slot="mantle">Mantle</button><button class="loot-slot" type="button" data-slot="chest">Chest</button><button class="loot-slot" type="button" data-slot="crown">Crown</button></div><div class="loot-fan">
 <button type="button" class="loot-piece" data-gear="grave"><span aria-hidden="true">✦</span><b></b><small></small></button>
 <button type="button" class="loot-piece" data-gear="ember"><span aria-hidden="true">◆</span><b></b><small></small></button>
@@ -1230,7 +1252,7 @@ const cryptTarget=()=>crypt.foes.find(f=>f.id===crypt.selected&&f.hp>0)||cryptAl
 function cryptClearFX(){fx=[];nums=[];rings=[];trail=[];trailId=null;ballistics=[];specialFlare=[];stepEcho=[];freeze=0;shake=0;}
 function cryptNew(){
  reset();game='fight';p.x=RHOME;p.z=.04;p.max=p.hp=120;
- crypt={wave:0,phase:'clock',foes:[],selected:0,ward:null,gems:2,pulsed:false,gear:{},preview:null,stock:[],salvage:null,oil:false,wallUsed:false,hero:null,vis:null,lock:null,commands:0,earned:0,spent:0,stats:{interrupts:0,blocked:0},last:'',stamp:-1};
+ crypt={wave:0,phase:'clock',foes:[],selected:0,ward:null,gems:2,pulsed:false,gear:{},preview:null,stock:[],salvage:null,oil:false,wallUsed:false,hero:null,vis:null,lock:null,commands:0,earned:0,spent:0,stats:{interrupts:0,blocked:0,supplies:0},last:'',stamp:-1};
  cryptRoom(0);
 }
 function cryptRoom(w){
@@ -1248,8 +1270,8 @@ function cryptEnd(win){
  crypt.phase=win?'win':'lose';game=crypt.phase;p.a=null;duel.slide=null;
  $('resultLabel').textContent=win?'Expedition complete':'Expedition ended';
  $('result').textContent=win?'Lantern Vault Cleared':'The Crypt Holds';
- $('detail').textContent=win?'Lantern Crown recovered · '+crypt.stats.interrupts+' interrupts · '+crypt.stats.blocked+' defended hits':'Try reading the cast times before spending gems. Your next run starts fresh.';
- $('overlay').hidden=false;$('announce').textContent=$('result').textContent;
+ $('detail').textContent=win?'Lantern Crown recovered · '+crypt.stats.interrupts+' interrupts · '+crypt.stats.blocked+' defended hits · '+crypt.stats.supplies+' supplies used':'Try reading the cast times before spending gems. Your next run starts fresh.';
+ $('overlay').hidden=false;$('announce').textContent=$('result').textContent;tip=null;$('message').textContent='';$('again').focus?.({preventScroll:true});
  if(win)beep(640,.32,'sine',.10);
 }
 function cryptReward(n){
@@ -1442,7 +1464,7 @@ function cryptTick(dt){
  }
 }
 const cryptGearSets={
- grave:{name:'Oath-Iron',color:'#b2bcc4',short:'Armor',text:'−2 HP per unguarded hit',pair:'Pair: halve the first unguarded hit in each room'},
+ grave:{name:'Oath-Iron',color:'#b2bcc4',short:'Armor',text:'Take 2 less damage per hit',pair:'Pair: halve the first unguarded hit in each room'},
  ember:{name:'Cinderweave',color:'#f0aa6f',short:'Power',text:'+3 damage on every strike',pair:'Pair: specials gain 6 splash damage'},
  moon:{name:'Moon-Silk',color:'#bdaee8',short:'Tempo',text:'4% shorter casts',pair:'Pair: Gem Pulse adds 0.22s more delay'}
 };
@@ -1475,7 +1497,7 @@ function cryptUseItem(index){
  if(d.cast){
   m.state='cast';m.rate=(1-RCAST)/d.cast;m.v=RCAST;m.move={item:id,itemIndex:index,name:d.name};crypt.phase='clock';return;
  }
- crypt.stock.splice(index,1);cryptBuildSatchel();
+ crypt.stock.splice(index,1);crypt.stats.supplies++;cryptBuildSatchel();
  if(id==='pin'){cryptInterrupt(f);say('Warden Pin cancels '+f.def.name+'’s cast.',2);}
  else if(id==='oil'){crypt.oil=true;float(RHOME,Y-131,'OILED','#ffd593',p.z);burst(RHOME+12,Y-42,'#f8ba69',14,p.z);}
  cryptClearMove(m,.31);crypt.phase='clock';
@@ -1483,7 +1505,7 @@ function cryptUseItem(index){
 function cryptStartItem(move){
  const m=crypt.hero;
  if(crypt.stock[move.itemIndex]!==move.item){cryptClearMove(m,.22);return;}
- crypt.stock.splice(move.itemIndex,1);cryptBuildSatchel();
+ crypt.stock.splice(move.itemIndex,1);crypt.stats.supplies++;cryptBuildSatchel();
  if(move.item==='draught'){
   const restore=Math.min(26,p.max-p.hp);p.hp+=restore;
   float(RHOME,Y-130,'+'+restore+' HP','#b8eac7',p.z);burst(RHOME,Y-49,'#a4dab2',18,p.z);
@@ -1531,7 +1553,7 @@ function cryptGearSlot(slot){
  for(const b of document.querySelectorAll('.loot-slot'))b.setAttribute('aria-pressed',String(b.dataset.slot===slot));
  const label={mantle:'Mantle',chest:'Chestplate',crown:'Crown'}[slot];
  $('loot-title').textContent=crypt.wave===2?'Claim the Lantern Crown':'Sort your loot';
- $('loot-copy').textContent='Equip a '+label.toLowerCase()+'. Compare a piece and see it on your hero.';
+ $('loot-copy').textContent=crypt.wave===2&&slot==='crown'?'One last trophy. Pick the crown you want to leave wearing.':'Equip a '+label.toLowerCase()+'. Compare a piece and see it on your hero.';
  for(const card of document.querySelectorAll('.loot-piece')){
   const set=card.dataset.gear,d=cryptGearSets[set];
   card.style.setProperty('--gear-ink',d.color);
@@ -1628,6 +1650,11 @@ function cryptHud(){
  hudText('satchel-note',crypt.oil?'Weapon coated · +13 on next hit':crypt.stock.length?crypt.stock.length+' one-use '+(crypt.stock.length===1?'item':'items'):'Supplies drop after a chamber.');
  hudText('loot-pair',projected?'Preview: '+cryptGearSets[projected].pair:currentSet?cryptGearSets[currentSet].pair:'Mix pieces or wear two from one set for a bonus.');
  const worn=cryptPieces.map(slot=>crypt.gear[slot]&&cryptGearSets[crypt.gear[slot]].name+' '+slot).filter(Boolean);
+ hudAttr($('overlay'),'data-cleared',String(phase==='win'));
+ for(const slot of cryptPieces){
+  const d=cryptGearSets[crypt.gear[slot]],el=$('victory-'+slot);
+  if(el&&d){hudText('victory-'+slot,d.name+' '+slot);hudStyle(el,'borderColor',d.color);hudStyle(el,'color',d.color);}
+ }
  hudText('run-loadout',worn.length?worn.join('  /  '):'Starter gear · nothing equipped');
  for(const [i,l] of cryptLanes().entries()){
   const a=$('run-lane-'+i);if(!a)continue;
@@ -1756,8 +1783,19 @@ function cryptDraw(dt){
  for(const r of rings){r.age+=dt;const k=clamp(r.age/r.d,0,1),[x,y]=project(r.x,r.y,Z(r));g.globalAlpha=(1-k)*.8;g.beginPath();g.ellipse(x,y,Math.max(3,r.w*depthScale(Z(r))*ease(k)),3+k*(r.rz??.27)*zPixels,0,0,7);g.lineWidth=1+2*(1-k);g.strokeStyle=r.c;g.stroke();}
  rings=rings.filter(r=>r.age<r.d);g.globalAlpha=1;
  stepBallistics(dt);drawBallistics(true);drawSpecials(dt);
- const actors=[...[...crypt.foes].map(f=>({z:f.z,draw:()=>cryptPaintFoe(f)})),{z:p.z,draw:()=>paintAtDepth(p.x,p.z,()=>rig(p,false))}];
- for(const a of actors.sort((a,b)=>a.z-b.z))a.draw();
+ if(crypt.phase==='win'){
+  const a=g.createRadialGradient(248,260,17,248,265,201);
+  a.addColorStop(0,'#f6cf9250');a.addColorStop(.58,'#dc9c4830');a.addColorStop(1,'#deae5c00');
+  g.fillStyle=a;g.fillRect(35,67,428,358);
+  if(!reduced)for(let i=0;i<18;i++){
+   const x=91+(i*67+t*(11+i%5))%311,y=388-(i*23+t*(17+i%4))%257;
+   ell(x,y,i%4?1.1:2,1.1,'#f8c78c6a');
+  }
+  g.save();g.translate(248,375);g.scale(1.87,1.87);g.translate(-p.x,-Y);rig(p,false);g.restore();
+ }else{
+  const actors=[...crypt.foes.map(f=>({z:f.z,draw:()=>cryptPaintFoe(f)})),{z:p.z,draw:()=>paintAtDepth(p.x,p.z,()=>rig(p,false))}];
+  for(const a of actors.sort((a,b)=>a.z-b.z))a.draw();
+ }
  drawTrail();drawBallistics(false);
  for(const f of fx){f.life-=dt;f.x+=f.dx*dt;f.y+=f.dy*dt;f.dy+=250*dt;g.globalAlpha=clamp(f.life*3,0,1);ell(f.x,f.y,f.s,f.s*.66,f.c);}
  fx=fx.filter(f=>f.life>0);
