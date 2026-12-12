@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="emberwatch-build" content="dungeon-4"><title>Emberwatch • The Hollow Crypt</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="emberwatch-build" content="dungeon-5"><title>Emberwatch • The Hollow Crypt</title>
 <link rel="preload" href="./fonts/fell-english-sc.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face{font-family:"Fell Display";src:url("./fonts/fell-english-sc.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap;}
@@ -160,6 +160,9 @@ body[data-mode=run] .frame:has(#overlay[data-cleared=true]:not([hidden])) .satch
  body[data-mode=run] #overlay[data-cleared=true] .dialog p{font-size:12px}
  #victory-gear>div>span{font-size:12px;padding:3px 4px}
 }
+body[data-mode=run] .skill[data-forecast=good] small{color:#b6dfc0}
+body[data-mode=run] .skill[data-forecast=warning] small{color:#ffd3a2}
+body[data-mode=run] .lane-time{font-variant-numeric:tabular-nums}
 
 </style>
 <div class="wrap"><header><div class="brand"><div class="seal" aria-hidden="true"><span>✦</span></div><div><div class="eyebrow">The Hollow Crypt • Timeline duel</div><h1>Emberwatch</h1></div></div><div class="commands"><span class="badge">TIMELINE DEMO</span><button id="sound" aria-pressed="false">Sound: Off</button></div></header>
@@ -1609,20 +1612,24 @@ function cryptThreat(attackOnly=false){
  const a=cryptAlive().filter(f=>!attackOnly||!(f.meter.move?.heal||f.meter.move?.shield)).map(f=>({f,eta:cryptEta(f.meter)})).filter(x=>x.eta!==null).sort((x,y)=>x.eta-y.eta);
  if(!a.length)return {label:'Enemies are waiting.',eta:null};
  const {f,eta}=a[0],m=f.meter.move;
- return {f,eta,label:m.name+' '+eta.toFixed(1)+'s'+(m.heal?' · +'+m.heal+' HP':m.shield?' · +'+m.shield+' ward':'')+(m.steeled?' · Steeled':'')};
+ return {f,eta,label:m.name+' '+eta.toFixed(2)+'s'+(m.heal?' · +'+m.heal+' HP':m.shield?' · +'+m.shield+' ward':'')+(m.steeled?' · Steeled':'')};
 }
 function cryptCastTime(i){return (CRYPT_SKILL[i].cast-(p.hero===2&&i===1?.05:0))*(1-.04*cryptBonus('moon'));}
-function cryptForecast(i){
- const f=cryptTarget();if(!f)return '—';
- const s=cryptCastTime(i), eta=cryptEta(f.meter);
- const hitsAhead=cryptAlive().filter(e=>{const x=cryptEta(e.meter);return x!==null&&x<s-1e-6&&!(e.meter.move.heal||e.meter.move.shield);}).length;
- if(hitsAhead>(crypt.ward?1:0))return s.toFixed(2)+'s · Likely interrupted';
- if(i===1&&f.shield)return s.toFixed(2)+'s · Shatters ward';
- if(eta===null)return s.toFixed(2)+'s · Target waiting';
- if(f.meter.move.steeled)return s.toFixed(2)+'s · Cannot interrupt';
- if(s<=eta+1e-6)return s.toFixed(2)+'s · Beats target cast';
- return s.toFixed(2)+'s · Target casts first';
+function cryptReadCast(i){
+ const f=cryptTarget(),seconds=cryptCastTime(i),time=seconds.toFixed(2)+'s';
+ if(!f)return {text:'No target',tone:'neutral'};
+ const eta=cryptEta(f.meter),known=cryptAlive().map(e=>({f:e,eta:cryptEta(e.meter),move:e.meter.move}))
+  .filter(a=>a.eta!==null&&a.eta<seconds-1e-7&&!a.move.heal&&!a.move.shield).sort((a,b)=>a.eta-b.eta);
+ // The readied defense applies to exactly the first incoming attack.
+ const breaker=known[crypt.ward?1:0];
+ if(breaker)return {text:time+' · '+breaker.move.name+' can interrupt',tone:'warning'};
+ if(eta!==null&&eta<seconds-1e-7)return {text:time+' · '+f.meter.move.name+' acts first',tone:'warning'};
+ if(eta!==null&&f.meter.move.steeled)return {text:time+' · Steeled: hit, no interrupt',tone:'warning'};
+ if(i===1&&f.shield)return {text:time+' · Shatters ward',tone:'good'};
+ if(eta!==null)return {text:time+' · Interrupt '+f.meter.move.name,tone:'good'};
+ return {text:time+' · Target waiting',tone:'neutral'};
 }
+function cryptForecast(i){return cryptReadCast(i).text;}
 function cryptHud(){
  hudText('hp',p.hp+' / '+p.max);hudStyle($('health'),'width',p.hp/p.max*100+'%');
  for(let i=0;i<cryptWaves.length;i++){
@@ -1665,17 +1672,19 @@ function cryptHud(){
   hudStyle(a.querySelector('.lane-rail b'),'left',(2+96*m.v).toFixed(2)+'%');
   hudStyle(a.querySelector('.lane-rail i'),'width',(m.v*100).toFixed(2)+'%');
   const text=state==='dead'?'Defeated':state==='choose'?'Ready':state==='resolve'?'Resolving':eta!==null?
-   m.move.name+' · '+eta.toFixed(1)+'s'+(m.move.heal?' · +'+m.move.heal+' HP':m.move.shield?' · +'+m.move.shield+' ward':'')+(m.move.steeled?' · Steeled':''):(m.delay>.001?'Delayed · '+m.delay.toFixed(1)+'s':e?.echo||'Waiting');
+   m.move.name+' · '+eta.toFixed(2)+'s'+(m.move.heal?' · +'+m.move.heal+' HP':m.move.shield?' · +'+m.move.shield+' ward':'')+(m.move.steeled?' · Steeled':''):(m.delay>.001?'Delayed · '+m.delay.toFixed(1)+'s':e?.echo==='Interrupted'?'Interrupted · waiting':'Waiting');
   hudWrite(a.querySelector('.lane-time'),'text',text,(el,v)=>{el.textContent=v;});
  }
- hudText('run-quick-help',phase==='choose'?cryptForecast(0):'Fast · one target');
- hudText('special-help',crypt.gems<2?'Needs 2 gems':phase==='choose'?'2 gems · '+cryptForecast(1):'2 gems · hits all foes');
+ const quick=phase==='choose'?cryptReadCast(0):{text:'Fast · one target',tone:'neutral'};
+ const heavy=phase==='choose'?cryptReadCast(1):{text:'Hits all foes',tone:'neutral'};
+ hudText('run-quick-help',quick.text);hudAttr(slots[0],'data-forecast',quick.tone);
+ hudText('special-help',crypt.gems<2?'Needs 2 gems':'2 gems · '+heavy.text);hudAttr(slots[1],'data-forecast',crypt.gems<2?'neutral':heavy.tone);
  for(const [i,el] of slots.entries()){
   const lock=phase!=='choose'?'turn':i===1&&crypt.gems<2?'focus':i===4&&(crypt.gems<1||crypt.pulsed)?'focus':'';
   hudAttr(el,'aria-disabled',String(Boolean(lock)));hudAttr(el,'data-lock',lock);
  }
  hudText('run-guard-help','Block one hit · gain 1 gem');hudText('run-evade-help','Evade one hit · act sooner');
- hudText('run-pulse-help',crypt.pulsed?'Used this command':crypt.gems?'1 gem · delay target':'Needs 1 gem');
+ hudText('run-pulse-help',crypt.pulsed?'Used this command':crypt.gems?(f?.meter.move?.steeled?'1 gem · delays even Steeled':'1 gem · delay target'):'Needs 1 gem');
  if(until<t&&tip!==null){tip=null;$('message').textContent='';}
 }
 function cryptPaintScene(){
