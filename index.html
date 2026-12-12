@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="emberwatch-build" content="dungeon-2"><title>Emberwatch • The Hollow Crypt</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="emberwatch-build" content="dungeon-3"><title>Emberwatch • The Hollow Crypt</title>
 <link rel="preload" href="./fonts/fell-english-sc.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face{font-family:"Fell Display";src:url("./fonts/fell-english-sc.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap;}
@@ -1060,6 +1060,76 @@ function drawCryptEnemy(g,opt) {
 }
 
 
+/* Stage-local, presentation-only cues. x/y and targetX/targetY are projected ground anchors. */
+function drawCryptCue(g,{kind,x,y,targetX,targetY,time=0,phase='cast',progress=0,heavy=false,reduced=false,heal=false,scale=1}={}) {
+ if(!['wisp','wraith','knight','beetle'].includes(kind)||!['cast','attack','impact'].includes(phase)||![x,y,targetX,targetY,progress].every(Number.isFinite))return false;
+ const u=Math.max(0,Math.min(1,progress)),pi=Math.PI,d=targetX<x?-1:1,S=Math.max(.45,Math.min(1.45,scale)),power=heavy?1.23:1,low=reduced?.62:1;
+ const at=phase==='attack',cast=phase==='cast',impact=phase==='impact',ev=Math.sin(pi*u),fade=impact?Math.pow(1-u,1.65):at?.20+.80*u:.19+.65*u;
+ const blend=(a,b,f)=>a+(b-a)*f;
+ const curve=(x1,y1,x2,y2,x3,y3,x4,y4,col,w)=>{
+  g.beginPath();g.moveTo(x1,y1);g.bezierCurveTo(x2,y2,x3,y3,x4,y4);g.strokeStyle=col;g.lineWidth=w;g.stroke();
+ };
+ const points=(a,fill,edge,w=1)=>{g.beginPath();g.moveTo(a[0],a[1]);for(let i=2;i<a.length;i+=2)g.lineTo(a[i],a[i+1]);g.closePath();if(fill){g.fillStyle=fill;g.fill();}if(edge){g.lineWidth=w;g.strokeStyle=edge;g.stroke();}};
+ const oval=(a,b,r,h,c,w=1)=>{g.beginPath();g.ellipse(a,b,r,h,0,0,pi*2);g.strokeStyle=c;g.lineWidth=w;g.stroke();};
+ const glow=(a,b,r,c)=>{const q=g.createRadialGradient(a,b,0,a,b,Math.max(1,r));q.addColorStop(0,c+'ba');q.addColorStop(.40,c+'35');q.addColorStop(1,c+'00');g.fillStyle=q;g.fillRect(a-r,b-r,r*2,r*2);};
+ const spark=(a,b,r,c,tilt=0)=>{g.save();g.translate(a,b);g.rotate(tilt);points([0,-r*1.55,r*.55,-r*.23,r,0,r*.45,r*.28,0,r*1.55,-r*.43,r*.25,-r,0,-r*.50,-r*.24],c,null);g.restore();};
+ g.save();g.lineCap='round';g.lineJoin='round';g.globalAlpha*=Math.min(1,low*fade*power);
+ if(kind==='wisp'&&heal) {
+  // A green arc flows from the wisp's flame to the Wraith's body, not via the hero.
+  const a=x+d*8*S,b=y-42*S,c=targetX,e=targetY-96*S,bow=Math.min(44,Math.abs(c-a)*.31);
+  const P=[a,b,blend(a,c,.26),Math.min(b,e)-bow,blend(a,c,.70),e-bow*.49,c,e];
+  const B=(arr,f)=>Math.pow(1-f,3)*arr[0]+3*Math.pow(1-f,2)*f*arr[1]+3*(1-f)*f*f*arr[2]+f*f*f*arr[3];
+  glow(a,b,15*S,'#7acd82');
+  if(cast)g.setLineDash([3,8]);curve(...P,cast?'#78bc8b9e':'#387854bc',cast?1.5:7);
+  g.setLineDash([]);if(!cast)curve(...P,'#bcefbfda',2.2);
+  if(!reduced||impact)for(let i=0;i<(reduced?2:5);i++){
+   const f=impact?1-u*.12-(i/(reduced?10:14)):Math.max(.03,Math.min(.97,(u*.82+i*.17)%(1.01)));
+   spark(B([P[0],P[2],P[4],P[6]],f),B([P[1],P[3],P[5],P[7]],f),i%2?1.6:2.9,'#dcf4b1');
+  }
+  if(impact){glow(c,e,23+u*15,'#7be69f');oval(c,e,8+u*16,13+u*24,'#d9f5bd',1.6);}
+ }else if(kind==='wraith'){
+  const a=x+d*41*S,b=y-59*S,c=targetX,e=targetY-60,mid=blend(a,c,.50);
+  glow(a,b,(18+u*11)*S,'#a88ee5');
+  if(cast){
+   oval(a,b,8+u*12,5+u*9,'#c5a4e1',1.4);
+   if(!reduced)for(let i=0;i<4;i++){
+    const f=i*pi*.5+time*.9;spark(a+Math.cos(f)*18,b+Math.sin(f)*10,1.8,'#e0bee8',f*.4);
+   }
+   g.globalAlpha*=.56;g.setLineDash([3,10]);curve(a,b,mid,b-12,mid,e+9,c,e,'#a483c1',1.45);g.setLineDash([]);
+  }else{
+   const end=at?blend(a,c,Math.min(1,u*1.2)):c,tail=at?blend(b,e,Math.min(1,u*1.2)):e;
+   curve(a,b,blend(a,end,.37),b-13,blend(a,end,.72),tail+8,end,tail,'#604788ae',(heavy?20:11)*Math.max(.15,at?ev:1-u));
+   curve(a,b,blend(a,end,.37),b-13,blend(a,end,.72),tail+8,end,tail,'#c4a0efdb',heavy?3.1:2);
+   curve(a,b,blend(a,end,.37),b-12,blend(a,end,.72),tail+9,end,tail,'#ead6fea7',.85);
+   if(impact){glow(c,e,(heavy?37:27)+u*14,'#916ddb');oval(c,e,13+u*11,16+u*22,'#dec2ef',1.2);}
+  }
+ }else if(kind==='knight'){
+  const a=x+d*18*S,b=y-95*S,c=targetX,e=targetY-55;
+  if(cast){spark(a+d*6,b-13*u,3.2+u*2,'#efd1a0',.35*d);curve(a-d*12,b+17,a+d*5,b+4,a+d*20,b-9,a+d*24,b-24,'#e5bd79c0',1.2);}
+  else{
+   const v=at?Math.min(1,u*1.26):1,fromX=at?a:c-d*19,fromY=at?b:e+10,endX=at?blend(a,c,v):c+d*25,endY=at?blend(b,e,v):e-35;
+   curve(fromX,fromY,blend(fromX,endX,.23),Math.min(fromY,endY)-27*power,blend(fromX,endX,.81),Math.min(fromY,endY)-15*power,endX,endY,'#bd6539ae',heavy?10:6);
+   curve(fromX,fromY,blend(fromX,endX,.23),Math.min(fromY,endY)-27*power,blend(fromX,endX,.81),Math.min(fromY,endY)-15*power,endX,endY,'#fff0cae5',heavy?2.8:1.65);
+   if(impact){
+    oval(c,targetY+2,16+u*27,4+u*6,'#c58e5f',1.5);
+    for(let i=0;i<(reduced?2:6);i++){const dx=(i-2.5)*u*13*power,dy=(5+i%3*8)*4*u*(1-u);
+     points([c+dx-3,targetY-dy,c+dx-1,targetY-dy-5,c+dx+3,targetY-dy-2,c+dx+2,targetY-dy+2],i%2?'#ac9068':'#dda975',null);}
+   }
+  }
+ }else{
+  const beetle=kind==='beetle',hue=beetle?'#b3f4bf':'#ffbb75',a=x+d*10,b=y-(beetle?30:40)*S,e=targetY-35,c=targetX;
+  glow(a,b,(12+u*11)*S,beetle?'#66b185':'#d98253');
+  if(cast){for(let i=0;i<(reduced?2:4);i++){const v=i*8;spark(a-d*v,b-10+(i%2)*7,1.4+u*1.7,hue,d*.7);}}
+  else for(let i=0;i<(reduced?2:5);i++){
+   const v=at?u:1,px=blend(a,c,v)+i*d*3,py=blend(b,e,v)+(i-2)*5,slip=10+i*2;
+   if(impact){const r=8+u*28,q=i*pi*.42; spark(c+Math.cos(q)*r,e+Math.sin(q)*r*.66,1.7+(i%2)*1.1,hue,q);}
+   else{curve(px-d*slip,py+3,px-d*8,py+1,px-d*3,py-1,px,py,hue,1.2+i*.2);spark(px,py,1.4+i*.28,hue,d*.8);}
+  }
+ }
+ g.restore();return true;
+}
+
+
 /* Original modular Emberwatch regalia; draw in the underlying rig layer's local coordinates. */
 function drawCryptGear(g,{piece,set,hero=0,x=0,y=0,w=100,h=100,time=0}={}){
  const kit={
@@ -1140,7 +1210,7 @@ function drawCryptGear(g,{piece,set,hero=0,x=0,y=0,w=100,h=100,time=0}={}){
 // The dungeon is isolated from the original single-opponent practice rules.
 const cryptWaves=[
  {name:'The Root Gate',enemies:['sprout'],hue:'rgba(64,104,53,.11)',tip:'Beat the slime’s Cast with a Quick Slash.'},
- {name:'The Oath Hall',enemies:['knight','beetle'],hue:'rgba(136,88,36,.14)',tip:'Quick Beetle, heavy Knight. Your special hits both.'},
+ {name:'The Oath Hall',enemies:['knight','beetle'],hue:'rgba(136,88,36,.14)',tip:'The Knight can raise a ward. A special breaks it.'},
  {name:'The Lantern Vault',enemies:['wraith','wisp','beetle'],hue:'rgba(66,65,132,.24)',tip:'The Wisp heals the Wraith. Break Mend or target the Wisp.'}
 ];
 const cryptBestiary={
@@ -1169,7 +1239,7 @@ function cryptRoom(w){
  crypt.hero={v:.53,state:'wait',pace:.48,delay:0};
  const pos=[[704,-.17],[556,.26],[832,.36]];
  crypt.foes=cryptWaves[w].enemies.map((kind,i)=>({kind,id:i,def:cryptBestiary[kind],hp:cryptBestiary[kind].hp,max:cryptBestiary[kind].hp,x:pos[i][0],z:pos[i][1],f:-1,walk:0,flash:0,hitAt:-99,e:enemies.sprout,
-  meter:{v:.63-i*.19,state:'wait',pace:cryptBestiary[kind].pace,delay:0},streak:0,counts:0,echo:'',fallen:null}));
+  meter:{v:.63-i*.19,state:'wait',pace:cryptBestiary[kind].pace,delay:0},streak:0,counts:0,echo:'',shield:0,fallen:null}));
  crypt.selected=0;cryptClearFX();cryptBuildLanes();cryptBuildSatchel();
  $('quest').textContent='Chamber '+(w+1)+' of '+cryptWaves.length+' · '+cryptWaves[w].name;
  say(cryptWaves[w].tip,2.9);$('announce').textContent='Chamber '+(w+1)+'. '+cryptWaves[w].name+'.';
@@ -1196,9 +1266,10 @@ function cryptBeginFoe(f){
  f.counts++;
  const support=f.kind==='wisp'&&crypt.foes[0].hp>0;
  const strong=(f.kind==='wraith'||f.kind==='knight')&&f.counts%3===0;
+ const ward=f.kind==='knight'&&f.counts%3===2&&f.shield===0;
  const m=f.meter;
  m.state='cast';m.v=RCAST;f.echo='';
- m.move={name:support?'Mend the Wraith':f.kind==='wisp'?'Last Spark':strong?(f.kind==='knight'?'Oathbreaker':'Midnight Toll'):f.def.move,heal:support?f.def.heal:0,dmg:f.def.dmg+(strong?6:0),duration:f.def.cast+(strong?.25:0),steeled:f.streak>=2};
+ m.move={name:support?'Mend the Wraith':ward?'Oath Ward':f.kind==='wisp'?'Last Spark':strong?(f.kind==='knight'?'Oathbreaker':'Midnight Toll'):f.def.move,heal:support?f.def.heal:0,shield:ward?19:0,dmg:f.def.dmg+(strong?6:0),duration:f.def.cast+(strong?.25:ward?.12:0),steeled:f.streak>=2};
  m.rate=(1-RCAST)/m.move.duration;
 }
 function cryptEta(m){
@@ -1265,6 +1336,12 @@ function cryptInterrupt(f){
 }
 function cryptHitFoe(f,dmg,heavy,interrupt){
  if(!f.hp)return false;
+ if(f.shield>0){
+  const broken=heavy&&interrupt,spent=broken?f.shield:Math.min(f.shield,dmg);
+  f.shield-=spent;if(!broken)dmg-=spent;
+  float(f.x,Y-139,broken?'WARD SHATTERED':'WARD −'+spent,'#ffe0a4',f.z);
+  burst(f.x,Y-66,'#ebca83',broken?15:8,f.z);
+ }
  f.hp=Math.max(0,f.hp-dmg);f.hitAt=t;f.flash=t+.17;f.heavyHit=heavy;
  float(f.x,Y-108,''+dmg,heavy?'#ffd187':'#fff5dc',f.z);
  burst(f.x,Y-55,heavy?'#f3a76b':'#f2debb',heavy?18:9,f.z);
@@ -1287,10 +1364,15 @@ function cryptHeroHit(v){
 function cryptStartFoe(f){
  const m=f.meter,move=m.move;
  m.state='resolve';m.v=1;f.echo=move.name+' resolving';crypt.phase='enemy';
- crypt.vis={move,who:f,start:t,impact:move.heal?.49:.40,d:move.heal?.86:.78,hit:false};
+ crypt.vis={move,who:f,start:t,impact:move.heal?.49:move.shield?.54:f.kind==='knight'?.49:f.kind==='beetle'?.29:.40,d:move.heal?.86:move.shield?.89:f.kind==='knight'?.90:f.kind==='beetle'?.60:.78,hit:false};
 }
 function cryptFoeHit(v){
  const {who:f,move}=v;
+ if(move.shield){
+  f.shield=move.shield;float(f.x,Y-135,'WARD +'+f.shield,'#ffe0a4',f.z);
+  burst(f.x,Y-49,'#e6be78',14,f.z);rings.push({x:f.x,y:Y+4,w:53,rz:.31,z:f.z,age:0,d:.60,c:'#deb072'});
+  beep(170,.31,'sine',.065,263);f.echo='Ward raised';return;
+ }
  if(move.heal){
   const main=crypt.foes[0];const amount=Math.min(main.max-main.hp,move.heal);
   if(main.hp>0){main.hp+=amount;float(main.x,Y-130,amount>0?'+'+amount:'FULL','#b6f1bb',main.z);burst(main.x,Y-60,'#8fddb0',17,main.z);rings.push({x:main.x,y:Y+4,w:42,rz:.26,z:main.z,age:0,d:.62,c:'#9dd49e'});}
@@ -1327,9 +1409,19 @@ function cryptTick(dt){
  }
  if(crypt.phase==='travel'){
   const f=clamp((t-crypt.stamp)/(reduced?1.15:1.72),0,1);
-  p.x=reduced?mix(270,825,f):mix(270,977,ease(f));p.run=reduced?0:Math.sin(Math.PI*f)**.48;p.gait+=dt*3.5;p.charge=.24*p.run;
-  if(f>=1){cryptRoom(crypt.wave+1);return;}
+  p.x=reduced?RHOME:mix(270,977,ease(f));p.run=reduced?0:Math.sin(Math.PI*f)**.48;p.gait+=dt*3.5;p.charge=.24*p.run;
+  if(f>=1){
+   cryptRoom(crypt.wave+1);
+   if(!reduced){crypt.phase='entry';crypt.stamp=t;p.x=69;p.run=.69;}
+   return;
+  }
   if(f<.97&&Math.round(f*100)%12===0&&!reduced)scuff(p.x,p.z,2,1);
+  return;
+ }
+ if(crypt.phase==='entry'){
+  const f=clamp((t-crypt.stamp)/.52,0,1);
+  p.x=mix(69,RHOME,1-(1-f)**1.8);p.run=.69*(1-f);p.gait+=dt*3.35;p.charge=.1*p.run;
+  if(f>=1){p.x=RHOME;p.run=0;p.charge=0;crypt.phase='clock';}
   return;
  }
  if(crypt.phase==='item'){
@@ -1491,18 +1583,19 @@ function cryptBuildLanes(){
  }
  $('run-loot').hidden=true;
 }
-function cryptThreat(){
- const a=cryptAlive().map(f=>({f,eta:cryptEta(f.meter)})).filter(x=>x.eta!==null).sort((x,y)=>x.eta-y.eta);
+function cryptThreat(attackOnly=false){
+ const a=cryptAlive().filter(f=>!attackOnly||!(f.meter.move?.heal||f.meter.move?.shield)).map(f=>({f,eta:cryptEta(f.meter)})).filter(x=>x.eta!==null).sort((x,y)=>x.eta-y.eta);
  if(!a.length)return {label:'Enemies are waiting.',eta:null};
  const {f,eta}=a[0],m=f.meter.move;
- return {f,eta,label:m.name+' '+eta.toFixed(1)+'s'+(m.steeled?' · Steeled':'')};
+ return {f,eta,label:m.name+' '+eta.toFixed(1)+'s'+(m.heal?' · +'+m.heal+' HP':m.shield?' · +'+m.shield+' ward':'')+(m.steeled?' · Steeled':'')};
 }
 function cryptCastTime(i){return (CRYPT_SKILL[i].cast-(p.hero===2&&i===1?.05:0))*(1-.04*cryptBonus('moon'));}
 function cryptForecast(i){
  const f=cryptTarget();if(!f)return '—';
  const s=cryptCastTime(i), eta=cryptEta(f.meter);
- const hitsAhead=cryptAlive().filter(e=>{const x=cryptEta(e.meter);return x!==null&&x<s-1e-6&&!e.meter.move.heal;}).length;
+ const hitsAhead=cryptAlive().filter(e=>{const x=cryptEta(e.meter);return x!==null&&x<s-1e-6&&!(e.meter.move.heal||e.meter.move.shield);}).length;
  if(hitsAhead>(crypt.ward?1:0))return s.toFixed(2)+'s · Likely interrupted';
+ if(i===1&&f.shield)return s.toFixed(2)+'s · Shatters ward';
  if(eta===null)return s.toFixed(2)+'s · Target waiting';
  if(f.meter.move.steeled)return s.toFixed(2)+'s · Cannot interrupt';
  if(s<=eta+1e-6)return s.toFixed(2)+'s · Beats target cast';
@@ -1516,13 +1609,13 @@ function cryptHud(){
   hudAttr($('wave-'+i),'aria-current',state==='active'?'step':'false');
  }
  const phase=crypt.phase;
- const names={clock:'Timeline running',choose:'Choose a skill',hero:'Hero strike',enemy:'Enemy move',item:'Using a supply',reward:'Chamber cleared',travel:'Run to the next chamber',win:'Vault cleared',lose:'Expedition ended'};
+ const names={clock:'Timeline running',choose:'Choose a skill',hero:'Hero strike',enemy:'Enemy move',item:'Using a supply',reward:'Chamber cleared',travel:'Run to the next chamber',entry:'Enter the chamber',win:'Vault cleared',lose:'Expedition ended'};
  hudText('turn-counter','Chamber '+(crypt.wave+1)+' / '+cryptWaves.length);hudText('turn-phase',names[phase]);hudAttr($('turn-phase').parentElement?.parentElement,'data-phase',phase==='choose'?'player':phase);
  const f=cryptTarget();hudText('run-room',cryptWaves[crypt.wave].name);
  hudText('hero-intent',crypt.ward?(crypt.ward==='guard'?'Guard ready':'Phase Step ready')+' · lasts until the next attack':phase==='choose'?'Paused · choose a skill':phase==='hero'?'Attack resolving':phase==='travel'?'Take your spoils deeper':'');
  hudText('enemy-intent',phase==='choose'?'Next: '+cryptThreat().label:phase==='reward'||phase==='travel'?crypt.last:phase==='enemy'?(crypt.vis?.who.echo??''):'');
  hudAttr($('enemy-intent'),'data-steeled',String(phase==='choose'&&Boolean(cryptThreat().f?.meter.move.steeled)));
- hudText('run-selected',f?.hp?'Target: '+f.def.name+' · '+f.hp+' HP':'No active target');
+ hudText('run-selected',f?.hp?'Target: '+f.def.name+' · '+f.hp+' HP'+(f.shield?' · '+f.shield+' ward':''):'No active target');
  hudText('run-gem-count',crypt.gems+' / '+GEMMAX);
  for(let i=0;i<GEMMAX;i++)hudAttr($('gem-'+i),'data-full',String(i<crypt.gems));
  for(const [i,k] of crypt.stock.entries()){
@@ -1545,7 +1638,7 @@ function cryptHud(){
   hudStyle(a.querySelector('.lane-rail b'),'left',(2+96*m.v).toFixed(2)+'%');
   hudStyle(a.querySelector('.lane-rail i'),'width',(m.v*100).toFixed(2)+'%');
   const text=state==='dead'?'Defeated':state==='choose'?'Ready':state==='resolve'?'Resolving':eta!==null?
-   m.move.name+' · '+eta.toFixed(1)+'s'+(m.move.steeled?' · Steeled':''):(m.delay>.001?'Delayed · '+m.delay.toFixed(1)+'s':e?.echo||'Waiting');
+   m.move.name+' · '+eta.toFixed(1)+'s'+(m.move.heal?' · +'+m.move.heal+' HP':m.move.shield?' · +'+m.move.shield+' ward':'')+(m.move.steeled?' · Steeled':''):(m.delay>.001?'Delayed · '+m.delay.toFixed(1)+'s':e?.echo||'Waiting');
   hudWrite(a.querySelector('.lane-time'),'text',text,(el,v)=>{el.textContent=v;});
  }
  hudText('run-quick-help',phase==='choose'?cryptForecast(0):'Fast · one target');
@@ -1561,6 +1654,7 @@ function cryptHud(){
 function cryptPaintScene(){
  const j=crypt.wave, ready=cryptAtlas?.complete&&cryptAtlas.naturalWidth===1000;
  const travel=crypt.phase==='travel',a=travel?clamp((t-crypt.stamp)/(reduced?1.15:1.72),0,1):0;
+ const entry=crypt.phase==='entry'?clamp((t-crypt.stamp)/.52,0,1):1;
  const pan=travel&&!reduced?Math.round(ease(a)*54):0;
  if(ready){
   g.drawImage(cryptAtlas,pan,j*445,1000-pan,445,0,0,W,H);
@@ -1591,8 +1685,9 @@ function cryptPaintScene(){
    }
   }
  }
- if(travel){
-  const fade=ease(clamp((a-.71)/.29,0,1));g.fillStyle='rgba(9,11,14,'+(fade*.92)+')';g.fillRect(0,0,W,H);
+ if(travel||entry<1){
+  const fade=travel?ease(clamp((a-.71)/.29,0,1)):1-ease(clamp(entry/.65,0,1));
+  g.fillStyle='rgba(9,11,14,'+(fade*.88)+')';g.fillRect(0,0,W,H);
  }
 }
 function cryptPaintFoe(f){
@@ -1603,9 +1698,9 @@ function cryptPaintFoe(f){
   const u=t-v.start,impact=v.impact;
   if(u<impact){pose='attack';pr=clamp(u/impact,0,1);}
   else{pose='recover';pr=clamp((u-impact)/(v.d-impact),0,1);}
-  if(!v.move.heal){
+  if(!v.move.heal&&!v.move.shield&&f.kind!=='wraith'){
    const arrive=1-ease(clamp((u-impact)/(v.d-impact),0,1));
-   const toward=RHOME+(f.kind==='wraith'?153:76);
+   const toward=RHOME+(f.kind==='knight'?96:68);
    x=mix(f.x,toward,u<impact?ease(clamp(u/impact,0,1)):arrive);
    z=mix(f.z,p.z,.56*(1-Math.abs(x-toward)/Math.abs(f.x-toward)));
    if(f.kind==='sprout'||f.kind==='beetle')h=15*Math.sin(Math.PI*pr)*(u<impact?1:0);
@@ -1613,6 +1708,9 @@ function cryptPaintFoe(f){
  }else if(f.stagger&&t-f.stagger<.28){pose='interrupt';pr=(t-f.stagger)/.28;}
  else if(m.state==='cast'){pose='cast';pr=clamp((m.v-RCAST)/(1-RCAST),0,1);}
  const ground=groundY(z), xx=projectX(x,z),s=f.def.body*depthScale(z);
+ if(f.shield&&f.hp){
+  g.save();g.beginPath();g.ellipse(xx,ground-61*s,33*s,61*s,0,0,7);g.strokeStyle='#e2bd7790';g.fillStyle='#c6b7861a';g.fill();g.lineWidth=2;g.stroke();g.restore();
+ }
  if(crypt.selected===f.id&&f.hp){
   g.save();g.beginPath();g.ellipse(xx,ground+4,35*s,8*s,0,0,7);g.lineWidth=2;g.strokeStyle='#ffe29b';g.stroke();g.restore();
  }
@@ -1625,6 +1723,20 @@ function cryptPaintFoe(f){
   drawCryptEnemy(g,{kind:f.kind,x:xx,y:ground-h,scale:s,facing:-1,time:t,pose,progress:pr,hit:clamp(1-(t-f.hitAt)/.24,0,1),reduced});
  }else{ell(xx,ground-26*s,22*s,25*s,f.def.color);}
  if(!f.hp)return;
+ const moving=active?v.move:m.move;
+ if((active||m.state==='cast')&&moving&&typeof drawCryptCue==='function'){
+  if(moving.shield){
+   const pulse=(.35+.65*pr)*(reduced?.65:1);
+   g.save();g.globalAlpha=pulse;g.beginPath();g.ellipse(xx,ground+3,30*s+pr*16,8*s+pr*3,0,0,7);
+   g.strokeStyle='#f0c883';g.lineWidth=1.7;g.stroke();g.restore();
+  }else{
+   const main=crypt.foes[0], heal=Boolean(moving.heal);
+   const tx=heal?projectX(main.x,main.z):projectX(RHOME,p.z),ty=heal?groundY(main.z):groundY(p.z);
+   drawCryptCue(g,{kind:f.kind,x:xx,y:ground-h,targetX:tx,targetY:ty,time:t,
+     phase:active?(pose==='recover'?'impact':'attack'):'cast',progress:pr,
+     heavy:moving.name==='Midnight Toll'||moving.name==='Oathbreaker',reduced,heal,scale:s});
+  }
+ }
  const tall=f.kind==='knight'||f.kind==='wraith',dy=(tall?161:f.kind==='sprout'?100:67)*s;
  const barY=ground-dy-h,barW=tall?66:51;
  g.fillStyle='#131916';g.fillRect(xx-barW/2-1,barY-1,barW+2,7);
@@ -1635,8 +1747,8 @@ function cryptPaintFoe(f){
 function cryptDraw(dt){
  g.clearRect(0,0,W,H);cryptPaintScene();g.save();shake=Math.max(0,shake-dt*61);
  if(shake&&!reduced)g.translate(Math.sin(t*121)*shake,Math.cos(t*153)*shake/3);
- const threat=cryptThreat();
- if(threat.f&&!threat.f.meter.move.heal&&crypt.phase!=='travel'){
+ const threat=cryptThreat(true);
+ if(threat.f&&crypt.phase!=='travel'&&crypt.phase!=='entry'){
   const c=threat.f.meter.move, x=projectX(RHOME,p.z),y=groundY(p.z)+5;
   g.save();g.setLineDash(c.steeled?[7,3]:[4,5]);g.beginPath();g.ellipse(x,y,57,15,0,0,7);
   g.strokeStyle=c.steeled?'#ffd387':'#ef9e87a9';g.fillStyle=c.steeled?'#c5764333':'#cf605940';g.fill();g.lineWidth=2;g.stroke();g.restore();
