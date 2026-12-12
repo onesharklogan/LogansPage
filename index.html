@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="emberwatch-build" content="dungeon-5"><title>Emberwatch • The Hollow Crypt</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="emberwatch-build" content="dungeon-6"><title>Emberwatch • The Hollow Crypt</title>
 <link rel="preload" href="./fonts/fell-english-sc.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face{font-family:"Fell Display";src:url("./fonts/fell-english-sc.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap;}
@@ -163,9 +163,15 @@ body[data-mode=run] .frame:has(#overlay[data-cleared=true]:not([hidden])) .satch
 body[data-mode=run] .skill[data-forecast=good] small{color:#b6dfc0}
 body[data-mode=run] .skill[data-forecast=warning] small{color:#ffd3a2}
 body[data-mode=run] .lane-time{font-variant-numeric:tabular-nums}
+@media(max-width:360px){
+ header{gap:7px}header .brand{min-width:0;gap:7px}header .brand .seal{flex:0 0 25px;width:25px;height:25px;font-size:16px}
+ header .brand h1{font-size:clamp(25px,8.25vw,29px);white-space:nowrap}
+ header .brand .eyebrow{font-size:8px;letter-spacing:.13em}
+ header .commands{flex:0 0 auto}header #sound{font-size:13px;padding:6px 7px;white-space:nowrap}
+}
 
 </style>
-<div class="wrap"><header><div class="brand"><div class="seal" aria-hidden="true"><span>✦</span></div><div><div class="eyebrow">The Hollow Crypt • Timeline duel</div><h1>Emberwatch</h1></div></div><div class="commands"><span class="badge">TIMELINE DEMO</span><button id="sound" aria-pressed="false">Sound: Off</button></div></header>
+<div class="wrap"><header><div class="brand"><div class="seal" aria-hidden="true"><span>✦</span></div><div><div class="eyebrow" id="brand-caption">The Hollow Crypt • Expedition</div><h1>Emberwatch</h1></div></div><div class="commands"><span class="badge" id="mode-badge">Dungeon Run</span><button id="sound" aria-pressed="false">Sound: Off</button></div></header>
 <div class="choose"><label>Mode <select id="mode"><option value="run">Dungeon Run</option><option value="duel">Practice Duel</option></select></label><label>Hero <select id="hero"><option data-rig="0">Ashwarden</option><option data-rig="2">Cinder Witch</option></select></label><label>Encounter <select id="stage"><option value="king">Moss King</option><option value="sprout">Sprout Slime</option><option value="ember">Ember Slime</option></select></label></div><main class="frame"><section class="route run-only" aria-label="Dungeon route"><div><span class="eyebrow">Expedition</span><strong id="run-room">The Root Gate</strong></div><ol class="wave-nodes"><li id="wave-0" title="The Root Gate">I</li><li id="wave-1" title="The Oath Hall">II</li><li id="wave-2" title="The Lantern Vault">III</li></ol><div class="run-gems" aria-label="Ember gems"><span class="eyebrow">Ember gems</span><div><i id="gem-0"></i><i id="gem-1"></i><i id="gem-2"></i><i id="gem-3"></i><i id="gem-4"></i><b id="run-gem-count">2 / 5</b></div></div></section>
 <div class="turnbar"><div class="turnbadge"><span id="turn-counter" class="eyebrow">Battle</span><strong id="turn-phase">Waiting</strong></div><div class="intent-stack"><span id="hero-intent" class="intent">Hero is waiting.</span><span id="enemy-intent" class="intent">Slime is waiting.</span></div></div><div class="timeline" role="group" aria-label="Battle timeline" aria-describedby="timeline-help"><div class="timeline-zones" aria-hidden="true"><span>Wait</span><span>Cast</span></div>
 <div class="track-lanes" aria-hidden="true"><div class="timeline-rail" aria-hidden="true"></div><span id="hero-clock" class="clock-token hero-clock" title="Hero">◆</span><span id="slime-clock" class="clock-token slime-clock" title="Slime">●</span></div>
@@ -1248,12 +1254,26 @@ const cryptBestiary={
 const RHOME=270, RCAST=.66, GEMMAX=5;
 const runActive=()=>document.body?.getAttribute?.('data-mode')==='run';
 let crypt=null;
+const cryptFrameState={draw:0,hud:0,key:null};
+function cryptFrame(dt){
+ const a=cryptFrameState,quiet=crypt.phase==='choose'||crypt.phase==='reward'||crypt.phase==='win'||crypt.phase==='lose';
+ const key=[crypt.phase,crypt.wave,crypt.selected,crypt.preview,crypt.slot,reduced].join('|');
+ const change=key!==a.key;
+ a.draw+=dt;a.hud+=dt;
+ // Combat animations stay on the normal frame loop. A paused decision only
+ // needs leisurely ambient motion; selection or armor preview still paints now.
+ const paintEvery=quiet?(reduced?.16:.030):0;
+ if(change||a.draw>=paintEvery){cryptDraw(a.draw);a.draw=0;}
+ if(change||a.hud>=(quiet?.16:.030)){cryptHud();a.hud=0;}
+ a.key=key;
+}
 const cryptAtlas=typeof Image==='function'?new Image():null;
 if(cryptAtlas)cryptAtlas.src='./crypt-chambers.webp?v=1';
 const cryptAlive=()=>crypt.foes.filter(f=>f.hp>0);
 const cryptTarget=()=>crypt.foes.find(f=>f.id===crypt.selected&&f.hp>0)||cryptAlive()[0];
 function cryptClearFX(){fx=[];nums=[];rings=[];trail=[];trailId=null;ballistics=[];specialFlare=[];stepEcho=[];freeze=0;shake=0;}
 function cryptNew(){
+ cryptFrameState.key=null;cryptFrameState.draw=0;cryptFrameState.hud=0;
  reset();game='fight';p.x=RHOME;p.z=.04;p.max=p.hp=120;
  crypt={wave:0,phase:'clock',foes:[],selected:0,ward:null,gems:2,pulsed:false,gear:{},preview:null,stock:[],salvage:null,oil:false,wallUsed:false,hero:null,vis:null,lock:null,commands:0,earned:0,spent:0,stats:{interrupts:0,blocked:0,supplies:0},last:'',stamp:-1};
  cryptRoom(0);
@@ -1818,7 +1838,7 @@ function cryptClick(e){
  if(nearest?.d<68&&y>100&&y<385)cryptSelect(nearest.f.id);
 }
 
-function loop(ms){const dt=last?clamp((ms-last)/1000,0,.033):0;last=ms;const hold=!reduced&&freeze>0;freeze=Math.max(0,freeze-dt);if(!hold){t+=dt;if(runActive())cryptTick(dt);else update(dt);}if(runActive()){cryptDraw(dt);cryptHud();}else{draw(dt);hud();}requestAnimationFrame(loop);}
+function loop(ms){const dt=last?clamp((ms-last)/1000,0,.033):0;last=ms;const hold=!reduced&&freeze>0;freeze=Math.max(0,freeze-dt);if(!hold){t+=dt;if(runActive())cryptTick(dt);else update(dt);}if(runActive()){cryptFrame(dt);}else{draw(dt);hud();}requestAnimationFrame(loop);}
 document.addEventListener('keydown',e=>{
  if(e.altKey||e.ctrlKey||e.metaKey||e.target instanceof HTMLSelectElement)return;
  const map={'1':0,'2':1,'3':2,'4':3,'5':4,' ':2};
@@ -1827,7 +1847,7 @@ document.addEventListener('keydown',e=>{
 });
 slots.forEach((el,i)=>el.addEventListener('click',()=>{if(runActive())cryptAction(i);else act(i);}));
 C.addEventListener('click',cryptClick);
-function resetMode(){if(runActive())cryptNew();else{reset();hudText('run-quick-help','Fast cast · +16 Focus');hudText('run-guard-help','Instant · block and gain Focus');hudText('run-evade-help','Instant · evade one attack');}}
+function resetMode(){hudText('brand-caption',runActive()?'The Hollow Crypt • Expedition':'The Hollow Crypt • Timeline duel');hudText('mode-badge',runActive()?'Dungeon Run':'Practice Duel');if(runActive())cryptNew();else{reset();hudText('run-quick-help','Fast cast · +16 Focus');hudText('run-guard-help','Instant · block and gain Focus');hudText('run-evade-help','Instant · evade one attack');}}
 $('reset').onclick=$('again').onclick=$('hero').onchange=$('stage').onchange=resetMode;$('sound').onclick=async()=>{muted=!muted;$('sound').textContent='Sound: '+(muted?'Off':'On');$('sound').setAttribute('aria-pressed',String(!muted));if(!muted){audio??=new AudioContext();await audio.resume();beep(380,.17,'sine',.04,520);}};
 if($('mode')){
  if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('mode')==='duel')$('mode').value='duel';
