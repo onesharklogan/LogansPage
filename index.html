@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="emberwatch-build" content="stance-1"><title>Emberwatch • The Hollow Crypt</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="emberwatch-build" content="timeline-1"><title>Emberwatch • The Hollow Crypt</title>
 <link rel="preload" href="./fonts/fell-english-sc.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face{font-family:"Fell Display";src:url("./fonts/fell-english-sc.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap;}
@@ -41,19 +41,34 @@ h1{font:400 clamp(29px,4.6vw,54px)/.90 var(--title-face);letter-spacing:.025em;c
 .turnbar[data-phase="player"] .turnbadge strong{color:#f9da94;}
 .turnbar[data-phase="enemy"] .turnbadge strong{color:#eba998;}
 @media(max-width:660px){.turnbar{padding:6px 8px;gap:5px}.turnbadge{gap:4px;align-items:flex-start;flex-direction:column}.turnbadge strong{font-size:14px}.turnbar .intent{font-size:12px;max-width:62%}}
+
+.timeline{--cast-at:72%;position:relative;display:grid;grid-template-columns:1fr auto;gap:3px 13px;padding:6px 15px 9px;background:#171a15;border-bottom:1px solid #514933;}
+.timeline-zones{grid-column:1;display:grid;grid-template-columns:72% 28%;color:#c8b889;font:12px/1 var(--title-face);letter-spacing:.12em}
+.timeline-zones span:nth-child(2){color:#e29c81;border-left:1px solid #916148;padding-left:8px}
+.track-lanes{position:relative;grid-column:1;min-width:0;height:23px;isolation:isolate}
+.timeline-rail{position:absolute;inset:0;border:1px solid #635a45;border-radius:5px;background:linear-gradient(90deg,#211f19 0%,#353225 71.6%,#9c6a50 71.8%,#30241c 72.1%,#492825 100%)}
+.clock-token{position:absolute;transform:translateX(-50%);height:14px;line-height:13px;font:14px/1 Georgia,serif;text-shadow:1px 1px 2px #0c0b09;pointer-events:none;}
+.hero-clock{top:-1px;color:#fae09a}.slime-clock{bottom:-1px;color:#f19b88;}
+.clock-token[data-state="cast"]{text-shadow:0 0 7px currentColor,1px 1px 2px #0c0b09;}
+.timeline-legend{grid-column:2;grid-row:1 / span 2;display:grid;align-content:center;color:#e0cea7;gap:1px;font:12px var(--body-face);}
+.timeline-legend span:last-child{color:#e2a28c;}
+@media(max-width:660px){.timeline{padding:5px 8px;column-gap:8px}.timeline-legend,.timeline-zones{font-size:10px}.track-lanes{height:20px}}
 </style>
-<div class="wrap"><header><div class="brand"><div class="seal" aria-hidden="true"><span>✦</span></div><div><div class="eyebrow">The Hollow Crypt • Turn-based duel</div><h1>Emberwatch</h1></div></div><div class="commands"><span class="badge">TURN-BASED DEMO</span><button id="sound" aria-pressed="false">Sound: Off</button></div></header>
-<div class="choose"><label>Hero <select id="hero"><option data-rig="0">Ashwarden</option><option data-rig="2">Cinder Witch</option></select></label><label>Encounter <select id="stage"><option value="king">Moss King</option><option value="sprout">Sprout Slime</option><option value="ember">Ember Slime</option></select></label></div><main class="frame"><div class="turnbar"><div class="turnbadge"><span id="turn-counter" class="eyebrow">Round 1</span><strong id="turn-phase">Your turn</strong></div><div id="enemy-intent" class="intent">Choose an action to begin.</div></div><section class="arena" aria-label="The Hollow Crypt combat arena"><canvas id="arena" width="1000" height="445" aria-label="Side-view fantasy combat arena"></canvas><div class="hud">
+<div class="wrap"><header><div class="brand"><div class="seal" aria-hidden="true"><span>✦</span></div><div><div class="eyebrow">The Hollow Crypt • Timeline duel</div><h1>Emberwatch</h1></div></div><div class="commands"><span class="badge">TIMELINE DEMO</span><button id="sound" aria-pressed="false">Sound: Off</button></div></header>
+<div class="choose"><label>Hero <select id="hero"><option data-rig="0">Ashwarden</option><option data-rig="2">Cinder Witch</option></select></label><label>Encounter <select id="stage"><option value="king">Moss King</option><option value="sprout">Sprout Slime</option><option value="ember">Ember Slime</option></select></label></div><main class="frame"><div class="turnbar"><div class="turnbadge"><span id="turn-counter" class="eyebrow">Battle</span><strong id="turn-phase">Waiting</strong></div><div id="enemy-intent" class="intent">Watch the battle timeline.</div></div><div class="timeline" aria-label="Battle timeline"><div class="timeline-zones" aria-hidden="true"><span>Wait</span><span>Cast</span></div>
+<div class="track-lanes"><div class="timeline-rail" aria-hidden="true"></div><span id="hero-clock" class="clock-token hero-clock" title="Hero">◆</span><span id="slime-clock" class="clock-token slime-clock" title="Slime">●</span></div>
+<div class="timeline-legend"><span>◆ Hero</span><span>● Slime</span></div></div>
+<section class="arena" aria-label="The Hollow Crypt combat arena"><canvas id="arena" width="1000" height="445" aria-label="Side-view fantasy combat arena"></canvas><div class="hud">
 <div class="unit"><div class="row"><span id="heroname">Ashwarden</span><small id="hp"></small></div><div class="track"><i id="health"></i></div><div class="track energy"><i id="focus"></i></div><div class="focus-note">Focus <span id="focus-number">35 / 100</span></div></div>
 <div class="unit enemy"><div class="row"><span id="enemyname">Moss King</span><small id="bhp"></small></div><div class="track"><i id="bosshealth"></i></div></div></div>
 <div id="message" class="callout">Click ground to move. Click the slime to engage.</div><div class="overlay" id="overlay" hidden><div class="dialog"><div class="eyebrow" id="resultLabel"></div><h2 id="result"></h2><p id="detail"></p><button id="again">Fight again</button></div></div></section>
 <div class="actions" aria-label="Combat skills">
-<button class="skill" data-skill="0" aria-keyshortcuts="1"><i class="wash" aria-hidden="true"></i><kbd aria-label="Key 1">1</kbd><span><b>Quick Slash</b><small>15 damage · +16 focus</small></span><span class="cool" aria-hidden="true"></span></button>
-<button class="skill" data-skill="1" aria-keyshortcuts="2"><i class="wash" aria-hidden="true"></i><kbd aria-label="Key 2">2</kbd><span><b id="special-name">Ember Cleave</b><small>56 damage · costs 35 focus</small></span><span class="cool" aria-hidden="true"></span></button>
-<button class="skill" data-skill="2" aria-keyshortcuts="3 Space"><i class="wash" aria-hidden="true"></i><kbd aria-label="Key 3">3</kbd><span><b>Phase Step</b><small>Evade the next attack in place</small></span><span class="cool" aria-hidden="true"></span></button>
-<button class="skill" data-skill="3" aria-keyshortcuts="4"><i class="wash" aria-hidden="true"></i><kbd aria-label="Key 4">4</kbd><span><b>Iron Guard</b><small>Take 2 damage · +35 focus on block</small></span><span class="cool" aria-hidden="true"></span></button>
+<button class="skill" data-skill="0" aria-keyshortcuts="1"><i class="wash" aria-hidden="true"></i><kbd aria-label="Key 1">1</kbd><span><b>Quick Slash</b><small>Fast cast · +16 Focus</small></span><span class="cool" aria-hidden="true"></span></button>
+<button class="skill" data-skill="1" aria-keyshortcuts="2"><i class="wash" aria-hidden="true"></i><kbd aria-label="Key 2">2</kbd><span><b id="special-name">Ember Cleave</b><small>Slow cast · costs 35 Focus</small></span><span class="cool" aria-hidden="true"></span></button>
+<button class="skill" data-skill="2" aria-keyshortcuts="3 Space"><i class="wash" aria-hidden="true"></i><kbd aria-label="Key 3">3</kbd><span><b>Phase Step</b><small>Instant · evade one attack</small></span><span class="cool" aria-hidden="true"></span></button>
+<button class="skill" data-skill="3" aria-keyshortcuts="4"><i class="wash" aria-hidden="true"></i><kbd aria-label="Key 4">4</kbd><span><b>Iron Guard</b><small>Instant · block and gain Focus</small></span><span class="cool" aria-hidden="true"></span></button>
 </div><div class="foot"><div><div class="eyebrow">Quest • The Hollow Crypt</div><p id="quest">Defeat the slime to claim the Cinder Crest.</p></div><button id="reset">Reset fight</button></div></main>
-<section class="notes"><p><b>Choose one action:</b> Press 1–4 or tap a skill. Attackers slide in to strike and return to their marks. <b>Phase Step</b> evades in place.</p></section><span id="announce" class="vis" role="status"></span></div>
+<section class="notes"><p><b>Wait:</b> Both markers advance until your command is ready. <b>Cast:</b> Hit the slime here to cancel its move. The slime can interrupt you too.</p><p><b>Tip:</b> Use <b>1</b> for a quick interrupt or <b>4</b> when the slime is about to hit. No walking.</p></section><span id="announce" class="vis" role="status"></span></div>
 <script>
 'use strict';
 const $=id=>document.getElementById(id), C=$('arena'), g=C.getContext('2d'), W=1000,H=445,Y=351;
@@ -97,36 +112,84 @@ const spec=[{cd:.63,d:.42,hit:.43,range:123,dmg:15},{cd:3.1,d:.78,hit:.53,range:
 let t=0,last=0,dx=0,dz=0,lastDepth=null,p,b,game,target,goal,fx,nums,tip,until,shake,hits,turns,audio=null,muted=true,lastMove=0,freeze=0,rings=[],trail=[],trailId=null,ballistics=[],specialFlare=[],stepEcho=[],duel; 
 const reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 const keys=new Set(), slots=[...document.querySelectorAll('.skill')];
-function reset(){p={hero:Number($('hero').selectedOptions?.[0]?.dataset?.rig??$('hero').selectedIndex),x:355,z:0,pursuit:false,charge:0,gait:0,run:0,pace:0,chain:0,haltAt:-99,hp:120,max:120,focus:35,f:1,a:null,cd:[0,0,0,0],inv:0,guard:0,queued:null,flash:0,blockAt:-100,hitAt:-100,walk:0};const e=enemies[$('stage').value];b={e,x:677,z:0,hp:e.hp,max:e.hp,f:-1,flash:0,hitAt:-100,walk:0,cast:null,next:0,active:false};game='fight';duel={phase:'player',n:0,intent:null,action:null,slide:null,victory:false,defeat:false};target=true;goal=null;fx=[];nums=[];shake=0;freeze=0;rings=[];trail=[];trailId=null;ballistics=[];specialFlare=[];stepEcho=[];hits=0;turns=0;keys.clear();dx=0;dz=0;lastMove=0;lastDepth=null;$('overlay').hidden=true;$('heroname').textContent=$('hero').value;$('special-name').textContent=p.hero===2?'Cinder Spiral':'Ember Cleave';$('enemyname').textContent=e.name;$('quest').textContent='Defeat '+e.name+' to claim '+e.loot+'.';newTurn();hud();}
+function reset(){p={hero:Number($('hero').selectedOptions?.[0]?.dataset?.rig??$('hero').selectedIndex),x:355,z:0,pursuit:false,charge:0,gait:0,run:0,pace:0,chain:0,haltAt:-99,hp:120,max:120,focus:35,f:1,a:null,cd:[0,0,0,0],inv:0,guard:0,queued:null,flash:0,blockAt:-100,hitAt:-100,walk:0};const e=enemies[$('stage').value];b={e,x:677,z:0,hp:e.hp,max:e.hp,f:-1,flash:0,hitAt:-100,walk:0,cast:null,next:0,active:false};game='fight';duel={phase:'clock',n:0,intent:null,action:null,slide:null,victory:false,defeat:false,ward:null,
+   meter:{hero:{state:'wait',v:.57,act:null},enemy:{state:'wait',v:.655,act:null}},enemyStarts:0};target=true;goal=null;fx=[];nums=[];shake=0;freeze=0;rings=[];trail=[];trailId=null;ballistics=[];specialFlare=[];stepEcho=[];hits=0;turns=0;keys.clear();dx=0;dz=0;lastMove=0;lastDepth=null;$('overlay').hidden=true;$('heroname').textContent=$('hero').value;$('special-name').textContent=p.hero===2?'Cinder Spiral':'Ember Cleave';$('enemyname').textContent=e.name;$('quest').textContent='Defeat '+e.name+' to claim '+e.loot+'.';say('Watch the timeline for your next command.',2);hud();}
 function say(s,d=1.8){tip=s;until=t+d;$('message').textContent=s;}
 function end(win){game=win?'win':'lose';goal=null;p.pursuit=false;duel.phase=game;duel.intent=null;duel.slide=null;b.cast=null;$('resultLabel').textContent=win?'Quest complete':'Encounter ended';$('result').textContent=win?'Crypt Cleared':'The Slime Wins';$('detail').textContent=win?'Loot earned: '+b.e.loot+' · +'+b.e.xp+' XP (this run)':'Try Phase Step to evade, or Guard to turn a hit into Focus.';$('overlay').hidden=false;$('quest').textContent=win?'Complete • '+b.e.loot+' claimed • +'+b.e.xp+' XP':'Try again to claim '+b.e.loot+'.';$('announce').textContent=$('result').textContent;if(win)beep(590,.24,'sine',.09);}
-function newTurn(){
- if(game!=='fight')return;
- duel.phase='player';duel.n++;duel.action=null;duel.slide=null;
- p.a=null;p.guard=0;p.inv=0;p.cd.fill(0);b.cast=null;b.walk=0;
- const big=duel.n%3===0||b.hp/b.max<=.32;
- duel.intent={type:'attack',big,x:p.x,z:p.z,r:big?108:71,rz:big?.61:.46,
-   label:big?'Seismic Splat · 35 damage':'Slime Bounce · 24 damage'};
- say('Choose one action. The slime will wait.',2);
+const CAST_LINE=.72, spells=[.30,.96], moveNames=['Quick Slash','Ember Cleave','Phase Step','Iron Guard'];
+const heroName=i=>i===1&&p.hero===2?'Cinder Spiral':moveNames[i];
+function nextEnemyMove(){
+ const e=duel.meter.enemy, big=(duel.enemyStarts+1)%3===0||b.hp/b.max<=.32;
+ return {type:'attack',big,x:p.x,z:p.z,r:big?108:71,rz:big?.61:.46,
+   label:big?'Seismic Splat':'Slime Bounce',cast:big?1.19:b.e===enemies.sprout?.76:.84};
+}
+function waitAgain(actor,v){
+ const m=duel.meter[actor];m.state='wait';m.act=null;m.v=v;m.speed=null;
+}
+function openCommand(){
+ const m=duel.meter.hero;m.v=CAST_LINE;m.state='choose';duel.phase='player';duel.n++;
+ duel.ward=null;p.guard=0;p.inv=0;p.cd.fill(0);
+ say('Choose an action. The timeline is paused.',2.3);
 }
 function act(i){
  if(game!=='fight'||duel.phase!=='player')return;
- if(i===1&&p.focus<35){say('Need 35 focus. Use Quick Slash or block a hit.');return;}
- duel.action=i;duel.phase='hero';p.cd.fill(0);p.a=null;
- if(i<2){
-  const d=Math.sign(b.x-p.x)||1;
-  duel.slide={phase:'in',home:p.x,toward:b.x-d*(i===1?98:81),start:t,d:.23};
-  p.f=d;
- }else animateAction(i);
+ if(i===1&&p.focus<35){say('Need 35 Focus. A quick strike or block builds it.');return;}
+ const m=duel.meter.hero;duel.action=i;duel.phase='clock';p.a=null;p.cd.fill(0);
+ if(i===2||i===3){
+   waitAgain('hero',i===3?.27:.15);duel.ward=i===3?'guard':'evade';
+   if(i===3)p.guard=Infinity;else p.inv=Infinity;
+   burst(p.x,Y-43,i===3?'#ceace9':'#9ce4dc',12,p.z);
+   say(i===3?'Guard ready.':'Phase Step ready.',1.35);return;
+ }
+ m.state='cast';m.act=i;m.speed=(1-CAST_LINE)/spells[i];m.v=CAST_LINE;
+ say(heroName(i)+' is casting.',1.25);
 }
-function enemyTurn(){
- if(game!=='fight')return;
+function beginStrike(i){
+ duel.action=i;duel.phase='hero';
+ const d=Math.sign(b.x-p.x)||1;
+ duel.slide={phase:'in',home:p.x,toward:b.x-d*(i===1?98:81),start:t,d:.23};
+ p.f=d;
+}
+function enemyTurn(plan){
  duel.phase='enemy';
- const plan=duel.intent,duration=plan.big?.83:.65;
+ const duration=plan.big?.65:.49;
  b.cast={...plan,origin:b.x,originZ:b.z,landX:p.x-b.f*42,start:t,end:t+duration,did:false};
- if(duel.action===3)p.guard=b.cast.end+.22;
- if(duel.action===2)p.inv=b.cast.end+.17;
- say(plan.big?'Seismic Splat!':'Slime Bounce!',1.1);
+ p.guard=duel.ward==='guard'?b.cast.end+.20:0;
+ p.inv=duel.ward==='evade'?b.cast.end+.15:0;
+ say(plan.label+'!',1.1);
+}
+function interrupt(actor){
+ const m=duel.meter[actor];if(m.state!=='cast')return false;
+ const was=actor==='hero'?heroName(m.act):m.act.label;
+ const q=actor==='hero'?p:b;
+ waitAgain(actor,actor==='hero'?.36:.33);
+ if(actor==='enemy')duel.intent=null;
+ float(q.x,Y-157,'INTERRUPT','#f8d88a',q.z);
+ $('announce').textContent=was+' interrupted.';
+ say(was+' interrupted!',1.65);
+ return true;
+}
+function tickMeter(dt){
+ // Advance to the first boundary instead of letting the leading actor overshoot it.
+ const m=duel.meter,actors=['hero','enemy'];let left=dt;
+ for(let count=0;left>1e-6&&count<5;count++){
+  const rates={hero:m.hero.state==='cast'?m.hero.speed:(p.hero===2?.45:.43),
+    enemy:m.enemy.state==='cast'?m.enemy.speed:(b.e===enemies.sprout?.36:b.e===enemies.ember?.39:.37)};
+  const timeTo=k=>Math.max(0,((m[k].state==='cast'?1:CAST_LINE)-m[k].v)/rates[k]);
+  const a=timeTo('hero')<=timeTo('enemy')?'hero':'enemy',edge=timeTo(a),step=Math.min(left,edge);
+  for(const k of actors)m[k].v=clamp(m[k].v+step*rates[k],0,1);
+  left-=step;if(edge>step+1e-7)return;
+  const actor=m[a];
+  if(actor.state==='wait'){
+   actor.v=CAST_LINE;
+   if(a==='hero'){openCommand();return;}
+   const move=nextEnemyMove();duel.enemyStarts++;duel.intent=move;actor.state='cast';actor.act=move;actor.speed=(1-CAST_LINE)/move.cast;
+  }else if(actor.state==='cast'){
+   actor.v=1;actor.state='resolve';
+   if(a==='hero')beginStrike(actor.act);else enemyTurn(actor.act);
+   return;
+  }else return;
+ }
 }
 function animateAction(i){if(game==='win'||game==='lose'||p.cd[i]>t)return;if(p.a){p.queued=i;return;}const s=spec[i],d=Math.sign(b.x-p.x)||p.f;if(i<2&&separation(b,p)>s.range)return;if(i===1&&p.focus<35){say('Need 35 focus. Land a slash or block a hit.');return;}goal=null;if(i<2)p.f=d;
 p.cd[i]=t+s.cd;p.a={i,start:t,land:false,variant:i===0?p.chain++%3:0,fromRun:i===0&&t-p.haltAt<.23};
@@ -209,10 +272,11 @@ if(heavy){
  rings.push({x:b.x,y:Y+4,w:witch?107:86,rz:.47,z:b.z,age:0,d:.44,c});
  if(witch)beep(480,.29,'sine',.065,104);
 }
-beep(heavy?100:155,.15,'triangle',.13,52);if(!b.hp)duel.victory=true;}
-function enemyHit(){const c=b.cast;if(!c)return;burst(c.x,Y-8,'#b3a78b',c.big?36:14,castDepth(c));rings.push({x:c.x,y:Y+7,w:c.r,rz:castWidth(c),z:castDepth(c),age:0,d:.43,c:c.big?'#ed8166':'#deab7e'});shake=c.big?7:4;if(c.big)launchPhysics(c.x,castDepth(c),13,'slime',b.f);beep(79,.28,'triangle',.14,35);if(!castContains(c,p))return;if(p.inv>t){float(p.x,Y-124,'EVADE','#8ef4de',p.z);return;}const guard=p.guard>t,hit=guard?2:(c.big?35:24);p.hp=Math.max(0,p.hp-hit);p.flash=t+.23;if(!guard)p.hitAt=t;else{p.blockAt=t;launchPhysics(p.x+p.f*20,p.z,55,'guard',-p.f);freeze=Math.max(freeze,.045);burst(p.x+p.f*25,Y-64,'#e7caff',17,p.z);}float(p.x,Y-119,guard?'BLOCK':'−'+hit,guard?'#e0c3ff':'#ffa391',p.z);if(guard){p.focus=Math.min(100,p.focus+35);say('Blocked! +35 focus');}if(!p.hp)duel.defeat=true;}
-function update(){
+beep(heavy?100:155,.15,'triangle',.13,52);if(!b.hp)duel.victory=true;else interrupt('enemy');}
+function enemyHit(){const c=b.cast;if(!c)return;burst(c.x,Y-8,'#b3a78b',c.big?36:14,castDepth(c));rings.push({x:c.x,y:Y+7,w:c.r,rz:castWidth(c),z:castDepth(c),age:0,d:.43,c:c.big?'#ed8166':'#deab7e'});shake=c.big?7:4;if(c.big)launchPhysics(c.x,castDepth(c),13,'slime',b.f);beep(79,.28,'triangle',.14,35);if(!castContains(c,p))return;if(p.inv>t){float(p.x,Y-124,'EVADE','#8ef4de',p.z);return;}const guard=p.guard>t,hit=guard?2:(c.big?35:24);p.hp=Math.max(0,p.hp-hit);p.flash=t+.23;if(!guard)p.hitAt=t;else{p.blockAt=t;launchPhysics(p.x+p.f*20,p.z,55,'guard',-p.f);freeze=Math.max(freeze,.045);burst(p.x+p.f*25,Y-64,'#e7caff',17,p.z);}float(p.x,Y-119,guard?'BLOCK':'−'+hit,guard?'#e0c3ff':'#ffa391',p.z);if(guard){p.focus=Math.min(100,p.focus+35);say('Blocked! +35 focus');}if(!p.hp)duel.defeat=true;else if(!guard)interrupt('hero');}
+function update(dt){
  if(game!=='fight'||duel.phase==='player')return;
+ if(duel.phase==='clock'){tickMeter(dt);return;}
  if(duel.phase==='hero'){
   const slide=duel.slide;
   if(slide&&slide.phase!=='strike'){
@@ -220,21 +284,19 @@ function update(){
     p.x=slide.phase==='in'?mix(slide.home,slide.toward,ease(f)):mix(slide.toward,slide.home,ease(f));
     if(f<1)return;
     if(slide.phase==='in'){slide.phase='strike';scuff(p.x+p.f*9,p.z,5,p.f);animateAction(duel.action);}
-    else{duel.slide=null;if(duel.victory)end(true);else enemyTurn();return;}
+    else{duel.slide=null;if(duel.victory)end(true);else{waitAgain('hero',.12);duel.phase='clock';}return;}
   }
-  const a=p.a;if(!a){enemyTurn();return;}
+  const a=p.a;if(!a){waitAgain('hero',.12);duel.phase='clock';return;}
   const d=spec[a.i],f=clamp((t-a.start)/d.d,0,1);
   if(a.i<2&&!a.land&&f>=d.hit){a.land=true;if(a.i===1&&p.hero===0)scuff(p.x+p.f*36,p.z,10,p.f);damageBoss(a);}
-  if(f>=1){
-   p.a=null;
-   if(slide){slide.phase='out';slide.start=t;slide.d=.22;}
-   else enemyTurn();
-  }
+  if(f>=1){p.a=null;slide.phase='out';slide.start=t;slide.d=.22;}
   return;
  }
  if(duel.phase==='enemy'&&b.cast){
-  if(t>=b.cast.end&&!b.cast.did){b.cast.did=true;enemyHit();}
-  if(t>=b.cast.end+.43){if(duel.defeat)end(false);else newTurn();}
+  if(t>=b.cast.end&&!b.cast.did){b.cast.did=true;enemyHit();duel.ward=null;}
+  if(t>=b.cast.end+.43){
+   if(duel.defeat)end(false);else{b.cast=null;p.guard=0;p.inv=0;duel.intent=null;waitAgain('enemy',.10);duel.phase='clock';}
+  }
  }
 }
 function poly(a,fill,stroke='#24192b',w=2){g.beginPath();g.moveTo(a[0],a[1]);for(let i=2;i<a.length;i+=2)g.lineTo(a[i],a[i+1]);g.closePath();if(fill){g.fillStyle=fill;g.fill();}if(stroke){g.lineWidth=w;g.strokeStyle=stroke;g.stroke();}}
@@ -527,7 +589,7 @@ function slimeZ(){const c=b.cast;if(!c)return b.z;const phase=clamp((t-c.start)/
 function paintAtDepth(x,z,draw){const s=depthScale(z);g.save();g.translate(projectX(x,z),groundY(z));g.scale(s,s);g.translate(-x,-Y);draw();g.restore();}
 function draw(dt){g.clearRect(0,0,W,H);g.drawImage(paint,0,0);g.save();shake=Math.max(0,shake-dt*61);if(shake&&!reduced)g.translate(Math.sin(t*121)*shake,Math.cos(t*153)*shake/3);
 for(let j=0;j<24;j++){const x=(j*137+t*(7+j%4))%W,y=304-((j*31+t*12)%186),a=.22+Math.sin(t*4+j)*.14;ell(x,y,j%5?1:2,1,'rgba(252,173,117,'+a+')');}
-if(duel.phase==='player'&&duel.intent?.type==='attack'){
+if(!b.cast&&duel.meter.enemy.state==='cast'&&duel.intent?.type==='attack'){
  const c=duel.intent,z=castDepth(c),x=projectX(c.x,z),y=groundY(z)+5,rx=c.r*depthScale(z),ry=castWidth(c)*zPixels;
  ell(x,y,rx,ry,'#b4525840');g.save();g.setLineDash([5,5]);g.beginPath();g.ellipse(x,y,rx,ry,0,0,Math.PI*2);
  g.strokeStyle='#dd8d7866';g.lineWidth=1.6;g.stroke();g.restore();
@@ -552,16 +614,21 @@ if(p.z>=bz){enemy();hero();}else{hero();enemy();}drawTrail();drawBallistics(fals
 for(const f of fx){f.life-=dt;f.x+=f.dx*dt;f.y+=f.dy*dt;f.dy+=250*dt;g.globalAlpha=clamp(f.life*3,0,1);ell(f.x,f.y,f.s,f.s*.66,f.c);}fx=fx.filter(f=>f.life>0);g.globalAlpha=1;
 for(const n of nums){n.life-=dt;n.y-=dt*37;g.globalAlpha=clamp(n.life*3,0,1);g.font='23px "Fell Display", Georgia, serif';g.textAlign='center';g.lineWidth=4;g.strokeStyle='#211727';g.strokeText(n.s,n.x,n.y);g.fillStyle=n.c;g.fillText(n.s,n.x,n.y);}nums=nums.filter(n=>n.life>0);g.restore();g.globalAlpha=1;}
 function hud(){$('hp').textContent=p.hp+' / '+p.max;$('bhp').textContent=b.hp+' / '+b.max;$('health').style.width=p.hp/p.max*100+'%';$('bosshealth').style.width=b.hp/b.max*100+'%';$('focus').style.width=p.focus+'%';
-const phases={player:'Your turn',hero:'Your action',enemy:'Enemy turn',win:'Victory',lose:'Defeat'};
-const label='Round '+duel.n, phase=phases[duel.phase];
-const hint=duel.intent?'Next: '+duel.intent.label:duel.phase==='win'?'Loot secured.':duel.phase==='lose'?'The slime holds the crypt.':'';
+const phases={clock:'Timeline running',player:'Choose an action',hero:'Hero strikes',enemy:'Slime strikes',win:'Victory',lose:'Defeat'};
+const label=duel.n?'Command '+duel.n:'Battle', phase=phases[duel.phase];
+const m=duel.meter;
+const hint=duel.phase==='win'?'Loot secured.':duel.phase==='lose'?'The slime holds the crypt.':
+ [m.hero.state==='cast'?'Hero: '+heroName(m.hero.act):'',duel.ward==='guard'?'Guard ready':duel.ward==='evade'?'Evade ready':'',duel.intent?'Slime: '+duel.intent.label+(m.enemy.state==='cast'?' casting':''):'Slime is waiting'].filter(Boolean).join(' · ');
+for(const [name,k] of [['hero-clock','hero'],['slime-clock','enemy']]){
+ const el=$(name);el.style.left=(1.75+m[k].v*96.5)+'%';el.setAttribute('data-state',m[k].state);el.title=k+': '+m[k].state;
+}
 const set=(id,x)=>{const e=$(id);if(e.textContent!==x)e.textContent=x;};
 set('focus-number',Math.floor(p.focus)+' / 100');set('turn-counter',label);set('turn-phase',phase);set('enemy-intent',hint);$('turn-phase').parentElement?.parentElement?.setAttribute('data-phase',duel.phase);
 slots.forEach((el,i)=>{const unavailable=duel.phase!=='player'||(i===1&&p.focus<35);
  el.querySelector('.wash').style.height=duel.phase==='hero'&&duel.action===i?'70%':'0%';
  el.setAttribute('aria-disabled',String(unavailable));el.querySelector('.cool').textContent='';
 });
-if(until<t&&tip!==null){tip=null;$('message').textContent=duel.phase==='player'?'Your turn. Choose a skill.':duel.phase==='enemy'?'Enemy turn.':'';}
+if(until<t&&tip!==null){tip=null;$('message').textContent=duel.phase==='player'?'Choose a skill. The timeline is paused.':duel.phase==='enemy'?'Enemy strike.':'';}
 }
 function loop(ms){const dt=last?clamp((ms-last)/1000,0,.033):0;last=ms;const hold=!reduced&&freeze>0;freeze=Math.max(0,freeze-dt);if(!hold){t+=dt;update(dt);}draw(dt);hud();requestAnimationFrame(loop);}
 document.addEventListener('keydown',e=>{
