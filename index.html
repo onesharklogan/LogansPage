@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="emberwatch-build" content="dungeon-6"><title>Emberwatch • The Hollow Crypt</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="emberwatch-build" content="dungeon-7"><title>Emberwatch • The Hollow Crypt</title>
 <link rel="preload" href="./fonts/fell-english-sc.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face{font-family:"Fell Display";src:url("./fonts/fell-english-sc.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap;}
@@ -170,6 +170,8 @@ body[data-mode=run] .lane-time{font-variant-numeric:tabular-nums}
  header .commands{flex:0 0 auto}header #sound{font-size:13px;padding:6px 7px;white-space:nowrap}
 }
 
+#loot-title:focus-visible{outline:2px solid #f5c27b;outline-offset:3px;border-radius:2px;width:max-content;max-width:100%}
+
 </style>
 <div class="wrap"><header><div class="brand"><div class="seal" aria-hidden="true"><span>✦</span></div><div><div class="eyebrow" id="brand-caption">The Hollow Crypt • Expedition</div><h1>Emberwatch</h1></div></div><div class="commands"><span class="badge" id="mode-badge">Dungeon Run</span><button id="sound" aria-pressed="false">Sound: Off</button></div></header>
 <div class="choose"><label>Mode <select id="mode"><option value="run">Dungeon Run</option><option value="duel">Practice Duel</option></select></label><label>Hero <select id="hero"><option data-rig="0">Ashwarden</option><option data-rig="2">Cinder Witch</option></select></label><label>Encounter <select id="stage"><option value="king">Moss King</option><option value="sprout">Sprout Slime</option><option value="ember">Ember Slime</option></select></label></div><main class="frame"><section class="route run-only" aria-label="Dungeon route"><div><span class="eyebrow">Expedition</span><strong id="run-room">The Root Gate</strong></div><ol class="wave-nodes"><li id="wave-0" title="The Root Gate">I</li><li id="wave-1" title="The Oath Hall">II</li><li id="wave-2" title="The Lantern Vault">III</li></ol><div class="run-gems" aria-label="Ember gems"><span class="eyebrow">Ember gems</span><div><i id="gem-0"></i><i id="gem-1"></i><i id="gem-2"></i><i id="gem-3"></i><i id="gem-4"></i><b id="run-gem-count">2 / 5</b></div></div></section>
@@ -181,7 +183,7 @@ body[data-mode=run] .lane-time{font-variant-numeric:tabular-nums}
 <div class="unit"><div class="row"><span id="heroname">Ashwarden</span><small id="hp"></small></div><div class="track"><i id="health"></i></div><div class="track energy"><i id="focus"></i></div><div class="focus-note">Focus <span id="focus-number">35 / 100</span></div></div>
 <div class="unit enemy"><div class="row"><span id="enemyname">Moss King</span><small id="bhp"></small></div><div class="track"><i id="bosshealth"></i></div></div></div>
 <div id="message" class="callout">Watch the timeline for your next command.</div><div class="overlay" id="overlay" hidden><div class="dialog"><div class="eyebrow" id="resultLabel"></div><h2 id="result"></h2><p id="detail"></p><div class="run-only" id="victory-gear"><span class="eyebrow">Final Loadout</span><div><span id="victory-mantle"></span><span id="victory-chest"></span><span id="victory-crown"></span></div></div><button id="again">Fight again</button></div></div></section>
-<section id="run-loot" class="loot-yard run-only" aria-label="Armor sorting" hidden><div class="eyebrow">The Spoils</div><h2 id="loot-title">Sort your loot</h2><p id="loot-copy"></p><p id="loot-pair"></p><div class="loot-slots" aria-label="Armor slot"><button class="loot-slot" type="button" data-slot="mantle">Mantle</button><button class="loot-slot" type="button" data-slot="chest">Chest</button><button class="loot-slot" type="button" data-slot="crown">Crown</button></div><div class="loot-fan">
+<section id="run-loot" class="loot-yard run-only" aria-label="Armor sorting" hidden><div class="eyebrow">The Spoils</div><h2 id="loot-title" tabindex="-1">Sort your loot</h2><p id="loot-copy"></p><p id="loot-pair"></p><div class="loot-slots" aria-label="Armor slot"><button class="loot-slot" type="button" data-slot="mantle">Mantle</button><button class="loot-slot" type="button" data-slot="chest">Chest</button><button class="loot-slot" type="button" data-slot="crown">Crown</button></div><div class="loot-fan">
 <button type="button" class="loot-piece" data-gear="grave"><span aria-hidden="true">✦</span><b></b><small></small></button>
 <button type="button" class="loot-piece" data-gear="ember"><span aria-hidden="true">◆</span><b></b><small></small></button>
 <button type="button" class="loot-piece" data-gear="moon"><span aria-hidden="true">☾</span><b></b><small></small></button>
@@ -1253,7 +1255,11 @@ const cryptBestiary={
 };
 const RHOME=270, RCAST=.66, GEMMAX=5;
 const runActive=()=>document.body?.getAttribute?.('data-mode')==='run';
-let crypt=null;
+let crypt=null, cryptKeyboard=false;
+document.addEventListener('keydown',e=>{
+ if(!e.altKey&&!e.ctrlKey&&!e.metaKey&&/^(Tab|Enter| |[1-5])$/.test(e.key))cryptKeyboard=true;
+},true);
+document.addEventListener('pointerdown',()=>{cryptKeyboard=false;},true);
 const cryptFrameState={draw:0,hud:0,key:null};
 function cryptFrame(dt){
  const a=cryptFrameState,quiet=crypt.phase==='choose'||crypt.phase==='reward'||crypt.phase==='win'||crypt.phase==='lose';
@@ -1335,6 +1341,10 @@ function cryptEvents(dt){
    if(f){cryptBeginFoe(f);continue;}
    m.state='choose';m.v=RCAST;crypt.phase='choose';crypt.commands++;crypt.pulsed=false;
    $('announce').textContent='Command '+crypt.commands+'. Choose a skill. '+cryptThreat().label;
+   if(crypt.restoreTargetFocus){
+    crypt.restoreTargetFocus=false;
+    if(cryptKeyboard&&document.activeElement===document.body)$('run-lane-1')?.focus?.();
+   }
    return;
   }
   if(f)cryptStartFoe(f);
@@ -1569,6 +1579,8 @@ function cryptOpenLoot(){
  $('run-loot').hidden=false;
  cryptBuildSalvage();cryptLootReady();
  cryptGearSlot(crypt.slot);
+ $('announce').textContent='Chamber cleared. '+$('loot-title').textContent+'.';
+ if(cryptKeyboard)$('loot-title')?.focus?.();
 }
 function cryptGearSlot(slot){
  if(crypt.phase!=='reward'||!cryptPieces.slice(0,crypt.wave+1).includes(slot))return;
@@ -1607,7 +1619,7 @@ function cryptContinue(){
  if(crypt.wave<2){crypt.stock.push(crypt.salvage);crypt.salvage=null;cryptBuildSatchel();}
  $('run-loot').hidden=true;
  if(crypt.wave===2){cryptEnd(true);return;}
- crypt.phase='travel';crypt.stamp=t;p.gait=0;cryptClearFX();
+ crypt.restoreTargetFocus=cryptKeyboard;crypt.phase='travel';crypt.stamp=t;p.gait=0;cryptClearFX();
 }
 function cryptVisualGear(piece){
  if(!runActive()||!crypt)return null;
