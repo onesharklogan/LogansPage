@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="emberwatch-build" content="duel-polish-1"><title>Emberwatch • The Hollow Crypt</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="emberwatch-build" content="dungeon-1"><title>Emberwatch • The Hollow Crypt</title>
 <link rel="preload" href="./fonts/fell-english-sc.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face{font-family:"Fell Display";src:url("./fonts/fell-english-sc.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap;}
@@ -76,22 +76,77 @@ h1{font:400 clamp(29px,4.6vw,54px)/.90 var(--title-face);letter-spacing:.025em;c
 @media(max-width:660px){.turnbar .intent{max-width:unset;font-size:13px}.turnbadge strong{font-size:17px}.track-lanes{height:31px}.timeline-legend,.timeline-zones{font-size:12px}}
 @media(max-width:440px){.actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.skill{min-height:54px;padding:5px;gap:3px}.skill b{font-size:15px}.skill kbd{min-width:23px}.choose label{font-size:12px}.callout{max-width:95%;overflow:hidden;text-overflow:ellipsis}}
 @media(prefers-reduced-motion:reduce){.track i,.skill,.clock-token{transition:none!important;animation:none!important}}
+.run-only{display:none!important}body[data-mode="run"] .run-only:not([hidden]){display:revert!important}
+body[data-mode="run"] .duel-only,body[data-mode="run"] .timeline,body[data-mode="run"] .unit.enemy,body[data-mode="run"] .unit .energy,body[data-mode="run"] .focus-note,body[data-mode="run"] .choose label:has(#stage){display:none!important}
+body[data-mode="run"] .route{display:flex!important;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;background:linear-gradient(95deg,#272619,#18201e 60%,#262021);border-bottom:1px solid #554933}
+.route strong{display:block;font:400 21px/1 var(--title-face);margin-top:3px;color:#f6e1b3}
+.wave-nodes{display:flex;align-items:center;list-style:none;padding:0;margin:0;gap:14px}
+.wave-nodes li{display:grid;place-items:center;position:relative;isolation:isolate;width:31px;height:31px;border:1px solid #746447;border-radius:50%;font:15px var(--title-face);color:#b8ac93;background:#181b17}
+.wave-nodes li+li::before{content:"";position:absolute;left:-15px;width:14px;height:1px;background:#746447}
+.wave-nodes li[data-state=active]{color:#fff1ce;border-color:#f4c279;background:#704b2e;box-shadow:0 0 13px #e59a5036}
+.wave-nodes li[data-state=cleared]{color:#d8f5cf;border-color:#a6c997;background:#263e32}
+.run-gems{text-align:right}.run-gems>div{display:flex;align-items:center;gap:6px;margin-top:6px}.run-gems i{display:block;width:11px;height:13px;clip-path:polygon(50% 0,100% 32%,83% 78%,50% 100%,16% 78%,0 32%);background:#6d5b46}.run-gems i[data-full=true]{background:linear-gradient(145deg,#fff2a9 0%,#fbcf79 40%,#d45a3d 73%,#873e37 100%)}.run-gems b{font:13px var(--body-face);white-space:nowrap;margin-left:2px}
+#run-clock{padding:7px 12px 9px;background:#171b16;border-bottom:1px solid #554933}
+.run-clock-head,.run-lane{display:grid;grid-template-columns:minmax(96px,23%) minmax(90px,1fr) minmax(115px,24%);align-items:center;gap:9px;width:100%;text-align:left}
+.run-clock-head{font:13px var(--title-face);color:#d7c4a5;margin-bottom:5px;padding:0 7px}
+.run-clock-head div{display:grid;grid-template-columns:66% 34%}.run-clock-head div span+span{color:#f0b3a0;padding-left:5px;border-left:1px solid #b08668}
+.run-lane{padding:2px 7px;margin-top:3px;min-height:28px;border-radius:5px;background:#22271f;border:1px solid #42453a;font:15px var(--body-face);color:#e3d7bf}
+.run-lane[aria-pressed=true]{background:#332c1f;border-color:#cfa369}
+.run-lane[data-state=dead]{opacity:.52}.lane-name{color:var(--foe-ink);font-family:var(--title-face)}.lane-time{font-variant-numeric:tabular-nums;line-height:1.1}.run-lane[data-steeled=true] .lane-time{color:#ffdb96}
+.lane-rail{position:relative;height:12px;min-width:0;background:linear-gradient(90deg,#3b3a2a 0%,#353629 65.4%,#a87856 65.5%,#a87856 66.5%,#4e3028 66.6%);border-radius:4px}
+.lane-rail i{position:absolute;inset:0 auto 0 0;background:var(--foe-ink);opacity:.17;border-radius:3px}
+.lane-rail b{position:absolute;transform:translateX(-50%);top:-2px;color:var(--foe-ink);font:16px/1 Georgia,serif;text-shadow:0 1px 3px #000}
+.run-lane[data-state=cast] .lane-rail b,.run-lane[data-state=choose] .lane-rail b{text-shadow:0 0 8px currentColor,0 1px 3px #000}
+body[data-mode="run"] .actions{grid-template-columns:repeat(5,minmax(0,1fr))}
+body[data-mode="run"] .skill small{display:block;font-size:12px;line-height:1.1}
+body[data-mode="run"] .skill .pulse-key{color:#bce7ff;border-color:#77a8bb}
+.run-notes b{color:#f1d497}#run-loadout{color:#d5be90}
+#run-loot{padding:12px 14px;background:linear-gradient(135deg,#2d2a1e,#1d211a);border-block:1px solid #6b5b42}
+#run-loot h2{font:25px/1 var(--title-face);margin:5px 0;color:#ffe4b1}#run-loot p{margin:4px 0 9px;color:#d7cbb4}
+.loot-fan{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.loot-piece{text-align:left;min-height:62px;padding:7px;background:#25271f;color:var(--gear-ink);font:17px var(--title-face)}
+.loot-piece span{margin-right:5px;font-size:23px;vertical-align:middle}.loot-piece small{display:block;margin-top:3px;font:13px var(--body-face);color:#e3d4bf}.loot-piece[aria-pressed=true]{border-color:var(--gear-ink);background:#313025}
+#gear-confirm{margin-top:9px;min-height:36px;padding:6px 10px;font:16px var(--title-face);border-color:#ad8c54}#gear-confirm:disabled{opacity:.54}
+@media(max-width:650px){
+ body[data-mode="run"] .route{padding:8px 7px;gap:5px}.route strong{font-size:16px}.wave-nodes{gap:6px}.wave-nodes li{width:23px;height:23px}.wave-nodes li+li::before{left:-7px;width:6px}.run-gems>div{gap:3px}.run-gems i{width:8px;height:10px}
+ #run-clock{padding:5px 4px}.run-clock-head,.run-lane{grid-template-columns:minmax(79px,27%) 1fr minmax(97px,31%);gap:4px}.run-lane{min-height:34px;font-size:12px;padding:3px 4px}.run-clock-head{font-size:11px;line-height:1.15;padding:0 3px}
+ body[data-mode=run] .actions{grid-template-columns:repeat(3,minmax(0,1fr))}.loot-piece{font-size:14px}.loot-piece small{font-size:12px}.arena .hud{font-size:10px}
+}
+body[data-mode="run"] .skill.run-only:not([hidden]){display:flex!important}
+.loot-slots{display:flex;gap:6px;margin-bottom:7px}.loot-slot{font:13px var(--title-face);padding:4px 8px}.loot-slot[aria-pressed=true]{color:#ffe2a0;border-color:#b89767}
+#gear-continue{min-height:36px;padding:6px 10px;font:16px var(--title-face);border-color:#ad8c54;background:#3d3827}
+#gear-continue:disabled{opacity:.45}
+body[data-mode="run"] .route.run-only:not([hidden]){display:flex!important}
+@media(max-width:650px){
+ .route .eyebrow{font-size:9px;letter-spacing:.10em}.route strong{font-size:16px;max-width:18ch}.wave-nodes li{font-size:13px}.route .run-gems{flex-shrink:0}
+ body[data-mode="run"] .callout{white-space:normal;max-width:96%;width:max-content;line-height:1.05;padding:4px 6px;text-align:center}
+ body[data-mode="run"] .arena .hud .row{gap:4px}
+}
+
 </style>
 <div class="wrap"><header><div class="brand"><div class="seal" aria-hidden="true"><span>✦</span></div><div><div class="eyebrow">The Hollow Crypt • Timeline duel</div><h1>Emberwatch</h1></div></div><div class="commands"><span class="badge">TIMELINE DEMO</span><button id="sound" aria-pressed="false">Sound: Off</button></div></header>
-<div class="choose"><label>Hero <select id="hero"><option data-rig="0">Ashwarden</option><option data-rig="2">Cinder Witch</option></select></label><label>Encounter <select id="stage"><option value="king">Moss King</option><option value="sprout">Sprout Slime</option><option value="ember">Ember Slime</option></select></label></div><main class="frame"><div class="turnbar"><div class="turnbadge"><span id="turn-counter" class="eyebrow">Battle</span><strong id="turn-phase">Waiting</strong></div><div class="intent-stack"><span id="hero-intent" class="intent">Hero is waiting.</span><span id="enemy-intent" class="intent">Slime is waiting.</span></div></div><div class="timeline" role="group" aria-label="Battle timeline" aria-describedby="timeline-help"><div class="timeline-zones" aria-hidden="true"><span>Wait</span><span>Cast</span></div>
+<div class="choose"><label>Mode <select id="mode"><option value="run">Dungeon Run</option><option value="duel">Practice Duel</option></select></label><label>Hero <select id="hero"><option data-rig="0">Ashwarden</option><option data-rig="2">Cinder Witch</option></select></label><label>Encounter <select id="stage"><option value="king">Moss King</option><option value="sprout">Sprout Slime</option><option value="ember">Ember Slime</option></select></label></div><main class="frame"><section class="route run-only" aria-label="Dungeon route"><div><span class="eyebrow">Expedition</span><strong id="run-room">The Root Gate</strong></div><ol class="wave-nodes"><li id="wave-0" title="The Root Gate">I</li><li id="wave-1" title="The Oath Hall">II</li><li id="wave-2" title="The Lantern Vault">III</li></ol><div class="run-gems" aria-label="Ember gems"><span class="eyebrow">Ember gems</span><div><i id="gem-0"></i><i id="gem-1"></i><i id="gem-2"></i><i id="gem-3"></i><i id="gem-4"></i><b id="run-gem-count">2 / 5</b></div></div></section>
+<div class="turnbar"><div class="turnbadge"><span id="turn-counter" class="eyebrow">Battle</span><strong id="turn-phase">Waiting</strong></div><div class="intent-stack"><span id="hero-intent" class="intent">Hero is waiting.</span><span id="enemy-intent" class="intent">Slime is waiting.</span></div></div><div class="timeline" role="group" aria-label="Battle timeline" aria-describedby="timeline-help"><div class="timeline-zones" aria-hidden="true"><span>Wait</span><span>Cast</span></div>
 <div class="track-lanes" aria-hidden="true"><div class="timeline-rail" aria-hidden="true"></div><span id="hero-clock" class="clock-token hero-clock" title="Hero">◆</span><span id="slime-clock" class="clock-token slime-clock" title="Slime">●</span></div>
 <div class="timeline-legend" aria-hidden="true"><span>◆ Hero</span><span>● Slime</span></div></div>
+<section id="run-clock" class="run-only" aria-label="Combat timeline"><div class="run-clock-head"><span id="run-selected">Target: Sprout Slime</span><div aria-hidden="true"><span>Wait</span><span>Cast</span></div><span>Intent / time to act</span></div><div id="run-lanes"></div></section>
 <section class="arena" aria-label="The Hollow Crypt combat arena"><canvas id="arena" width="1000" height="445" aria-label="Side-view fantasy combat arena"></canvas><div class="hud">
 <div class="unit"><div class="row"><span id="heroname">Ashwarden</span><small id="hp"></small></div><div class="track"><i id="health"></i></div><div class="track energy"><i id="focus"></i></div><div class="focus-note">Focus <span id="focus-number">35 / 100</span></div></div>
 <div class="unit enemy"><div class="row"><span id="enemyname">Moss King</span><small id="bhp"></small></div><div class="track"><i id="bosshealth"></i></div></div></div>
 <div id="message" class="callout">Watch the timeline for your next command.</div><div class="overlay" id="overlay" hidden><div class="dialog"><div class="eyebrow" id="resultLabel"></div><h2 id="result"></h2><p id="detail"></p><button id="again">Fight again</button></div></div></section>
+<section id="run-loot" class="loot-yard run-only" aria-label="Armor sorting" hidden><div class="eyebrow">The Spoils</div><h2 id="loot-title">Sort your loot</h2><p id="loot-copy"></p><div class="loot-slots" aria-label="Armor slot"><button class="loot-slot" type="button" data-slot="mantle">Mantle</button><button class="loot-slot" type="button" data-slot="chest">Chest</button><button class="loot-slot" type="button" data-slot="crown">Crown</button></div><div class="loot-fan">
+<button type="button" class="loot-piece" data-gear="grave"><span aria-hidden="true">✦</span><b></b><small></small></button>
+<button type="button" class="loot-piece" data-gear="ember"><span aria-hidden="true">◆</span><b></b><small></small></button>
+<button type="button" class="loot-piece" data-gear="moon"><span aria-hidden="true">☾</span><b></b><small></small></button>
+</div><button type="button" id="gear-confirm" disabled>Equip chosen piece</button> <button type="button" id="gear-continue" disabled>Continue →</button></section>
 <div class="actions" aria-label="Combat skills">
-<button class="skill" data-skill="0" aria-keyshortcuts="1"><i class="wash" aria-hidden="true"></i><kbd aria-label="Key 1">1</kbd><span><b>Quick Slash</b><small>Fast cast · +16 Focus</small></span><span class="cool" aria-hidden="true"></span></button>
+<button class="skill" data-skill="0" aria-keyshortcuts="1"><i class="wash" aria-hidden="true"></i><kbd aria-label="Key 1">1</kbd><span><b>Quick Slash</b><small id="run-quick-help">Fast cast · +16 Focus</small></span><span class="cool" aria-hidden="true"></span></button>
 <button class="skill" data-skill="1" aria-keyshortcuts="2"><i class="wash" aria-hidden="true"></i><kbd aria-label="Key 2">2</kbd><span><b id="special-name">Ember Cleave</b><small id="special-help">Slow cast · costs 35 Focus</small></span><span class="cool" aria-hidden="true"></span></button>
-<button class="skill" data-skill="2" aria-keyshortcuts="3 Space"><i class="wash" aria-hidden="true"></i><kbd aria-label="Key 3">3</kbd><span><b>Phase Step</b><small>Instant · evade one attack</small></span><span class="cool" aria-hidden="true"></span></button>
-<button class="skill" data-skill="3" aria-keyshortcuts="4"><i class="wash" aria-hidden="true"></i><kbd aria-label="Key 4">4</kbd><span><b>Iron Guard</b><small>Instant · block and gain Focus</small></span><span class="cool" aria-hidden="true"></span></button>
-</div><div class="foot"><div><div class="eyebrow">Quest • The Hollow Crypt</div><p id="quest">Defeat the slime to claim the Cinder Crest.</p></div><button id="reset">Reset fight</button></div></main>
-<section class="notes"><p id="timeline-help"><b>Wait:</b> Both markers advance until your command is ready. <b>Cast:</b> Hit the slime here to cancel its move. The slime can interrupt you too. After two interrupts, its next cast is Steeled and cannot be canceled.</p><p><b>Tip:</b> Use <b>1</b> for a quick interrupt or <b>4</b> when the slime is about to hit. No walking.</p></section><span id="announce" class="vis" role="status"></span></div>
+<button class="skill" data-skill="2" aria-keyshortcuts="3 Space"><i class="wash" aria-hidden="true"></i><kbd aria-label="Key 3">3</kbd><span><b>Phase Step</b><small id="run-evade-help">Instant · evade one attack</small></span><span class="cool" aria-hidden="true"></span></button>
+<button class="skill" data-skill="3" aria-keyshortcuts="4"><i class="wash" aria-hidden="true"></i><kbd aria-label="Key 4">4</kbd><span><b>Iron Guard</b><small id="run-guard-help">Instant · block and gain Focus</small></span><span class="cool" aria-hidden="true"></span></button>
+<button class="skill run-only" data-skill="4" aria-keyshortcuts="5"><i class="wash" aria-hidden="true"></i><kbd class="pulse-key" aria-label="Key 5">5</kbd><span><b>Gem Pulse</b><small id="run-pulse-help">1 gem · delay target</small></span><span class="cool" aria-hidden="true"></span></button>
+</div><div class="foot"><div><div class="eyebrow">Quest • The Hollow Crypt</div><p id="quest">Defeat the slime to claim the Cinder Crest.</p><p class="run-only" id="run-loadout"></p></div><button id="reset">Reset fight</button></div></main>
+<section class="notes run-only run-notes"><p><b>Target:</b> select a foe on the timeline or in the arena. <b>Cast:</b> beat the target’s timer to interrupt it. After two interrupts, that foe’s next cast is Steeled. <b>Gems:</b> earn them from quick interrupts and blocks. Spend them on your special or a Gem Pulse; Pulse delays one foe without using your turn.</p></section><section class="notes duel-only"><p id="timeline-help"><b>Wait:</b> Both markers advance until your command is ready. <b>Cast:</b> Hit the slime here to cancel its move. The slime can interrupt you too. After two interrupts, its next cast is Steeled and cannot be canceled.</p><p><b>Tip:</b> Use <b>1</b> for a quick interrupt or <b>4</b> when the slime is about to hit. No walking.</p></section><span id="announce" class="vis" role="status"></span></div>
 <script>
 'use strict';
 const $=id=>document.getElementById(id), C=$('arena'), g=C.getContext('2d'), W=1000,H=445,Y=351;
@@ -600,20 +655,21 @@ if(ground){
 g.rotate(lean);g.scale(turn,1);
 if(p.hero===2){g.save();g.rotate(-.18);armorArt(2,2,[-24,-18,44,52]);g.restore();}
 const pfit=byClass(),c=Math.sin(t*6)*5+walk*8+stride*11+(locomotion?Math.sin(o.gait*Math.PI*2-.6)*o.run*14-o.charge*12:0)+(ground?kf(progress,[[0,0],[.45,9],[.59,-13],[.72,-25],[.86,-8],[1,0]]):0);g.save();g.translate(-11,-44);g.rotate(-c*.016);g.translate(11,44);
-const cloakRendered=armorArt(2,p.hero,pfit.cloth);
+const coat=cryptVisualGear('mantle');const cloakRendered=(coat&&typeof drawCryptGear==='function'&&drawCryptGear(g,{piece:'mantle',set:coat,hero:p.hero,x:pfit.cloth[0],y:pfit.cloth[1],w:pfit.cloth[2],h:pfit.cloth[3],time:t}))||armorArt(2,p.hero,pfit.cloth);
 if(!cloakRendered){poly([-13,-49,-28,-42,-44+c,-17,-44+c,18,-27+c,12,-13,22,-6,-11,2,-42],pal.cape,edge);poly([-23,-40,-35+c,-3,-40+c,14,-25+c,7,-13,-24],pal.trim,null);for(let j=0;j<5;j++)line(-21+c*.25,-30+j*7,-35+c*.8,-22+j*8,'#221c1ba8',1.2);
 }
 g.restore();
 limb(-15,-43,rear+walk*.31,-.49,19,17,armor,edge,false,()=>{if(p.hero===0){poly([-7,-12,18,-11,19,10,3,22,-10,9],light,edge);poly([-4,-7,13,-6,14,8,3,17,-6,7],armor,edge);line(2,-3,7,10,glow,2);}if(p.hero===1)blade(false,false);});
 if(!armorArt(1,p.hero,pfit.torso)){poly([-14,-9,-23,-38,-14,-54,13,-55,24,-39,15,-12,12,6,-13,7],armor,edge);poly([-14,-45,1,-50,15,-44,17,-38,10,-23,-10,-25,-17,-36],light,edge);g.save();g.translate(-10,-43);wear(20,17,p.hero+4);g.restore();poly([0,-43,5,-36,0,-31,-5,-36],glow,edge);for(const x of [-10,10])ell(x,-41,1.6,1.6,'#d0b484');poly([-16,-12,16,-12,15,-4,-17,-4],B?'#9a6562':'#a57960',edge);poly([-5,-14,5,-14,5,-3,-5,-3],'#dfb775',edge);
 }
+const chest=cryptVisualGear('chest');if(chest&&typeof drawCryptGear==='function')drawCryptGear(g,{piece:'chest',set:chest,hero:p.hero,x:pfit.torso[0],y:pfit.torso[1],w:pfit.torso[2],h:pfit.torso[3],time:t});
 if(p.hero===1){
  poly([-13,-12,-22,9,-8,7,0,-10],'#3a3b2c','#171a16',1.5);
  for(const x of [-11,-5,1])line(x,-15,x+4,-9,'#988454',1.8);
 }else if(p.hero===3){
  poly([-12,-11,11,-12,12,8,6,19,-5,18,-9,9],'#696654','#242926',1.4);line(1,-9,1,14,'#ac9770',1.1);
 }
-g.save();g.translate(1,-54);g.rotate(-lean*.69+head);if(armorArt(0,p.hero,pfit.head)){g.restore();}else if(p.hero!==0){
+g.save();g.translate(1,-54);g.rotate(-lean*.69+head);if(armorArt(0,p.hero,pfit.head)){const crown=cryptVisualGear('crown');if(crown&&typeof drawCryptGear==='function')drawCryptGear(g,{piece:'crown',set:crown,hero:p.hero,x:pfit.head[0],y:pfit.head[1],w:pfit.head[2],h:pfit.head[3],time:t});g.restore();}else if(p.hero!==0){
 const skin=p.hero===2?'#b47454':'#dfac8c';
 poly([-12,-21,-4,-29,9,-27,15,-21,14,-11,18,-8,13,-6,10,0,-4,0,-11,-7],skin,edge);
 if(p.hero===1){poly([-15,-7,-22,-17,-27,-26,-2,-37,17,-30,23,-21,8,-25,-3,-17,-9,-6],pal.armor,edge);line(-17,-24,3,-32,pal.light,3);}
@@ -793,15 +849,730 @@ function hud(){
  });
  if(until<t&&tip!==null){tip=null;$('message').textContent=duel.phase==='player'?'Choose a skill. The timeline is paused.':duel.phase==='enemy'?'Enemy strike.':'';}
 }
-function loop(ms){const dt=last?clamp((ms-last)/1000,0,.033):0;last=ms;const hold=!reduced&&freeze>0;freeze=Math.max(0,freeze-dt);if(!hold){t+=dt;update(dt);}draw(dt);hud();requestAnimationFrame(loop);}
+/* Emberwatch original Canvas enemy rig. No dependencies or assets. */
+function drawCryptEnemy(g,opt) {
+ const {x,y,scale=1,facing=-1,time=0,progress=0,hit=0,reduced=false}=opt;
+ const aliases={cryptKnight:'knight','crypt-knight':'knight',crypt_knight:'knight',warden:'knight',censer:'wraith','censer-wraith':'wraith',lantern:'wraith',shard:'beetle','shard-beetle':'beetle',wick:'wisp','wick-wisp':'wisp'};
+ const kind=aliases[opt.kind]||opt.kind;
+ if(!['knight','wraith','beetle','wisp'].includes(kind)||!Number.isFinite(x)||!Number.isFinite(y))return false;
+ const phase=opt.pose==='windup'?'cast':opt.pose==='strike'?'attack':opt.pose==='ko'?'dead':opt.pose||'idle';
+ const u=Math.max(0,Math.min(1,progress)), sm=t=>t*t*(3-2*t), pi=Math.PI, f=facing<0?-1:1, motion=reduced?.35:1;
+ const isAir=kind==='wraith'||kind==='wisp', isSmall=kind==='beetle'||kind==='wisp';
+ const wob=reduced?0:Math.sin(time*(isSmall?5:3)+(isAir?1.6:0));
+ const load=phase==='cast'?sm(u):phase==='attack'?1-sm(Math.min(1,u*3)):0;
+ const kick=phase==='attack'?Math.sin(pi*u):0, settle=phase==='recover'?Math.sin(pi*u)*.38:0;
+ const stun=Math.max(hit,phase==='interrupt'?1-sm(u):0), death=phase==='dead'?sm(u):0;
+ const lift=(isAir?(isSmall?22:12):0)+wob*(isAir?3.6:1)*motion+kick*(kind==='beetle'?17:isAir?7:2)*motion-death*(isAir?18:0);
+ const step=(kick*(kind==='knight'?17:kind==='beetle'?21:12)-load*5-stun*7)*motion;
+ const poly=(a,fill,edge='#141917',line=1.65)=>{g.beginPath();g.moveTo(a[0],a[1]);for(let i=2;i<a.length;i+=2)g.lineTo(a[i],a[i+1]);g.closePath();if(fill){g.fillStyle=fill;g.fill();}if(edge){g.strokeStyle=edge;g.lineWidth=line;g.stroke();}};
+ const ln=(a,c='#c8af7c',w=1)=>{g.beginPath();g.moveTo(a[0],a[1]);for(let i=2;i<a.length;i+=2)g.lineTo(a[i],a[i+1]);g.strokeStyle=c;g.lineWidth=w;g.stroke();};
+ const oval=(x,y,w,h,c)=>{g.beginPath();g.ellipse(x,y,w,h,0,0,2*pi);g.fillStyle=c;g.fill();};
+ const grad=(x1,y1,x2,y2,stops)=>{const d=g.createLinearGradient(x1,y1,x2,y2);stops.forEach(v=>d.addColorStop(...v));return d;};
+ const path=(start,curves,fill,stroke,w=1.45)=>{g.beginPath();g.moveTo(...start);curves.forEach(c=>g.bezierCurveTo(...c));g.closePath();g.fillStyle=fill;g.fill();if(stroke){g.strokeStyle=stroke;g.lineWidth=w;g.stroke();}};
+ const halo=(a,b,r,c,o=.8)=>{if(r<=0||o<=0)return;g.save();g.globalAlpha*=Math.min(1,o);const q=g.createRadialGradient(a,b,0,a,b,r);q.addColorStop(0,c+'d0');q.addColorStop(.35,c+'52');q.addColorStop(1,c+'00');g.fillStyle=q;g.fillRect(a-r,b-r,r*2,r*2);g.restore();};
+ // Wear is localized in edges and clusters, never sprayed over the whole rig.
+ const seed=n=>{const z=Math.sin(n*12.9898+4.17)*43758.5453;return z-Math.floor(z);};
+ const bevel=(a,lit='rgba(229,190,125,.61)',shade='rgba(14,20,16,.73)')=>{
+  for(let i=0;i<a.length;i+=2){const j=(i+2)%a.length,dx=a[j]-a[i],dy=a[j+1]-a[i+1],m=Math.hypot(dx,dy);
+   if(m<8)continue;const k=(i%4===0?1:-1),x=a[i]+dx*.15,y=a[i+1]+dy*.15;
+   ln([x-dy*k*.086,y+dx*k*.086,x+dx*.64-dy*k*.086,y+dy*.64+dx*k*.086],dy<0?shade:lit,m>29?1.35:.75);
+  }
+ };
+ function weather(x,y,w,h,mode='iron',key=1){
+  g.save();g.clip();
+  const iron=mode==='iron', cloth=mode==='cloth', gold=mode==='gold', ghost=mode==='ghost';
+  const tone=mode==='gold'?'#b37b47':iron?'#9d5c39':cloth?'#754638':'#819694', dark=iron?'#172018':gold?'#22251a':cloth?'#20191d':'#253738';
+  const pale=gold?'#f1ce8c':iron?'#c1b391':cloth?'#ba8a62':'#afc9b4';
+  for(let i=0;i<5;i++){
+   const n=key*37+i*19,px=x+w*(.14+seed(n)*.72),py=y+h*(.15+seed(n+3)*.73);
+   const r=(1.4+seed(n+2)*2.8)*(w>42?1.15:1);
+   if(cloth||ghost){
+    poly([px-r,py-4,px+r*.8,py-9,px+r*.35,py+1,px+r*2,py+12,px-r*.47,py+8,px-r*1.45,py+1],(i%2?tone:dark)+'6e',null);
+    ln([px-r*.5,py-4,px+r,py+2,px+r*.65,py+6],pale+'4d',.7);
+   }else{
+    poly([px-r,py-r*.8,px+r*.7,py-r*.9,px+r*1.25,py+r*.62,px+r*.22,py+r*.42,px-r*.9,py+r*.62],(i%2?tone:dark)+'a6',null);
+    ln([px-r*.8,py+r*.7,px+r*.22,py+r*.65,px+r*1.04,py+r*.19],pale+'6a',.61);
+    for(let j=0;j<3;j++){const v=n+j*4;oval(px+(seed(v+9)-.5)*r*2,py+(seed(v+12)-.5)*r*2,.3+seed(v+16)*.65,.24+seed(v+17)*.41,dark+'bd');}
+   }
+  }
+  for(let j=0;j<3;j++){
+   const n=key*23+j*11,a=x+w*(.22+seed(n+25)*.59),b=y+h*(.21+seed(n+32)*.55),d=(2+seed(n+38)*5)*(cloth||ghost?1.4:1);
+   ln([a,b,a+(cloth||ghost?d*.25:d),b-(cloth||ghost?d:d*.25)],pale+(j?'56':'92'),j===0?.9:.58);
+  }
+  g.restore();
+ }
+ const plate=(a,lo,hi=0x00)=>{
+  const ax=a.filter((_,i)=>!(i%2)),ay=a.filter((_,i)=>i%2),x=Math.min(...ax),y=Math.min(...ay),w=Math.max(...ax)-x,h=Math.max(...ay)-y;
+  const fill=typeof hi==='string'?grad(x,y,x+w,y+h,[[0,hi],[.14,lo],[.40,'#323a34'],[.53,'#57584b'],[.69,'#262d27'],[1,'#171d19']]):lo;
+  poly(a,fill,'#0c1211',2);weather(x,y,w,h,'iron',2);bevel(a);
+ };
+ g.save();g.lineJoin='round';g.lineCap='round';g.translate(x,y);g.scale(Math.abs(scale),Math.abs(scale));
+ const sw=isSmall?25:47;
+ oval(f*step*.6,3,Math.max(8,sw-lift*.34),isAir?5:7,'#070d0ab5');oval(f*step*.6,3,sw*.66,3.5,'#080d0ba1');
+ g.translate(step*f,-lift);g.scale(f,1);g.rotate((stun*-.16+kick*.13-load*.08)*motion+death*(isSmall?.32:1.07));
+ if(death)g.globalAlpha*=1-death*.78;
+ const bend=load*7+settle*4+stun*4, poseAngle=(load*-.7+kick*.95)*motion;
+ if(kind==='knight'){
+  const brass='#b7a37a', etch='#948a70', mant='#5d3229', dust='#83795a';
+  /* Anchored boots and bent thighs precede overlapping forged plates. */
+  for(const [dx,back] of [[-13,true],[14,false]]){
+   const my=back?3:0;
+   poly([dx-6,-3+my,dx-8,-8,dx-8,-29,dx+4,-32,dx+6,-10,dx+15,-1,dx+13,2,dx-7,2],back?'#262e2a':'#43443a','#121917',2.1);
+   poly([dx-7,-32,dx-9,-44+bend*.3,dx-7,-63+bend,dx+6,-61+bend,dx+6,-42,dx+3,-28],back?'#35372b':'#5b5b48','#171d19',1.9);
+   poly([dx-6,-35,dx+5,-36,dx+7,-30,dx+1,-26,dx-6,-29],'#6e6b50','#1b211b');
+   weather(dx-8,-35,15,9,'iron',back?3:2);
+   ln([dx-5,-25,dx-2,-11,dx+4,-7],back?'#5b5d48':brass,.85);
+   ln([dx-5,0,dx+11,0],dust,.7);
+  }
+  g.translate(0,bend);
+  path([-21,-101],[[-19,-111,-34,-114,-38,-96],[-41,-78,-35,-58,-46,-43],[-34,-47,-37,-42,-29,-44],[-18,-46,-13,-41,-2,-48],[0,-64,-10,-86,-21,-101]],grad(-46,-100,-6,-43,[[0,'#774331'],[.51,mant],[1,'#301e1b']]),'#211c18');
+  weather(-48,-103,46,61,'cloth',4);
+  path([-25,-96],[[-30,-80,-24,-71,-34,-59],[-36,-56,-38,-50,-43,-45],[-32,-48,-27,-52,-21,-49],[-22,-68,-17,-81,-25,-96]],'#af6e4948',null);
+  ln([-24,-94,-32,-73,-35,-54],'#b4805b83',1);ln([-22,-88,-27,-62,-25,-52],'#462a25',1.7);
+  plate([-26,-97,-14,-106,19,-105,28,-93,22,-73,11,-64,-6,-63,-24,-77],'#777968','#b0a58b');
+  for(let i=0;i<4;i++){const v=-92+i*6;ln([-19+i*2,v,0,v+5,23-i*2,v-4],'#1d2825',2.2);ln([-19+i*2,v-1,0,v+3,22-i*2,v-5],etch,.65);}
+  plate([-16,-68,16,-69,18,-62,3,-55,-16,-59],'#5c5c49');poly([-9,-67,9,-68,10,-61,-7,-60],brass);
+  poly([-16,-122,-12,-137,-5,-143,9,-143,21,-132,21,-111,13,-101,-5,-104,-16,-112],grad(-12,-138,15,-103,[[0,'#9a967b'],[.41,'#5c5d50'],[1,'#292f2c']]),'#101716',2);
+  weather(-16,-143,37,42,'iron',6);
+  ln([-14,-132,-8,-138,5,-141,16,-136], '#d6c797a5', 1.2);ln([-11,-130,-6,-134,-1,-133],'#59412c',1.2);
+  poly([-15,-130,-27,-141,-20,-137,-8,-138,-7,-132],'#82775d','#131a17');poly([14,-137,18,-150,25,-143,20,-128],'#908265','#171b15');
+  poly([-3,-128,17,-131,21,-126,21,-119,11,-117,2,-119,2,-109,-7,-112],'#101b18','#3e483c',1);
+  ln([2,-124,18,-126],'#eaa763',2.25);ln([13,-115,13,-109,18,-109],'#a59b7b',.75);
+  [4,8,12,16].forEach(v=>ln([v,-114,v,-106+(v>12?1:0)],'#232a20',1));
+  function lShield(){ln([-13,-1,-16,7,-10,23],'#d1a66d83',1.8);ln([13,7,11,19,3,33],'#161e1ad0',1.5);ln([-7,11,-4,7,0,11,4,7,7,10],'#dfb47b6f',.8);}
+  g.save();g.translate(-19,-87);g.rotate(-poseAngle*.39);
+  poly([-10,-9,3,-17,15,-12,19,4,12,25,1,40,-14,28,-20,8],grad(-19,-13,17,28,[[0,'#b39a65'],[.2,'#6d674b'],[.52,'#343d31'],[1,'#232e27']]),'#131b16',2.2);
+  weather(-20,-17,40,58,'gold',9);
+  lShield();
+  ln([-11,-2,4,-10,13,-7,16,4,10,21,1,33,-10,24,-17,8,-11,-2],'#b39c6a',1.1);
+  ln([1,-5,1,25,-5,15,10,8,1,-5],'#b09864a0',1);oval(0,11,4,3,'#cf9c62');g.restore();
+  g.save();g.translate(21,-90);g.rotate(-.19-poseAngle*.9);
+  plate([-11,-11,1,-18,14,-13,18,-5,11,6,-8,5,-14,-1],'#686c60',brass);
+  poly([-7,3,9,3,12,26,9,32,-7,32,-8,16],'#4e554b','#131c1a',2);
+  ln([8,6,8,20,6,30],'#a39375',1);oval(1,30,6,6,'#302923');
+  g.translate(2,29);g.rotate(-.95-poseAngle*.74);
+  poly([-3,13,3,13,3,-11,-3,-11],'#5a4130');
+  poly([-13,-13,-8,-18,9,-18,13,-13,7,-10,-8,-10],brass);
+  poly([-6,-18,-8,-48,-4,-66,0,-78,7,-64,9,-38,5,-18],grad(0,-75,6,-20,[[0,'#d0c7a7'],[.36,'#788477'],[1,'#3c493f']]),'#151e19',1.7);
+  weather(-8,-77,17,60,'iron',5);
+  ln([1,-76,6,-61,7,-39,4,-22],'#efe0a984',1.0);
+  ln([0,-74,3,-54,2,-20],'#dab691',.9);ln([-6,-47,-2,-51,4,-48],'#272f27',.85);
+  if(kick>.21&&!reduced){g.save();g.globalAlpha*=kick*.34;g.beginPath();g.ellipse(0,-34,33,49,-.24,-1.85,.4);g.strokeStyle='#dba56b';g.lineWidth=3+kick*3;g.stroke();g.restore();}
+  g.restore();
+  if(load>.3)halo(9,-124,17,'#df8750',(load-.23)*.8);
+ }
+ if(kind==='wraith'){
+  const light=load*.62+kick*.46, sway=wob*3.5*motion, flick=phase==='dead'?0:((time*3)%1);
+  g.translate(0,bend*.45);
+  const robe=grad(-42,-112,32,-14,[[0,'#7f8584'],[.23,'#4d5c5d'],[.55,'#334344'],[1,'#192627']]);
+  const dark=grad(-33,-94,14,-1,[[0,'#44393b'],[.58,'#3e3133'],[1,'#241f24']]);
+  path([-3,-142],[[15,-148,29,-124,22,-108],[40,-96,37,-70,25,-50],[18,-29,35,-25,42+sway,-20],[21,-18,24+sway,-12,34+sway,-8],[6,-9,1+sway,-15,-5+sway,-22],[-5,-13,-25+sway,-9,-35+sway,-1],[-33,-19,-20,-26,-26,-31],[-35,-22,-37,-18,-48,-18],[-33,-32,-31,-43,-34,-57],[-42,-77,-35,-101,-20,-112],[-23,-126,-14,-137,-3,-142]],robe,'#101b1b',2.45);
+  // Irregular torn edges carry reflected air-light; broad hand-cut folds do the modeling.
+  weather(-48,-139,91,146,'ghost',7);
+  path([-24,-112],[[-28,-99,-31,-84,-31,-73],[-27,-49,-42,-34,-44,-21],[-35,-23,-36,-28,-29,-29],[-24,-45,-23,-62,-24,-76],[-19,-90,-15,-100,-24,-112]],'#a6c3b36b',null);
+  path([17,-109],[[33,-87,31,-75,24,-61],[18,-42,17,-26,33,-20],[28,-26,24,-35,27,-51],[38,-71,38,-94,17,-109]],'#a3c6b07d',null);
+  ln([-35,-47,-34,-37,-43,-24],'#b3dcc37c',1.15);
+  ln([29,-61,26,-53,22,-35,30,-23],'#bed0ba75',1.1);
+  path([-4,-112],[[11,-114,22,-102,29,-84],[30,-63,17,-45,14,-27],[8,-34,1,-25,-5,-20],[-8,-35,-26,-37,-23,-52],[-29,-72,-20,-98,-4,-112]],dark,'#1a2727',1.35);
+  weather(-26,-115,61,93,'cloth',3);
+  path([-7,-104],[[0,-90,-9,-77,-11,-70],[-15,-50,-9,-42,-10,-28],[-3,-46,-7,-47,2,-69],[9,-79,6,-89,-7,-104]],'#b0867476',null);
+  path([12,-100],[[25,-77,20,-77,20,-60],[17,-47,11,-42,10,-29],[5,-45,16,-55,13,-66],[17,-83,18,-85,12,-100]],'#9a887780',null);
+  for(let i=0;i<5;i++){const a=-25+i*11;ln([a,-91,a*1.05-4,-77,a+1,-55,a*.65+5,-32,a*.77+sway,-20+i%2*6],i%2?'#aa9c7f58':'#91a29d8a',.8+((i===0||i===4)?.45:0));}
+  /* Bone face inside a pointed velvet hood. */
+  poly([-22,-124,-16,-139,-1,-151,8,-154,18,-139,21,-129,20,-116,13,-108,-4,-107,-18,-114],grad(-9,-152,17,-108,[[0,'#a9a28e'],[.36,'#687573'],[1,'#343e40']]),'#15201e',2.3);
+  weather(-24,-153,48,46,'ghost',11);
+  ln([-19,-125,-15,-136,-5,-145,5,-150],'#d0c3a19c',1.1);
+  path([-12,-129],[[-7,-138,12,-145,16,-132],[19,-122,12,-112,4,-109],[-4,-108,-10,-116,-12,-129]],'#101b1b','#a4947298',1.1);
+  poly([-7,-130,3,-135,15,-132,13,-124,9,-119,8,-113,1,-113,-3,-119,-6,-124],'#c4af86','#171f1f',1);
+  weather(-8,-136,23,24,'gold',12);oval(2,-132,.82,.73,'#e8d3ad');
+  poly([-4,-128,0,-129,4,-128,3,-124,-3,-124],'#263332',null);poly([6,-128,12,-130,13,-127,11,-124,7,-124],'#263332',null);
+  ln([0,-127,1,-127],'#96e7ce',1.6);ln([9,-127,11,-127],'#96e7ce',1.8);
+  ln([3,-119,4,-123,5,-119],'#49463a',1);ln([1,-117,7,-117,9,-118],'#545343',.8);
+  g.save();g.translate(17,-93);g.rotate(.09+poseAngle*.62);
+  path([-3,-8],[[5,-11,13,-7,19,-1],[24,3,28,8,33,12],[30,19,25,20,20,19],[10,15,3,9,-3,-8]],'#6d7770','#24302e',1.4);
+  ln([4,-5,12,-4,24,9],'#a7a08390',1.1);
+  g.translate(32,13);g.rotate(-.34+load*.37+wob*.15);
+  for(let i=0;i<3;i++){g.beginPath();g.ellipse(-1+i*.5,1+i*6,2.6,4.2,.3,0,2*pi);g.strokeStyle='#b29765';g.lineWidth=1.1;g.stroke();}
+  const aura=kind==='wraith'?'#8de6bd':'#e6a16d';
+  halo(0,32,27+light*15,aura,.61+light*.28);
+  poly([-9,23,-4,17,5,17,9,23,7,34,2,40,-4,39,-8,32],grad(-11,19,12,39,[[0,'#d1c290'],[.37,'#9aa67d'],[1,'#77634d']]),'#232b25',1.5);
+  weather(-9,17,19,22,'gold',10);
+  ln([-8,23,8,23,6,34],'#d5b272bc',1.1);
+  poly([-5,23,5,23,5,34,0,37,-5,33],'#89a68b','#333f32',.85);
+  path([0,34],[[2,32,2,30,3,27],[1,28,0,26,-1,23],[-4,26,-4,31,0,34]],'#c0f8c2','#698a6e',.75);
+  ln([-9,22,9,22,-8,24,7,33,-6,36],'#afc4a0',.75);
+  if(light>.14&&!reduced)for(let i=0;i<5;i++){const a=(i*.209+flick)%1;const p=6+i*2;oval(Math.sin(a*8+i)*p,22-a*49,1.2-a*.6,1.3-a*.55,'#c0f8ad8c');}
+  g.restore();
+  if(load>.5)halo(7,-125,17,'#93ddc1',(load-.48)*1.3);
+ }
+ if(kind==='beetle'){
+  const curl=load*8, stance=kick*12-stun*3, split=load*15+kick*7;
+  g.scale(1+load*.17-kick*.05,1-load*.23+kick*.11);
+  for(let i=0;i<3;i++)for(const d of [-1,1]){
+   const a=-19+i*17,v=Math.sin(wob+i*2+d);
+   const foot=a+d*(12+i*2)+v*2+stance*d*.4;
+   ln([a,-20,a+d*11,-9-curl*.44,foot,1],d===-1?'#242b27':'#171d19',4.2);
+   ln([a,-20,a+d*11,-9-curl*.44,foot,1],d===-1?'#806d53':'#4e5644',.9);
+  }
+  path([-31,-13],[[-39,-20,-33,-34,-24,-40],[-10,-48,6,-43,16,-37],[30,-35,38,-30,37,-22],[35,-11,26,-9,21,-10],[6,-7,-13,-3,-31,-13]],grad(-32,-41,21,-10,[[0,'#ad7f53'],[.24,'#6a634a'],[.55,'#4e523a'],[1,'#292f27']]),'#101a15',2.2);
+  for(let i=0;i<4;i++)ln([-26+i*10,-37+(i%2)*4,-23+i*10,-25,-23+i*10,-9],'#222920',1.35);
+  for(const [a,b,h] of [[-24,-37,12],[-10,-40,19],[3,-40,14],[12,-33,11]]){
+   poly([a-6,b+4,a-2,b-h,a+5,b-h+6,a+8,b+2,a+4,b+7],grad(a-3,b-h,a+5,b+6,[[0,'#b5c38a'],[.49,'#849c70'],[1,'#3d775b']]),'#263b2a',1.15);
+   ln([a-2,b-h,a+1,b+5,a+5,b-h+6],'#c9d49d',.65);
+  }
+  poly([23,-33,33,-37,40,-29,42,-18,33,-13,24,-19],'#586344','#171f17',1.45);
+  ln([31,-29,38,-29],'#ebcf83',1.35);
+  for(const d of [-1,1]){g.save();g.translate(39,-22+d*3);g.rotate(d*split*.035);
+   poly([-3,-2,6,-5,11,-2,13,1,7,2,5,0,0,4],'#a29766','#26251d',.85);g.restore();}
+ }
+ if(kind==='wisp'){
+  const flame=load*12+kick*14;
+  const spot='#e29869', cold='#725b59', flicker=wob*3*motion;
+  const h=34+flame*.55;
+  halo(0,-13,27+flame*.42,spot,.56+load*.27+kick*.1);
+  path([-13,-9],[[-28,-22,-16,-33,-14,-h],[-10,-32,-8,-35,-6,-42-flicker-flame],[3,-33,5,-46-flame*.2,8,-h],[7,-34,18,-25,17,-23],[19,-25,21,-28,21,-31],[26,-22,18,-10,11,-5],[5,3,-8,1,-13,-9]],grad(0,-48,0,4,[[0,'#aaa48d88'],[.2,cold],[.58,'#ad7858'],[.82,'#ce9260'],[1,'#614347']]),'#33282b',1.5);
+  path([-9,-10],[[-15,-17,-11,-28,-8,-31],[-6,-27,-4,-29,0,-39-flame*.29],[6,-32,6,-24,8,-21],[17,-16,11,-5,1,-5],[-4,-5,-8,-6,-9,-10]],grad(-5,-33,3,-4,[[0,'#d58c63'],[.4,'#f3bd80'],[1,'#e2b286']]),'#724953',.9);
+  poly([-7,-18,2,-23,10,-18,10,-13,4,-9,-3,-10,-7,-13],'#dfd4a1','#6f6151',1.25);
+  oval(-2,-15,1.4,1.4,'#372932');oval(6,-16,1.4,1.4,'#372932');
+  ln([1,-12,3,-13,4,-12],'#7a5c4e',.65);
+  path([0,-5],[[7,-3,8,4,3,7],[-2,10,-1,18,1,21],[-6,17,-8,12,-6,7],[-7,1,-7,-3,0,-5]],'#9b6657aa',null);
+  if(!reduced)for(let i=0;i<4;i++){const q=(time*(.35+.09*i)+i*.27)%1;oval((12+i)*Math.sin(q*6+i),-14-q*40,Math.max(.25,1.4*(1-q)),Math.max(.4,1.5*(1-q)),'#f1c38791');}
+ }
+ if(stun>.05){halo(kind==='knight'?1:0,kind==='knight'?-87:kind==='wraith'?-89:-24,26,'#e7cb9d',stun*.42);}
+ g.restore();
+ return true;
+}
+
+
+/* Original modular Emberwatch regalia; draw in the underlying rig layer's local coordinates. */
+function drawCryptGear(g,{piece,set,hero=0,x=0,y=0,w=100,h=100,time=0}={}){
+ const kit={
+  grave:['#293c33','#5d7356','#a69c62','#d4be83','#8fe2ad','#5e8e6b'],
+  ember:['#501f25','#973f31','#bb8148','#e6b66c','#ff9b5c','#d25b38'],
+  moon:['#292d49','#575478','#8e93b3','#c8c6de','#a2dbe2','#7589bb']
+ }[set];
+ if(!kit||!['mantle','chest','crown'].includes(piece)||!Number.isFinite(x+y+w+h)||w<=0||h<=0)return false;
+ const [deep,main,trim,shine,glint,jeweled]=kit,edge='#131814',isWitch=hero===2||hero==='witch'||hero==='Cinder Witch';
+ const p=(a,fill,line=edge,width=1.9)=>{g.beginPath();g.moveTo(a[0],a[1]);for(let i=2;i<a.length;i+=2)g.lineTo(a[i],a[i+1]);g.closePath();if(fill){g.fillStyle=fill;g.fill()}if(line){g.strokeStyle=line;g.lineWidth=width;g.stroke()}};
+ const l=(a,color=trim,size=1.35)=>{g.beginPath();g.moveTo(a[0],a[1]);for(let i=2;i<a.length;i+=2)g.lineTo(a[i],a[i+1]);g.strokeStyle=color;g.lineWidth=size;g.stroke()};
+ const e=(a,b,c,d,fill)=>{g.beginPath();g.ellipse(a,b,c,d,0,0,Math.PI*2);g.fillStyle=fill;g.fill()};
+ const m=(x,y,r)=>{p([x,y-r,x+r*.8,y,x,y+r,x-r*.8,y],glint,deep,1.7);l([x-r*.6,y,x,y-r*.8,x+r*.6,y],shine,.85)};
+ const gradient=(a,b,c,d,stops)=>{const q=g.createLinearGradient(a,b,c,d);stops.forEach(([f,k])=>q.addColorStop(f,k));return q};
+ g.save();g.translate(x,y);g.scale(w/100,h/100);g.lineCap='round';g.lineJoin='round';
+ if(piece==='mantle'){
+  // Back drapery is a full silhouette replacement; its hinge and inertia come from rig().
+  const tail=isWitch?7:0;
+  const a=set==='grave'?[94,0,73,4,55,10,39,23,30,45,6,79,1,95,22,90,25,100,51,82,59,99,77,73,86,35]:
+   set==='ember'?[97,0,69,1,51,16,31,34,21,59,4,75,17,77,8,94,35,82,31,100,57,81,66,89,75,64,87,52]:
+   [99,0,73,3,54,12,37,29,29,52,14,70,6,88,14,95,31,100,43,91,59,95,74,78,85,51,91,31];
+  const stops=[[0,shine],[.105,main],[.46,deep],[.76,main],[1,deep]];
+  p(a,gradient(83,8,17,87,stops),edge,2.3);
+  g.save();g.clip();
+  for(let j=0;j<7;j++){
+   const f=j/6, u=69+j*5, xx=10+8*j, zz=76+(j%3)*10;
+   p([u,8,u+4,8,u-14,29+f*19,xx+5,zz,xx,zz-3,u-20,36+f*17],j%2===0?'#10191a68':'#e0ba8650',null);
+   l([u,9,u-16,36+f*15,xx+1,zz],j%2?'#13141970':trim+'8c',1.24);
+  }
+  g.restore();
+  l(a.slice(0,-2),trim+'b0',1.2);
+  l([89,3,73,10,60,16,54,26,65,31,77,18,89,3],shine,1.8);
+  e(75,13,4.6,4.4,deep);e(75,13,2.2,2.1,shine);
+  if(set==='grave'){for(let i=0;i<4;i++){const a=26+i*7,b=59+i*5;l([a-3,b,a+6,b-9,a+9,b-7,a+4,b-3],shine+'9c',1.4);}}
+  if(set==='ember'){l([57,26,57,39,42,52,48,63,28,81],glint+'9c',1.4);l([57,40,64,42,59,51],shine,1.25);}
+  if(set==='moon'){for(let i=0;i<8;i++){const a=31+(i*11)%30,b=36+(i*19)%40; e(a,b,1.35,1.05,shine+'bf');}l([24,83,36,88,47,85,58,86,69,73],glint+'a5',1.7);}
+  if(tail)l([50,68,42,75,33,77,22,88],trim+'9b',1.35);
+ }
+ if(piece==='chest'){
+  // Chest sigil/plate goes over torso but beneath head, front shoulder and weapon.
+  const narrow=isWitch?3:0,inner=gradient(32,24,66,80,[[0,shine],[.14,main],[.42,deep],[.59,main],[1,deep]]);
+  if(set==='grave'){
+   p([21+narrow,26,38,22,48,30,61,26,78-narrow,33,73,55,65,66,57,82,45,85,30,70,27,51],inner,edge,3.2);
+   for(let i=0;i<4;i++){const v=33+i*10;l([30+i*3,v,49,v+5,72-i*2,v-3],trim,2.5);l([32+i*3,v+3,49,v+9,68-i*2,v+2],edge,1.25);}
+   p([43,25,46,38,58,38,62,26,63,43,55,48,46,44,40,37],trim,edge,1.7);m(51,35,5.4);
+  }else if(set==='ember'){
+   p([18+narrow,32,35,22,46,30,64,24,80-narrow,38,72,58,66,70,53,84,41,79,35,67,27,54],inner,edge,2.75);
+   p([29+narrow,36,43,33,52,41,64,33,75-narrow,41,63,59,52,75,41,61],main,trim,2.1);
+   l([32,36,42,46,49,45,54,55,48,61,52,70],glint,2.45);l([52,44,61,43,69,36],trim,1.5);m(52,48,6.3);
+  }else{
+   p([23+narrow,38,37,25,57,28,73-narrow,25,79-narrow,39,70,55,67,72,52,83,37,78,29,66],inner,trim,2.7);
+   l([30,42,39,34,56,35,69,30,74,39,66,62,60,75],shine,1.28);
+   g.beginPath();g.arc(52,50,16,-1.19,2.88);g.bezierCurveTo(50,67,74,54,57,34);g.closePath();g.fillStyle=shine;g.fill();
+   m(55,50,4.7);for(let j=0;j<4;j++){const x=40+j*7; e(x,69+(j%2)*3,1.05,1.05,glint);}
+  }
+ }
+ if(piece==='crown'){
+  // Ornament rides on existing head pivot; keep below y:55 clear for face.
+  if(set==='grave'){
+   p([12,47,21,27,14,3,21,-3,30,16,38,27,55,29,69,22,74,8,87,-5,84,15,80,34,88,49,69,45,55,50,29,43],deep,edge,3);
+   l([16,43,26,25,20,4,29,16,39,26,55,29,69,22,77,10,83,0],trim,3);
+   l([29,40,51,41,61,33,79,43],shine,2.15);m(59,36,7);
+  }else if(set==='ember'){
+   p([13,46,19,28,10,13,22,19,34,33,33,12,47,19,53,-6,62,14,61,31,78,18,89,10,84,27,84,45,70,44,57,50,43,47],deep,edge,3);
+   l([17,43,36,40,53,43,71,38,84,40],shine,3);
+   l([20,27,30,35,45,31,53,11,60,30,76,34,85,24],trim,2.1);m(54,36,8.2);
+  }else{
+   p([16,49,20,33,34,29,49,18,65,25,84,34,84,45,73,47,54,39,44,45,30,44],deep,edge,3);
+   l([18,46,37,39,50,29,68,37,85,42],shine,2.8);
+   g.beginPath();g.arc(52,20,17,-1.14,2.74);g.bezierCurveTo(52,33,68,17,59,4);g.closePath();g.fillStyle=shine;g.fill();
+   m(52,26,4.8);e(29,36,2.4,2.4,glint);e(74,38,2.4,2.4,glint);
+  }
+ }
+ g.restore();return true;
+}
+
+
+// The dungeon is isolated from the original single-opponent practice rules.
+const cryptWaves=[
+ {name:'The Root Gate',enemies:['sprout'],hue:'rgba(64,104,53,.11)',tip:'Beat the slime’s Cast with a Quick Slash.'},
+ {name:'The Oath Hall',enemies:['knight','beetle'],hue:'rgba(136,88,36,.14)',tip:'Quick Beetle, heavy Knight. Your special hits both.'},
+ {name:'The Lantern Vault',enemies:['wraith','wisp','beetle'],hue:'rgba(66,65,132,.24)',tip:'The Wisp heals the Wraith. Break Mend or target the Wisp.'}
+];
+const cryptBestiary={
+ sprout:{name:'Sprout Slime',mark:'●',color:'#b8d88b',hp:66,pace:.30,cast:.96,move:'Root Bounce',dmg:17,body:.76},
+ knight:{name:'Oathbound Knight',mark:'✚',color:'#e6ba81',hp:106,pace:.255,cast:.93,move:'Grave Hew',dmg:24,body:1.07},
+ beetle:{name:'Shard Beetle',mark:'◇',color:'#9fd4c9',hp:41,pace:.32,cast:.58,move:'Shard Rush',dmg:10,body:.77},
+ wraith:{name:'Lantern Wraith',mark:'✺',color:'#cfb3ec',hp:163,pace:.285,cast:.90,move:'Soul Toll',dmg:24,body:1.09},
+ wisp:{name:'Wick Wisp',mark:'✧',color:'#f2c681',hp:45,pace:.255,cast:1.16,move:'Mend',dmg:8,heal:29,body:.80}
+};
+const RHOME=270, RCAST=.66, GEMMAX=5;
+const runActive=()=>document.body?.getAttribute?.('data-mode')==='run';
+let crypt=null;
+const cryptAtlas=typeof Image==='function'?new Image():null;
+if(cryptAtlas)cryptAtlas.src='./crypt-chambers.webp?v=1';
+const cryptAlive=()=>crypt.foes.filter(f=>f.hp>0);
+const cryptTarget=()=>crypt.foes.find(f=>f.id===crypt.selected&&f.hp>0)||cryptAlive()[0];
+function cryptClearFX(){fx=[];nums=[];rings=[];trail=[];trailId=null;ballistics=[];specialFlare=[];stepEcho=[];freeze=0;shake=0;}
+function cryptNew(){
+ reset();game='fight';p.x=RHOME;p.z=.04;p.max=p.hp=120;
+ crypt={wave:0,phase:'clock',foes:[],selected:0,ward:null,gems:2,pulsed:false,gear:{},preview:null,hero:null,vis:null,lock:null,commands:0,earned:0,spent:0,stats:{interrupts:0,blocked:0},last:'',stamp:-1};
+ cryptRoom(0);
+}
+function cryptRoom(w){
+ crypt.wave=w;crypt.phase='clock';crypt.vis=null;crypt.lock=null;crypt.ward=null;crypt.pulsed=false;p.a=null;p.inv=p.guard=0;p.run=0;
+ p.x=RHOME;p.z=.04;p.f=1;duel.slide=null;
+ crypt.hero={v:.53,state:'wait',pace:.48,delay:0};
+ const pos=[[704,-.17],[556,.26],[832,.36]];
+ crypt.foes=cryptWaves[w].enemies.map((kind,i)=>({kind,id:i,def:cryptBestiary[kind],hp:cryptBestiary[kind].hp,max:cryptBestiary[kind].hp,x:pos[i][0],z:pos[i][1],f:-1,walk:0,flash:0,hitAt:-99,e:enemies.sprout,
+  meter:{v:.63-i*.19,state:'wait',pace:cryptBestiary[kind].pace,delay:0},streak:0,counts:0,echo:'',fallen:null}));
+ crypt.selected=0;cryptClearFX();cryptBuildLanes();
+ $('quest').textContent='Chamber '+(w+1)+' of '+cryptWaves.length+' · '+cryptWaves[w].name;
+ say(cryptWaves[w].tip,2.9);$('announce').textContent='Chamber '+(w+1)+'. '+cryptWaves[w].name+'.';
+}
+function cryptEnd(win){
+ crypt.phase=win?'win':'lose';game=crypt.phase;p.a=null;duel.slide=null;
+ $('resultLabel').textContent=win?'Expedition complete':'Expedition ended';
+ $('result').textContent=win?'Lantern Vault Cleared':'The Crypt Holds';
+ $('detail').textContent=win?'Lantern Crown recovered · '+crypt.stats.interrupts+' interrupts · '+crypt.stats.blocked+' defended hits':'Try reading the cast times before spending gems. Your next run starts fresh.';
+ $('overlay').hidden=false;$('announce').textContent=$('result').textContent;
+ if(win)beep(640,.32,'sine',.10);
+}
+function cryptReward(n){
+ const gained=Math.min(GEMMAX-crypt.gems,n);
+ crypt.gems+=gained;crypt.earned+=gained;return gained;
+}
+function cryptSpend(n){if(crypt.gems<n)return false;crypt.gems-=n;crypt.spent+=n;return true;}
+function cryptSelect(i){
+ const f=crypt.foes[i];if(!f?.hp||crypt.phase==='travel'||crypt.phase==='reward')return;
+ crypt.selected=i;cryptHud();
+}
+function cryptClearMove(m,v){Object.assign(m,{state:'wait',v,move:null,delay:0,rate:null});}
+function cryptBeginFoe(f){
+ f.counts++;
+ const support=f.kind==='wisp'&&crypt.foes[0].hp>0;
+ const strong=(f.kind==='wraith'||f.kind==='knight')&&f.counts%3===0;
+ const m=f.meter;
+ m.state='cast';m.v=RCAST;f.echo='';
+ m.move={name:support?'Mend the Wraith':f.kind==='wisp'?'Last Spark':strong?(f.kind==='knight'?'Oathbreaker':'Midnight Toll'):f.def.move,heal:support?f.def.heal:0,dmg:f.def.dmg+(strong?6:0),duration:f.def.cast+(strong?.25:0),steeled:f.streak>=2};
+ m.rate=(1-RCAST)/m.move.duration;
+}
+function cryptEta(m){
+ if(m.state!=='cast')return null;
+ return Math.max(0,(1-m.v)/m.rate)+m.delay;
+}
+function cryptEvents(dt){
+ const lineup=[{m:crypt.hero},...cryptAlive().map(f=>({m:f.meter,f}))];
+ let left=dt;
+ for(let it=0;it<10&&left>1e-7;it++){
+  const eta=({m})=>m.delay+Math.max(0,(m.state==='cast'?1-m.v:RCAST-m.v)/(m.state==='cast'?m.rate:m.pace));
+  let first=lineup[0];for(const x of lineup.slice(1))if(eta(x)<eta(first)-1e-7)first=x;
+  const edge=eta(first), k=Math.min(left,edge);
+  for(const {m} of lineup){const drag=Math.min(m.delay,k);m.delay=Math.max(0,m.delay-drag);m.v=clamp(m.v+(k-drag)*(m.state==='cast'?m.rate:m.pace),0,1);}
+  left-=k;if(edge>k+1e-7)return;
+  const {m,f}=first;
+  if(m.state==='wait'){
+   if(f){cryptBeginFoe(f);continue;}
+   m.state='choose';m.v=RCAST;crypt.phase='choose';crypt.commands++;crypt.pulsed=false;
+   $('announce').textContent='Command '+crypt.commands+'. Choose a skill. '+cryptThreat().label;
+   return;
+  }
+  if(f)cryptStartFoe(f);
+  else cryptStartHero(m.move);
+  return;
+ }
+}
+const CRYPT_SKILL={0:{cast:.26,dmg:24},1:{cast:.82,dmg:44,cost:2}};
+function cryptAction(i){
+ if(crypt.phase!=='choose')return;
+ const f=cryptTarget(), m=crypt.hero;if(!f)return;
+ if(i===4){
+  if(crypt.pulsed||!cryptSpend(1))return;
+  crypt.pulsed=true;f.meter.delay+=.80;f.echo='Hexed · delayed';beep(420,.24,'sine',.06,160);
+  float(f.x,Y-102,'−TEMPO','#b9dff2',f.z);burst(f.x,Y-60,'#82c7e5',10,f.z);
+  say('Gem Pulse delays '+f.def.name+'. Choose your attack.',2);cryptHud();return;
+ }
+ if(i===2||i===3){
+  cryptClearMove(m,i===3?.20:.36);crypt.ward=i===3?'guard':'evade';p.guard=i===3?Infinity:0;p.inv=i===2?Infinity:0;
+  burst(p.x,Y-43,i===3?'#ceace9':'#9ce4dc',10,p.z);crypt.phase='clock';return;
+ }
+ const k=CRYPT_SKILL[i];if(!k||k.cost&&crypt.gems<k.cost)return;
+ m.state='cast';m.rate=(1-RCAST)/cryptCastTime(i);m.v=RCAST;
+ m.move={i,target:f.id,name:heroName(i)};crypt.phase='clock';cryptHud();
+}
+function cryptStartHero(move){
+ const f=crypt.foes[move.target];const m=crypt.hero;
+ if(!f?.hp){cryptClearMove(m,.21);say('Target already fallen.',1);return;}
+ if(move.i===1&&!cryptSpend(2)){cryptClearMove(m,.21);return;}
+ m.state='resolve';m.v=1;crypt.phase='hero';
+ const dir=Math.sign(f.x-RHOME)||1;const toward=f.x-dir*(move.i===1?109:78);
+ duel.slide={home:RHOME,toward,phase:'in',start:t,d:.20};
+ const rD=move.i===1?.72:.42;
+ crypt.vis={move,who:f,home:RHOME,toward,start:t,impact:.20+rD*spec[move.i].hit,d:.20+rD+.21,rD,hit:false,started:false};
+ p.f=dir;
+}
+function cryptInterrupt(f){
+ if(f.hp<=0||f.meter.state!=='cast')return false;
+ if(f.meter.move.steeled){float(f.x,Y-126,'STEELED','#ffe09c',f.z);return false;}
+ f.echo='Interrupted';f.stagger=t;f.streak++;crypt.stats.interrupts++;cryptClearMove(f.meter,.31);
+ float(f.x,Y-126,'INTERRUPT','#ffe3a1',f.z);return true;
+}
+function cryptHitFoe(f,dmg,heavy,interrupt){
+ if(!f.hp)return false;
+ f.hp=Math.max(0,f.hp-dmg);f.hitAt=t;f.flash=t+.17;f.heavyHit=heavy;
+ float(f.x,Y-108,''+dmg,heavy?'#ffd187':'#fff5dc',f.z);
+ burst(f.x,Y-55,heavy?'#f3a76b':'#f2debb',heavy?18:9,f.z);
+ if(!f.hp){f.fallen=t;f.echo='Defeated';cryptClearMove(f.meter,0);if(crypt.selected===f.id)crypt.selected=cryptAlive()[0]?.id??f.id;return false;}
+ return interrupt&&cryptInterrupt(f);
+}
+function cryptHeroHit(v){
+ const {who:f,move}=v,k=CRYPT_SKILL[move.i],heavy=!!move.i;
+ const canceled=cryptHitFoe(f,k.dmg+3*cryptBonus('ember'),heavy,true);
+ if(!heavy&&canceled){const n=cryptReward(1);if(n)float(RHOME,Y-110,'+ GEM','#c0eadb',p.z);}
+ if(heavy){
+  for(const other of cryptAlive())if(other!==f)cryptHitFoe(other,23+3*cryptBonus('ember'),true,false);
+  launchPhysics(f.x,f.z,60,p.hero===2?'spell':'steel',p.f);
+  specialFlare.push({x:f.x,z:f.z,age:0,life:.62,witch:p.hero===2,dir:p.f});
+  rings.push({x:f.x,y:Y+5,w:100,rz:.5,z:f.z,age:0,d:.43,c:p.hero===2?'#d787ef':'#ffae61'});
+ }
+ shake=heavy?7:3;freeze=Math.max(freeze,heavy?.055:.022);beep(heavy?107:150,.17,'triangle',.09,53);
+}
+function cryptStartFoe(f){
+ const m=f.meter,move=m.move;
+ m.state='resolve';m.v=1;f.echo=move.name+' resolving';crypt.phase='enemy';
+ crypt.vis={move,who:f,start:t,impact:move.heal?.49:.40,d:move.heal?.86:.78,hit:false};
+}
+function cryptFoeHit(v){
+ const {who:f,move}=v;
+ if(move.heal){
+  const main=crypt.foes[0];const amount=Math.min(main.max-main.hp,move.heal);
+  if(main.hp>0){main.hp+=amount;float(main.x,Y-130,amount>0?'+'+amount:'FULL','#b6f1bb',main.z);burst(main.x,Y-60,'#8fddb0',17,main.z);rings.push({x:main.x,y:Y+4,w:42,rz:.26,z:main.z,age:0,d:.62,c:'#9dd49e'});}
+  beep(427,.32,'sine',.07,570);f.echo=amount?'Mended +'+amount:'Mend · full health';return;
+ }
+ const ward=crypt.ward,hit=ward==='evade'?0:ward==='guard'?2:Math.max(1,move.dmg-2*cryptBonus('grave'));
+ crypt.ward=null;p.inv=p.guard=0;p.hp=Math.max(0,p.hp-hit);p.flash=t+.18;
+ if(ward){
+  crypt.stats.blocked++;if(ward==='guard'){const n=cryptReward(1);p.blockAt=t;launchPhysics(RHOME,p.z,48,'guard',-p.f);if(n)float(RHOME,Y-142,'+ GEM','#c0eadb',p.z);}
+ }else{
+  p.hitAt=t;
+  if(crypt.hero.state==='cast'){
+   const was=crypt.hero.move.name;cryptClearMove(crypt.hero,.34);
+   float(RHOME,Y-145,'INTERRUPT','#ffe5b0',p.z);$('announce').textContent=was+' interrupted.';
+  }
+ }
+ float(RHOME,Y-113,ward==='evade'?'EVADE':ward==='guard'?'BLOCK −2':'−'+hit,ward?'#dfe4fe':'#ffd09f',p.z);
+ rings.push({x:RHOME,y:Y+4,w:64,rz:.43,z:p.z,age:0,d:.35,c:'#eeb68c'});
+ shake=ward?3:5;beep(78,.22,'triangle',.10,37);f.echo=ward==='evade'?'Evaded':ward==='guard'?'Blocked':'Hit';
+}
+function cryptExit(){
+ crypt.phase='reward';crypt.stamp=t;crypt.ward=null;p.inv=p.guard=0;
+ const regen=crypt.wave===cryptWaves.length-1?0:Math.min(19,p.max-p.hp);p.hp+=regen;const n=cryptReward(1);
+ crypt.last=(regen?'+'+regen+' HP':p.hp===p.max?'Full health':'Final armor drop')+(n?' · +1 ember gem':' · Gems full');
+ say('Chamber clear. '+crypt.last,2.1);$('announce').textContent='Chamber clear. '+crypt.last+'. Choose an armor piece.';
+ cryptOpenLoot();
+}
+function cryptTick(dt){
+ if(crypt.phase==='clock'){cryptEvents(dt);return;}
+ if(crypt.phase==='reward'){
+  return;
+ }
+ if(crypt.phase==='travel'){
+  const f=clamp((t-crypt.stamp)/(reduced?1.15:1.72),0,1);
+  p.x=reduced?mix(270,825,f):mix(270,977,ease(f));p.run=reduced?0:Math.sin(Math.PI*f)**.48;p.gait+=dt*3.5;p.charge=.24*p.run;
+  if(f>=1){cryptRoom(crypt.wave+1);return;}
+  if(f<.97&&Math.round(f*100)%12===0&&!reduced)scuff(p.x,p.z,2,1);
+  return;
+ }
+ if(crypt.phase!=='hero'&&crypt.phase!=='enemy')return;
+ const v=crypt.vis,u=t-v.start;
+ if(crypt.phase==='hero'){
+  const outAt=.20+v.rD;
+  p.x=u<.20?mix(v.home,v.toward,ease(clamp(u/.20,0,1))):u>outAt?mix(v.toward,v.home,ease(clamp((u-outAt)/.21,0,1))):v.toward;
+  if(u>=.20&&!v.started){v.started=true;duel.slide.phase='strike';p.a={i:v.move.i,start:t,variant:v.move.i===0?p.chain++%3:0,land:false};scuff(p.x,p.z,5,p.f);}
+  if(u>=outAt){p.a=null;duel.slide.phase='out';duel.slide.start=v.start+outAt;duel.slide.d=.21;}
+  if(u>=v.impact&&!v.hit){v.hit=true;cryptHeroHit(v);}
+  if(u>=v.d){p.x=RHOME;p.a=null;duel.slide=null;crypt.vis=null;cryptClearMove(crypt.hero,.21);if(!cryptAlive().length)cryptExit();else crypt.phase='clock';}
+ }else{
+  if(u>=v.impact&&!v.hit){v.hit=true;cryptFoeHit(v);}
+  if(u>=v.d){cryptClearMove(v.who.meter,.13);v.who.streak=0;crypt.vis=null;if(p.hp<=0)cryptEnd(false);else crypt.phase='clock';}
+ }
+}
+const cryptGearSets={
+ grave:{name:'Oath-Iron',color:'#b2bcc4',short:'Armor',text:'−2 HP per unguarded hit'},
+ ember:{name:'Cinderweave',color:'#f0aa6f',short:'Power',text:'+3 damage on every strike'},
+ moon:{name:'Moon-Silk',color:'#bdaee8',short:'Tempo',text:'4% shorter casts'}
+};
+const cryptPieces=['mantle','chest','crown'];
+function cryptBonus(set){return Object.values(crypt.gear).filter(v=>v===set).length;}
+function cryptOpenLoot(){
+ crypt.slot=cryptPieces[crypt.wave];
+ for(const [i,btn] of [...document.querySelectorAll('.loot-slot')].entries())btn.hidden=i>crypt.wave;
+ $('run-loot').hidden=false;
+ $('gear-continue').disabled=true;
+ cryptGearSlot(crypt.slot);
+}
+function cryptGearSlot(slot){
+ if(crypt.phase!=='reward'||!cryptPieces.slice(0,crypt.wave+1).includes(slot))return;
+ crypt.slot=slot;
+ for(const b of document.querySelectorAll('.loot-slot'))b.setAttribute('aria-pressed',String(b.dataset.slot===slot));
+ const label={mantle:'Mantle',chest:'Chestplate',crown:'Crown'}[slot];
+ $('loot-title').textContent=crypt.wave===2?'Claim the Lantern Crown':'Sort your loot';
+ $('loot-copy').textContent='Equip a '+label.toLowerCase()+'. Compare a piece and see it on your hero.';
+ for(const card of document.querySelectorAll('.loot-piece')){
+  const set=card.dataset.gear,d=cryptGearSets[set];
+  card.style.setProperty('--gear-ink',d.color);
+  card.querySelector('b').textContent=d.name+' '+label;
+  card.querySelector('small').textContent=d.text;
+  card.setAttribute('aria-pressed','false');
+ }
+ $('gear-confirm').disabled=true;
+ crypt.preview=null;
+}
+function cryptChooseGear(set){
+ if(crypt.phase!=='reward'||!cryptGearSets[set])return;
+ crypt.preview=set;
+ for(const card of document.querySelectorAll('.loot-piece'))card.setAttribute('aria-pressed',String(card.dataset.gear===set));
+ $('gear-confirm').disabled=false;
+}
+function cryptEquip(){
+ if(crypt.phase!=='reward'||!crypt.preview)return;
+ crypt.gear[crypt.slot]=crypt.preview;
+ $('gear-continue').disabled=!crypt.gear[cryptPieces[crypt.wave]];
+ cryptGearSlot(crypt.slot);
+ $('announce').textContent='Equipped '+cryptGearSets[crypt.gear[crypt.slot]].name+' '+crypt.slot+'.';
+}
+function cryptContinue(){
+ if(crypt.phase!=='reward'||!crypt.gear[cryptPieces[crypt.wave]])return;
+ $('run-loot').hidden=true;
+ if(crypt.wave===2){cryptEnd(true);return;}
+ crypt.phase='travel';crypt.stamp=t;p.gait=0;cryptClearFX();
+}
+function cryptVisualGear(piece){
+ if(!runActive()||!crypt)return null;
+ return crypt.phase==='reward'&&crypt.slot===piece&&crypt.preview?crypt.preview:crypt.gear[piece];
+}
+function cryptLanes(){return [{m:crypt.hero,label:'Hero',color:'#f4d790',mark:'◆'},...crypt.foes.map(f=>({m:f.meter,label:f.def.name,color:f.def.color,mark:f.def.mark,f}))];}
+function cryptBuildLanes(){
+ const host=$('run-lanes');if(!host)return;
+ host.replaceChildren();
+ for(const [i,l] of cryptLanes().entries()){
+  const el=document.createElement(i===0?'div':'button');el.className='run-lane';el.id='run-lane-'+i;
+  if(i>0){el.type='button';el.onclick=()=>cryptSelect(i-1);el.setAttribute('aria-pressed','false');}
+  el.style.setProperty('--foe-ink',l.color);
+  // Markup is constant; gameplay text is subsequently assigned as text.
+  el.innerHTML='<span class="lane-name"></span><span class="lane-rail" aria-hidden="true"><i></i><b></b></span><span class="lane-time"></span>';
+  el.querySelector('.lane-name').textContent=l.mark+' '+l.label;el.querySelector('.lane-rail b').textContent=l.mark;
+  host.append(el);
+ }
+ $('run-loot').hidden=true;
+}
+function cryptThreat(){
+ const a=cryptAlive().map(f=>({f,eta:cryptEta(f.meter)})).filter(x=>x.eta!==null).sort((x,y)=>x.eta-y.eta);
+ if(!a.length)return {label:'Enemies are waiting.',eta:null};
+ const {f,eta}=a[0],m=f.meter.move;
+ return {f,eta,label:m.name+' '+eta.toFixed(1)+'s'+(m.steeled?' · Steeled':'')};
+}
+function cryptCastTime(i){return (CRYPT_SKILL[i].cast-(p.hero===2&&i===1?.05:0))*(1-.04*cryptBonus('moon'));}
+function cryptForecast(i){
+ const f=cryptTarget();if(!f)return '—';
+ const s=cryptCastTime(i), eta=cryptEta(f.meter);
+ if(cryptAlive().some(e=>{const x=cryptEta(e.meter);return x!==null&&x<s-1e-6&&!e.meter.move.heal;})&&!crypt.ward)return s.toFixed(2)+'s · Likely interrupted';
+ if(eta===null)return s.toFixed(2)+'s · Target waiting';
+ if(f.meter.move.steeled)return s.toFixed(2)+'s · Cannot interrupt';
+ if(s<=eta+1e-6)return s.toFixed(2)+'s · Beats target cast';
+ return s.toFixed(2)+'s · Target casts first';
+}
+function cryptHud(){
+ hudText('hp',p.hp+' / '+p.max);hudStyle($('health'),'width',p.hp/p.max*100+'%');
+ for(let i=0;i<cryptWaves.length;i++){
+  const state=i<crypt.wave||crypt.phase==='win'?'cleared':i===crypt.wave?'active':'ahead';
+  hudAttr($('wave-'+i),'data-state',state);
+  hudAttr($('wave-'+i),'aria-current',state==='active'?'step':'false');
+ }
+ const phase=crypt.phase;
+ const names={clock:'Timeline running',choose:'Choose a skill',hero:'Hero strike',enemy:'Enemy move',reward:'Chamber cleared',travel:'Run to the next chamber',win:'Vault cleared',lose:'Expedition ended'};
+ hudText('turn-counter','Chamber '+(crypt.wave+1)+' / '+cryptWaves.length);hudText('turn-phase',names[phase]);hudAttr($('turn-phase').parentElement?.parentElement,'data-phase',phase==='choose'?'player':phase);
+ const f=cryptTarget();hudText('run-room',cryptWaves[crypt.wave].name);
+ hudText('hero-intent',crypt.ward?(crypt.ward==='guard'?'Guard ready':'Phase Step ready')+' · lasts until the next attack':phase==='choose'?'Paused · choose a skill':phase==='hero'?'Attack resolving':phase==='travel'?'Take your spoils deeper':'');
+ hudText('enemy-intent',phase==='choose'?'Next: '+cryptThreat().label:phase==='reward'||phase==='travel'?crypt.last:phase==='enemy'?(crypt.vis?.who.echo??''):'');
+ hudAttr($('enemy-intent'),'data-steeled',String(phase==='choose'&&Boolean(cryptThreat().f?.meter.move.steeled)));
+ hudText('run-selected',f?.hp?'Target: '+f.def.name+' · '+f.hp+' HP':'No active target');
+ hudText('run-gem-count',crypt.gems+' / '+GEMMAX);
+ for(let i=0;i<GEMMAX;i++)hudAttr($('gem-'+i),'data-full',String(i<crypt.gems));
+ const worn=cryptPieces.map(slot=>crypt.gear[slot]&&cryptGearSets[crypt.gear[slot]].name+' '+slot).filter(Boolean);
+ hudText('run-loadout',worn.length?worn.join('  /  '):'Starter gear · nothing equipped');
+ for(const [i,l] of cryptLanes().entries()){
+  const a=$('run-lane-'+i);if(!a)continue;
+  const {m,f:e}=l, eta=cryptEta(m);
+  const state=e?.hp===0?'dead':m.state;
+  hudAttr(a,'data-state',state);hudAttr(a,'data-steeled',String(Boolean(m.move?.steeled)));
+  if(e){hudAttr(a,'aria-pressed',String(cryptTarget()===e));hudAttr(a,'aria-disabled',String(!e.hp));}
+  hudStyle(a.querySelector('.lane-rail b'),'left',(2+96*m.v).toFixed(2)+'%');
+  hudStyle(a.querySelector('.lane-rail i'),'width',(m.v*100).toFixed(2)+'%');
+  const text=state==='dead'?'Defeated':state==='choose'?'Ready':state==='resolve'?'Resolving':eta!==null?
+   m.move.name+' · '+eta.toFixed(1)+'s'+(m.move.steeled?' · Steeled':''):(m.delay>.001?'Delayed · '+m.delay.toFixed(1)+'s':e?.echo||'Waiting');
+  hudWrite(a.querySelector('.lane-time'),'text',text,(el,v)=>{el.textContent=v;});
+ }
+ hudText('run-quick-help',phase==='choose'?cryptForecast(0):'Fast · one target');
+ hudText('special-help',crypt.gems<2?'Needs 2 gems':phase==='choose'?'2 gems · '+cryptForecast(1):'2 gems · hits all foes');
+ for(const [i,el] of slots.entries()){
+  const lock=phase!=='choose'?'turn':i===1&&crypt.gems<2?'focus':i===4&&(crypt.gems<1||crypt.pulsed)?'focus':'';
+  hudAttr(el,'aria-disabled',String(Boolean(lock)));hudAttr(el,'data-lock',lock);
+ }
+ hudText('run-guard-help','Block one hit · gain 1 gem');hudText('run-evade-help','Evade one hit · act sooner');
+ hudText('run-pulse-help',crypt.pulsed?'Used this command':crypt.gems?'1 gem · delay target':'Needs 1 gem');
+ if(until<t&&tip!==null){tip=null;$('message').textContent='';}
+}
+function cryptPaintScene(){
+ const j=crypt.wave, ready=cryptAtlas?.complete&&cryptAtlas.naturalWidth===1000;
+ const travel=crypt.phase==='travel',a=travel?clamp((t-crypt.stamp)/(reduced?1.15:1.72),0,1):0;
+ const pan=travel&&!reduced?Math.round(ease(a)*54):0;
+ if(ready){
+  g.drawImage(cryptAtlas,pan,j*445,1000-pan,445,0,0,W,H);
+ }else{g.drawImage(paint,0,0);g.fillStyle=cryptWaves[j].hue;g.fillRect(0,0,W,H);}
+ // Tiny reactive details are drawn beneath the actors and attack cues.
+ if(ready&&!reduced){
+  if(j===0){
+   for(let k=0;k<13;k++){
+    const x=(336+k*47+t*(7+k%6))%735+105,y=283+(k*29%26);
+    const a=.17+.13*Math.sin(t*2.8+k*.9),len=3+k%5;
+    g.strokeStyle='rgba(181,198,122,'+a+')';g.lineWidth=.75;g.beginPath();g.moveTo(x,y);g.lineTo(x+len,y);g.stroke();
+   }
+  }else if(j===1){
+   for(let k=0;k<21;k++){
+    const x=364+(k*73%431)+11*Math.sin(t*1.9+k),y=325-((k*11+t*(22+k%6))%138);
+    const a=(1-(325-y)/146)*(.25+.18*Math.sin(t*5+k));
+    ell(x,y,1+k%3*.31,1,'rgba(255,171,102,'+Math.max(0,a)+')');
+   }
+  }else{
+   const wraith=crypt.foes[0],m=wraith.meter, live=wraith.hp>0&&(m.state==='cast'||m.state==='resolve'),f=live?clamp((m.v-RCAST)/(1-RCAST),0,1):0;
+   if(f){
+    const haze=g.createRadialGradient(535,106,9,535,106,144);haze.addColorStop(0,'rgba(231,177,255,'+(.12*f)+')');haze.addColorStop(1,'rgba(231,177,255,0)');
+    g.fillStyle=haze;g.fillRect(390,0,290,250);
+   }
+   for(let k=0;k<12;k++){
+    const x=(k*83+t*(7+k%5))%895+50,y=187+32*Math.sin(t*.65+k*4.8)+k*5;
+    ell(x,y,1,1,'rgba(197,186,238,'+(.15+.09*Math.sin(t*2+k))+')');
+   }
+  }
+ }
+ if(travel){
+  const fade=ease(clamp((a-.71)/.29,0,1));g.fillStyle='rgba(9,11,14,'+(fade*.92)+')';g.fillRect(0,0,W,H);
+ }
+}
+function cryptPaintFoe(f){
+ const v=crypt.vis,m=f.meter,active=crypt.phase==='enemy'&&v?.who===f;
+ let x=f.x,z=f.z,h=0,pose='idle',pr=0;
+ if(!f.hp){pose='dead';pr=clamp((t-f.fallen)/.55,0,1);if(crypt.phase==='travel'||t-f.fallen>1.2)return;}
+ else if(active){
+  const u=t-v.start,impact=v.impact;
+  if(u<impact){pose='attack';pr=clamp(u/impact,0,1);}
+  else{pose='recover';pr=clamp((u-impact)/(v.d-impact),0,1);}
+  if(!v.move.heal){
+   const arrive=1-ease(clamp((u-impact)/(v.d-impact),0,1));
+   const toward=RHOME+(f.kind==='wraith'?153:76);
+   x=mix(f.x,toward,u<impact?ease(clamp(u/impact,0,1)):arrive);
+   z=mix(f.z,p.z,.56*(1-Math.abs(x-toward)/Math.abs(f.x-toward)));
+   if(f.kind==='sprout'||f.kind==='beetle')h=15*Math.sin(Math.PI*pr)*(u<impact?1:0);
+  }
+ }else if(f.stagger&&t-f.stagger<.28){pose='interrupt';pr=(t-f.stagger)/.28;}
+ else if(m.state==='cast'){pose='cast';pr=clamp((m.v-RCAST)/(1-RCAST),0,1);}
+ const ground=groundY(z), xx=projectX(x,z),s=f.def.body*depthScale(z);
+ if(crypt.selected===f.id&&f.hp){
+  g.save();g.beginPath();g.ellipse(xx,ground+4,35*s,8*s,0,0,7);g.lineWidth=2;g.strokeStyle='#ffe29b';g.stroke();g.restore();
+ }
+ if(f.kind==='sprout'){
+  const old=b,was=target;b=f;target=false;
+  const q=slimePose(f,t);q.x=x;q.z=z;q.h=h;
+  if(active&&pose==='attack'){q.sx=.87+pr*.35;q.sy=1.12-pr*.30;}
+  paintAtDepth(x,z,()=>slime(q));b=old;target=was;
+ }else if(typeof drawCryptEnemy==='function'){
+  drawCryptEnemy(g,{kind:f.kind,x:xx,y:ground-h,scale:s,facing:-1,time:t,pose,progress:pr,hit:clamp(1-(t-f.hitAt)/.24,0,1),reduced});
+ }else{ell(xx,ground-26*s,22*s,25*s,f.def.color);}
+ if(!f.hp)return;
+ const tall=f.kind==='knight'||f.kind==='wraith',dy=(tall?161:f.kind==='sprout'?100:67)*s;
+ const barY=ground-dy-h,barW=tall?66:51;
+ g.fillStyle='#131916';g.fillRect(xx-barW/2-1,barY-1,barW+2,7);
+ g.fillStyle='#49403a';g.fillRect(xx-barW/2,barY,barW,5);
+ g.fillStyle=f.def.color;g.fillRect(xx-barW/2,barY,barW*f.hp/f.max,5);
+ g.textAlign='center';g.font='14px Georgia,serif';g.lineWidth=3;g.strokeStyle='#121416';g.strokeText(f.def.mark,xx,barY-4);g.fillStyle=f.def.color;g.fillText(f.def.mark,xx,barY-4);
+}
+function cryptDraw(dt){
+ g.clearRect(0,0,W,H);cryptPaintScene();g.save();shake=Math.max(0,shake-dt*61);
+ if(shake&&!reduced)g.translate(Math.sin(t*121)*shake,Math.cos(t*153)*shake/3);
+ const threat=cryptThreat();
+ if(threat.f&&!threat.f.meter.move.heal&&crypt.phase!=='travel'){
+  const c=threat.f.meter.move, x=projectX(RHOME,p.z),y=groundY(p.z)+5;
+  g.save();g.setLineDash(c.steeled?[7,3]:[4,5]);g.beginPath();g.ellipse(x,y,57,15,0,0,7);
+  g.strokeStyle=c.steeled?'#ffd387':'#ef9e87a9';g.fillStyle=c.steeled?'#c5764333':'#cf605940';g.fill();g.lineWidth=2;g.stroke();g.restore();
+ }
+ for(const r of rings){r.age+=dt;const k=clamp(r.age/r.d,0,1),[x,y]=project(r.x,r.y,Z(r));g.globalAlpha=(1-k)*.8;g.beginPath();g.ellipse(x,y,Math.max(3,r.w*depthScale(Z(r))*ease(k)),3+k*(r.rz??.27)*zPixels,0,0,7);g.lineWidth=1+2*(1-k);g.strokeStyle=r.c;g.stroke();}
+ rings=rings.filter(r=>r.age<r.d);g.globalAlpha=1;
+ stepBallistics(dt);drawBallistics(true);drawSpecials(dt);
+ const actors=[...[...crypt.foes].map(f=>({z:f.z,draw:()=>cryptPaintFoe(f)})),{z:p.z,draw:()=>paintAtDepth(p.x,p.z,()=>rig(p,false))}];
+ for(const a of actors.sort((a,b)=>a.z-b.z))a.draw();
+ drawTrail();drawBallistics(false);
+ for(const f of fx){f.life-=dt;f.x+=f.dx*dt;f.y+=f.dy*dt;f.dy+=250*dt;g.globalAlpha=clamp(f.life*3,0,1);ell(f.x,f.y,f.s,f.s*.66,f.c);}
+ fx=fx.filter(f=>f.life>0);
+ for(const n of nums){n.life-=dt;n.y-=dt*37;g.globalAlpha=clamp(n.life*3,0,1);g.font='23px "Fell Display",Georgia,serif';g.textAlign='center';g.lineWidth=4;g.strokeStyle='#211727';g.strokeText(n.s,n.x,n.y);g.fillStyle=n.c;g.fillText(n.s,n.x,n.y);}
+ nums=nums.filter(n=>n.life>0);g.restore();
+}
+function cryptClick(e){
+ if(!runActive()||crypt.phase!=='choose')return;
+ const r=C.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;
+ const nearest=cryptAlive().map(f=>({f,d:Math.abs(projectX(f.x,f.z)-x)})).sort((a,b)=>a.d-b.d)[0];
+ if(nearest?.d<68&&y>100&&y<385)cryptSelect(nearest.f.id);
+}
+
+function loop(ms){const dt=last?clamp((ms-last)/1000,0,.033):0;last=ms;const hold=!reduced&&freeze>0;freeze=Math.max(0,freeze-dt);if(!hold){t+=dt;if(runActive())cryptTick(dt);else update(dt);}if(runActive()){cryptDraw(dt);cryptHud();}else{draw(dt);hud();}requestAnimationFrame(loop);}
 document.addEventListener('keydown',e=>{
  if(e.altKey||e.ctrlKey||e.metaKey||e.target instanceof HTMLSelectElement)return;
- const map={'1':0,'2':1,'3':2,'4':3,' ':2};
+ const map={'1':0,'2':1,'3':2,'4':3,'5':4,' ':2};
  if(e.key===' '&&e.target instanceof HTMLButtonElement)return;
- if(e.key in map){e.preventDefault();if(!e.repeat)act(map[e.key]);}
+ if(e.key in map&&(runActive()||e.key!=='5')){e.preventDefault();if(!e.repeat){if(runActive())cryptAction(map[e.key]);else act(map[e.key]);}}
 });
-slots.forEach((el,i)=>el.addEventListener('click',()=>act(i)));
-$('reset').onclick=$('again').onclick=$('hero').onchange=$('stage').onchange=reset;$('sound').onclick=async()=>{muted=!muted;$('sound').textContent='Sound: '+(muted?'Off':'On');$('sound').setAttribute('aria-pressed',String(!muted));if(!muted){audio??=new AudioContext();await audio.resume();beep(380,.17,'sine',.04,520);}};
-reset();requestAnimationFrame(loop);
+slots.forEach((el,i)=>el.addEventListener('click',()=>{if(runActive())cryptAction(i);else act(i);}));
+C.addEventListener('click',cryptClick);
+function resetMode(){if(runActive())cryptNew();else{reset();hudText('run-quick-help','Fast cast · +16 Focus');hudText('run-guard-help','Instant · block and gain Focus');hudText('run-evade-help','Instant · evade one attack');}}
+$('reset').onclick=$('again').onclick=$('hero').onchange=$('stage').onchange=resetMode;$('sound').onclick=async()=>{muted=!muted;$('sound').textContent='Sound: '+(muted?'Off':'On');$('sound').setAttribute('aria-pressed',String(!muted));if(!muted){audio??=new AudioContext();await audio.resume();beep(380,.17,'sine',.04,520);}};
+if($('mode')){
+ if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('mode')==='duel')$('mode').value='duel';
+ document.body.setAttribute('data-mode',$('mode').value);
+ $('mode').onchange=()=>{document.body.setAttribute('data-mode',$('mode').value);$('reset').textContent=runActive()?'Restart run':'Reset fight';resetMode();};
+ $('reset').textContent=runActive()?'Restart run':'Reset fight';
+ document.querySelectorAll('.loot-piece').forEach(btn=>btn.addEventListener('click',()=>cryptChooseGear(btn.dataset.gear)));
+ document.querySelectorAll('.loot-slot').forEach(btn=>btn.addEventListener('click',()=>cryptGearSlot(btn.dataset.slot)));
+ $('gear-confirm').addEventListener('click',cryptEquip);
+ $('gear-continue').addEventListener('click',cryptContinue);
+}
+resetMode();requestAnimationFrame(loop);
 
 </script></html>
