@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="emberwatch-build" content="dungeon-1"><title>Emberwatch • The Hollow Crypt</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="emberwatch-build" content="dungeon-2"><title>Emberwatch • The Hollow Crypt</title>
 <link rel="preload" href="./fonts/fell-english-sc.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face{font-family:"Fell Display";src:url("./fonts/fell-english-sc.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap;}
@@ -122,6 +122,22 @@ body[data-mode="run"] .route.run-only:not([hidden]){display:flex!important}
  body[data-mode="run"] .callout{white-space:normal;max-width:96%;width:max-content;line-height:1.05;padding:4px 6px;text-align:center}
  body[data-mode="run"] .arena .hud .row{gap:4px}
 }
+#message:empty{display:none}
+body[data-mode=run] .satchel.run-only:not([hidden]){display:flex!important;justify-content:space-between;align-items:center;gap:8px;padding:7px 12px;background:#1c211a;border-top:1px solid #3e4138;color:#c4b79c;font-size:13px}
+#satchel-slots{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+.supply-use,.supply-draft{color:var(--supply-ink);font:14px var(--title-face);padding:5px 8px;border-color:#595344;min-height:35px}
+.supply-use[aria-disabled=true]{opacity:.52}
+.salvage-pick{margin:9px 0 3px;padding-top:5px;border-top:1px solid #524b37}
+#salvage-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.supply-draft{text-align:left}
+.supply-draft small{display:block;color:#ddd0bb;font:12px var(--body-face);margin-top:3px}.supply-draft[aria-pressed=true]{background:#383021;border-color:var(--supply-ink)}
+#loot-pair{color:#e3c485;font-size:13px}
+@media(max-width:650px){body[data-mode=run] .satchel.run-only:not([hidden]){padding:5px 6px}.supply-use{min-height:44px}.supply-draft{min-height:50px}.supply-draft small{font-size:11px}}
+.supply-use,.supply-draft{display:flex;align-items:center;gap:4px;text-align:left}
+.supply-use svg,.supply-draft svg{flex:0 0 22px}
+.supply-use small,.supply-draft small{display:block;color:#e0d6c2;font:11px/1.1 var(--body-face)}
+.loot-piece[data-equipped=true]::after{content:"Equipped";display:inline-block;margin-top:3px;color:var(--gear-ink);font:11px var(--body-face);letter-spacing:.05em}
+#gear-continue{margin-top:5px}
+@media(max-width:420px){.supply-draft{padding-inline:4px;gap:2px}.supply-draft svg{flex-basis:16px}}
 
 </style>
 <div class="wrap"><header><div class="brand"><div class="seal" aria-hidden="true"><span>✦</span></div><div><div class="eyebrow">The Hollow Crypt • Timeline duel</div><h1>Emberwatch</h1></div></div><div class="commands"><span class="badge">TIMELINE DEMO</span><button id="sound" aria-pressed="false">Sound: Off</button></div></header>
@@ -134,18 +150,18 @@ body[data-mode="run"] .route.run-only:not([hidden]){display:flex!important}
 <div class="unit"><div class="row"><span id="heroname">Ashwarden</span><small id="hp"></small></div><div class="track"><i id="health"></i></div><div class="track energy"><i id="focus"></i></div><div class="focus-note">Focus <span id="focus-number">35 / 100</span></div></div>
 <div class="unit enemy"><div class="row"><span id="enemyname">Moss King</span><small id="bhp"></small></div><div class="track"><i id="bosshealth"></i></div></div></div>
 <div id="message" class="callout">Watch the timeline for your next command.</div><div class="overlay" id="overlay" hidden><div class="dialog"><div class="eyebrow" id="resultLabel"></div><h2 id="result"></h2><p id="detail"></p><button id="again">Fight again</button></div></div></section>
-<section id="run-loot" class="loot-yard run-only" aria-label="Armor sorting" hidden><div class="eyebrow">The Spoils</div><h2 id="loot-title">Sort your loot</h2><p id="loot-copy"></p><div class="loot-slots" aria-label="Armor slot"><button class="loot-slot" type="button" data-slot="mantle">Mantle</button><button class="loot-slot" type="button" data-slot="chest">Chest</button><button class="loot-slot" type="button" data-slot="crown">Crown</button></div><div class="loot-fan">
+<section id="run-loot" class="loot-yard run-only" aria-label="Armor sorting" hidden><div class="eyebrow">The Spoils</div><h2 id="loot-title">Sort your loot</h2><p id="loot-copy"></p><p id="loot-pair"></p><div class="loot-slots" aria-label="Armor slot"><button class="loot-slot" type="button" data-slot="mantle">Mantle</button><button class="loot-slot" type="button" data-slot="chest">Chest</button><button class="loot-slot" type="button" data-slot="crown">Crown</button></div><div class="loot-fan">
 <button type="button" class="loot-piece" data-gear="grave"><span aria-hidden="true">✦</span><b></b><small></small></button>
 <button type="button" class="loot-piece" data-gear="ember"><span aria-hidden="true">◆</span><b></b><small></small></button>
 <button type="button" class="loot-piece" data-gear="moon"><span aria-hidden="true">☾</span><b></b><small></small></button>
-</div><button type="button" id="gear-confirm" disabled>Equip chosen piece</button> <button type="button" id="gear-continue" disabled>Continue →</button></section>
+</div><button type="button" id="gear-confirm" disabled>Equip chosen piece</button><div id="salvage-pick" class="salvage-pick"><p><b>Choose one supply.</b> One-use items spend a command.</p><div id="salvage-options"></div></div><button type="button" id="gear-continue" disabled>Continue →</button></section>
 <div class="actions" aria-label="Combat skills">
 <button class="skill" data-skill="0" aria-keyshortcuts="1"><i class="wash" aria-hidden="true"></i><kbd aria-label="Key 1">1</kbd><span><b>Quick Slash</b><small id="run-quick-help">Fast cast · +16 Focus</small></span><span class="cool" aria-hidden="true"></span></button>
 <button class="skill" data-skill="1" aria-keyshortcuts="2"><i class="wash" aria-hidden="true"></i><kbd aria-label="Key 2">2</kbd><span><b id="special-name">Ember Cleave</b><small id="special-help">Slow cast · costs 35 Focus</small></span><span class="cool" aria-hidden="true"></span></button>
 <button class="skill" data-skill="2" aria-keyshortcuts="3 Space"><i class="wash" aria-hidden="true"></i><kbd aria-label="Key 3">3</kbd><span><b>Phase Step</b><small id="run-evade-help">Instant · evade one attack</small></span><span class="cool" aria-hidden="true"></span></button>
 <button class="skill" data-skill="3" aria-keyshortcuts="4"><i class="wash" aria-hidden="true"></i><kbd aria-label="Key 4">4</kbd><span><b>Iron Guard</b><small id="run-guard-help">Instant · block and gain Focus</small></span><span class="cool" aria-hidden="true"></span></button>
 <button class="skill run-only" data-skill="4" aria-keyshortcuts="5"><i class="wash" aria-hidden="true"></i><kbd class="pulse-key" aria-label="Key 5">5</kbd><span><b>Gem Pulse</b><small id="run-pulse-help">1 gem · delay target</small></span><span class="cool" aria-hidden="true"></span></button>
-</div><div class="foot"><div><div class="eyebrow">Quest • The Hollow Crypt</div><p id="quest">Defeat the slime to claim the Cinder Crest.</p><p class="run-only" id="run-loadout"></p></div><button id="reset">Reset fight</button></div></main>
+</div><section class="run-only satchel" aria-label="Inventory"><div><span class="eyebrow">Satchel</span> <span id="satchel-note">Supplies drop after a chamber.</span></div><div id="satchel-slots"></div></section><div class="foot"><div><div class="eyebrow">Quest • The Hollow Crypt</div><p id="quest">Defeat the slime to claim the Cinder Crest.</p><p class="run-only" id="run-loadout"></p></div><button id="reset">Reset fight</button></div></main>
 <section class="notes run-only run-notes"><p><b>Target:</b> select a foe on the timeline or in the arena. <b>Cast:</b> beat the target’s timer to interrupt it. After two interrupts, that foe’s next cast is Steeled. <b>Gems:</b> earn them from quick interrupts and blocks. Spend them on your special or a Gem Pulse; Pulse delays one foe without using your turn.</p></section><section class="notes duel-only"><p id="timeline-help"><b>Wait:</b> Both markers advance until your command is ready. <b>Cast:</b> Hit the slime here to cancel its move. The slime can interrupt you too. After two interrupts, its next cast is Steeled and cannot be canceled.</p><p><b>Tip:</b> Use <b>1</b> for a quick interrupt or <b>4</b> when the slime is about to hit. No walking.</p></section><span id="announce" class="vis" role="status"></span></div>
 <script>
 'use strict';
@@ -1144,17 +1160,17 @@ const cryptTarget=()=>crypt.foes.find(f=>f.id===crypt.selected&&f.hp>0)||cryptAl
 function cryptClearFX(){fx=[];nums=[];rings=[];trail=[];trailId=null;ballistics=[];specialFlare=[];stepEcho=[];freeze=0;shake=0;}
 function cryptNew(){
  reset();game='fight';p.x=RHOME;p.z=.04;p.max=p.hp=120;
- crypt={wave:0,phase:'clock',foes:[],selected:0,ward:null,gems:2,pulsed:false,gear:{},preview:null,hero:null,vis:null,lock:null,commands:0,earned:0,spent:0,stats:{interrupts:0,blocked:0},last:'',stamp:-1};
+ crypt={wave:0,phase:'clock',foes:[],selected:0,ward:null,gems:2,pulsed:false,gear:{},preview:null,stock:[],salvage:null,oil:false,wallUsed:false,hero:null,vis:null,lock:null,commands:0,earned:0,spent:0,stats:{interrupts:0,blocked:0},last:'',stamp:-1};
  cryptRoom(0);
 }
 function cryptRoom(w){
- crypt.wave=w;crypt.phase='clock';crypt.vis=null;crypt.lock=null;crypt.ward=null;crypt.pulsed=false;p.a=null;p.inv=p.guard=0;p.run=0;
+ crypt.wave=w;crypt.phase='clock';crypt.vis=null;crypt.lock=null;crypt.ward=null;crypt.pulsed=false;crypt.wallUsed=false;p.a=null;p.inv=p.guard=0;p.run=0;
  p.x=RHOME;p.z=.04;p.f=1;duel.slide=null;
  crypt.hero={v:.53,state:'wait',pace:.48,delay:0};
  const pos=[[704,-.17],[556,.26],[832,.36]];
  crypt.foes=cryptWaves[w].enemies.map((kind,i)=>({kind,id:i,def:cryptBestiary[kind],hp:cryptBestiary[kind].hp,max:cryptBestiary[kind].hp,x:pos[i][0],z:pos[i][1],f:-1,walk:0,flash:0,hitAt:-99,e:enemies.sprout,
   meter:{v:.63-i*.19,state:'wait',pace:cryptBestiary[kind].pace,delay:0},streak:0,counts:0,echo:'',fallen:null}));
- crypt.selected=0;cryptClearFX();cryptBuildLanes();
+ crypt.selected=0;cryptClearFX();cryptBuildLanes();cryptBuildSatchel();
  $('quest').textContent='Chamber '+(w+1)+' of '+cryptWaves.length+' · '+cryptWaves[w].name;
  say(cryptWaves[w].tip,2.9);$('announce').textContent='Chamber '+(w+1)+'. '+cryptWaves[w].name+'.';
 }
@@ -1216,7 +1232,7 @@ function cryptAction(i){
  const f=cryptTarget(), m=crypt.hero;if(!f)return;
  if(i===4){
   if(crypt.pulsed||!cryptSpend(1))return;
-  crypt.pulsed=true;f.meter.delay+=.80;f.echo='Hexed · delayed';beep(420,.24,'sine',.06,160);
+  crypt.pulsed=true;f.meter.delay+=.80+(cryptBonus('moon')>=2?.22:0);f.echo='Hexed · delayed';beep(420,.24,'sine',.06,160);
   float(f.x,Y-102,'−TEMPO','#b9dff2',f.z);burst(f.x,Y-60,'#82c7e5',10,f.z);
   say('Gem Pulse delays '+f.def.name+'. Choose your attack.',2);cryptHud();return;
  }
@@ -1229,7 +1245,9 @@ function cryptAction(i){
  m.move={i,target:f.id,name:heroName(i)};crypt.phase='clock';cryptHud();
 }
 function cryptStartHero(move){
- const f=crypt.foes[move.target];const m=crypt.hero;
+ const m=crypt.hero;
+ if(move.item){cryptStartItem(move);return;}
+ const f=crypt.foes[move.target];
  if(!f?.hp){cryptClearMove(m,.21);say('Target already fallen.',1);return;}
  if(move.i===1&&!cryptSpend(2)){cryptClearMove(m,.21);return;}
  m.state='resolve';m.v=1;crypt.phase='hero';
@@ -1255,10 +1273,11 @@ function cryptHitFoe(f,dmg,heavy,interrupt){
 }
 function cryptHeroHit(v){
  const {who:f,move}=v,k=CRYPT_SKILL[move.i],heavy=!!move.i;
- const canceled=cryptHitFoe(f,k.dmg+3*cryptBonus('ember'),heavy,true);
+ const oil=crypt.oil;crypt.oil=false;
+ const canceled=cryptHitFoe(f,k.dmg+3*cryptBonus('ember')+(oil?13:0),heavy,true);
  if(!heavy&&canceled){const n=cryptReward(1);if(n)float(RHOME,Y-110,'+ GEM','#c0eadb',p.z);}
  if(heavy){
-  for(const other of cryptAlive())if(other!==f)cryptHitFoe(other,23+3*cryptBonus('ember'),true,false);
+  for(const other of cryptAlive())if(other!==f)cryptHitFoe(other,23+3*cryptBonus('ember')+(cryptBonus('ember')>=2?6:0)+(oil?6:0),true,false);
   launchPhysics(f.x,f.z,60,p.hero===2?'spell':'steel',p.f);
   specialFlare.push({x:f.x,z:f.z,age:0,life:.62,witch:p.hero===2,dir:p.f});
   rings.push({x:f.x,y:Y+5,w:100,rz:.5,z:f.z,age:0,d:.43,c:p.hero===2?'#d787ef':'#ffae61'});
@@ -1277,7 +1296,9 @@ function cryptFoeHit(v){
   if(main.hp>0){main.hp+=amount;float(main.x,Y-130,amount>0?'+'+amount:'FULL','#b6f1bb',main.z);burst(main.x,Y-60,'#8fddb0',17,main.z);rings.push({x:main.x,y:Y+4,w:42,rz:.26,z:main.z,age:0,d:.62,c:'#9dd49e'});}
   beep(427,.32,'sine',.07,570);f.echo=amount?'Mended +'+amount:'Mend · full health';return;
  }
- const ward=crypt.ward,hit=ward==='evade'?0:ward==='guard'?2:Math.max(1,move.dmg-2*cryptBonus('grave'));
+ const ward=crypt.ward,wall=!ward&&cryptBonus('grave')>=2&&!crypt.wallUsed;
+ let hit=ward==='evade'?0:ward==='guard'?2:Math.max(1,move.dmg-2*cryptBonus('grave'));
+ if(wall){hit=Math.ceil(hit/2);crypt.wallUsed=true;float(RHOME,Y-146,'OATH-IRON','#dbebef',p.z);}
  crypt.ward=null;p.inv=p.guard=0;p.hp=Math.max(0,p.hp-hit);p.flash=t+.18;
  if(ward){
   crypt.stats.blocked++;if(ward==='guard'){const n=cryptReward(1);p.blockAt=t;launchPhysics(RHOME,p.z,48,'guard',-p.f);if(n)float(RHOME,Y-142,'+ GEM','#c0eadb',p.z);}
@@ -1311,6 +1332,9 @@ function cryptTick(dt){
   if(f<.97&&Math.round(f*100)%12===0&&!reduced)scuff(p.x,p.z,2,1);
   return;
  }
+ if(crypt.phase==='item'){
+  const v=crypt.vis;if(t-v.start<v.d)return;crypt.vis=null;cryptClearMove(crypt.hero,.22);crypt.phase='clock';return;
+ }
  if(crypt.phase!=='hero'&&crypt.phase!=='enemy')return;
  const v=crypt.vis,u=t-v.start;
  if(crypt.phase==='hero'){
@@ -1326,17 +1350,87 @@ function cryptTick(dt){
  }
 }
 const cryptGearSets={
- grave:{name:'Oath-Iron',color:'#b2bcc4',short:'Armor',text:'−2 HP per unguarded hit'},
- ember:{name:'Cinderweave',color:'#f0aa6f',short:'Power',text:'+3 damage on every strike'},
- moon:{name:'Moon-Silk',color:'#bdaee8',short:'Tempo',text:'4% shorter casts'}
+ grave:{name:'Oath-Iron',color:'#b2bcc4',short:'Armor',text:'−2 HP per unguarded hit',pair:'Pair: halve the first unguarded hit in each room'},
+ ember:{name:'Cinderweave',color:'#f0aa6f',short:'Power',text:'+3 damage on every strike',pair:'Pair: specials gain 6 splash damage'},
+ moon:{name:'Moon-Silk',color:'#bdaee8',short:'Tempo',text:'4% shorter casts',pair:'Pair: Gem Pulse adds 0.22s more delay'}
 };
 const cryptPieces=['mantle','chest','crown'];
 function cryptBonus(set){return Object.values(crypt.gear).filter(v=>v===set).length;}
+const cryptItems={
+ draught:{name:'Root Draught',mark:'✙',color:'#a7dfab',help:'Heal 26 HP · 0.38s cast',cast:.38},
+ pin:{name:'Warden Pin',mark:'✧',color:'#b6e1e7',help:'Cancel one casting foe · instant'},
+ oil:{name:'Lantern Oil',mark:'◆',color:'#f1b375',help:'Next hit +13 damage · instant'}
+};
+const cryptSupplyArt={
+ draught:'<path d="M10 3h12v4H10z" fill="#bc9d77"/><path d="M12 7h8v8l6 6-2 10H8L6 21l6-6z" fill="#34433c" stroke="#c5d2a5" stroke-width="1.5"/><path d="M8 22c4-4 7 2 11-1 2-1 3-1 5 0l-2 8H10z" fill="#80c7a0"/><path d="M12 18l-3 4m3 2-1 3" stroke="#e0f4c9" stroke-linecap="round"/>',
+ pin:'<path d="m4 27 6-10L24 5l4 2-2 6-13 12z" fill="#6b868f" stroke="#d3e8db" stroke-width="1.5"/><path d="m14 18 11-10m-14 14 6-5" stroke="#c3f3f1" stroke-width="1.5"/><path d="m9 15 9 10M7 17l10 9" stroke="#c79761" stroke-width="2"/><path d="m24 8 1 4 4-2-2-4z" fill="#86e7d9"/>',
+ oil:'<path d="M10 11h12l4 5-1 14H7L6 16z" fill="#463330" stroke="#d8af70" stroke-width="1.5"/><path d="M17 3c3 4 6 6 1 10-5 0-7-3-1-10z" fill="#ffd291"/><path d="M9 18l5-3h7l2 3-1 9H10z" fill="#c2764b"/><path d="m16 17-3 6 3 4 3-4z" fill="#f5ca82"/>'
+};
+const supplySvg=k=>'<svg viewBox="0 0 32 34" width="25" height="25" aria-hidden="true">'+cryptSupplyArt[k]+'</svg>';
+function cryptLockItem(id){
+ if(crypt.phase!=='choose')return 'Wait for your command';
+ if(id==='draught'&&p.hp===p.max)return 'Already at full health';
+ if(id==='pin'){
+  const f=cryptTarget();if(f?.meter.state!=='cast')return 'Select a foe that is casting';
+  if(f.meter.move.steeled)return 'Cannot cancel a Steeled cast';
+ }
+ if(id==='oil'&&crypt.oil)return 'Your weapon is already coated';
+ return '';
+}
+function cryptUseItem(index){
+ const id=crypt.stock[index],d=cryptItems[id];if(!d||cryptLockItem(id))return;
+ const m=crypt.hero, f=cryptTarget();
+ if(d.cast){
+  m.state='cast';m.rate=(1-RCAST)/d.cast;m.v=RCAST;m.move={item:id,itemIndex:index,name:d.name};crypt.phase='clock';return;
+ }
+ crypt.stock.splice(index,1);cryptBuildSatchel();
+ if(id==='pin'){cryptInterrupt(f);say('Warden Pin cancels '+f.def.name+'’s cast.',2);}
+ else if(id==='oil'){crypt.oil=true;float(RHOME,Y-131,'OILED','#ffd593',p.z);burst(RHOME+12,Y-42,'#f8ba69',14,p.z);}
+ cryptClearMove(m,.31);crypt.phase='clock';
+}
+function cryptStartItem(move){
+ const m=crypt.hero;
+ if(crypt.stock[move.itemIndex]!==move.item){cryptClearMove(m,.22);return;}
+ crypt.stock.splice(move.itemIndex,1);cryptBuildSatchel();
+ if(move.item==='draught'){
+  const restore=Math.min(26,p.max-p.hp);p.hp+=restore;
+  float(RHOME,Y-130,'+'+restore+' HP','#b8eac7',p.z);burst(RHOME,Y-49,'#a4dab2',18,p.z);
+  beep(480,.25,'sine',.06,570);say('Root Draught restores '+restore+' HP.',2);
+ }
+ m.state='resolve';m.v=1;crypt.vis={start:t,d:.38};crypt.phase='item';
+}
+function cryptBuildSatchel(){
+ const host=$('satchel-slots');if(!host?.replaceChildren)return;host.replaceChildren();
+ for(const [i,k] of crypt.stock.entries()){
+  const d=cryptItems[k],el=document.createElement('button');el.className='supply-use';el.type='button';el.id='supply-'+i;el.style.setProperty('--supply-ink',d.color);
+  el.innerHTML=supplySvg(k)+'<span><b></b><small></small></span>';
+  el.querySelector('b').textContent=d.name;el.querySelector('small').textContent=d.help;
+  el.addEventListener('click',()=>cryptUseItem(i));host.append(el);
+ }
+}
+function cryptBuildSalvage(){
+ crypt.salvage=null;const host=$('salvage-options');if(!host?.replaceChildren)return;host.replaceChildren();$('salvage-pick').hidden=crypt.wave>=2;
+ if(crypt.wave>=2)return;
+ for(const [k,d] of Object.entries(cryptItems)){
+  const el=document.createElement('button');el.className='supply-draft';el.type='button';el.id='salvage-'+k;el.style.setProperty('--supply-ink',d.color);
+  el.innerHTML=supplySvg(k)+'<span><b></b><small></small></span>';el.querySelector('b').textContent=d.name;el.querySelector('small').textContent=d.help;
+  el.addEventListener('click',()=>cryptPickSalvage(k));el.setAttribute('aria-pressed','false');host.append(el);
+ }
+}
+function cryptPickSalvage(k){
+ if(crypt.phase!=='reward'||crypt.wave>=2||!cryptItems[k])return;crypt.salvage=k;
+ for(const el of document.querySelectorAll('.supply-draft'))el.setAttribute('aria-pressed',String(el.id==='salvage-'+k));
+ cryptLootReady();
+}
+function cryptLootReady(){
+ const ready=Boolean(crypt.gear[cryptPieces[crypt.wave]])&&(crypt.wave>=2||Boolean(crypt.salvage));
+ $('gear-continue').disabled=!ready;return ready;
+}
 function cryptOpenLoot(){
  crypt.slot=cryptPieces[crypt.wave];
  for(const [i,btn] of [...document.querySelectorAll('.loot-slot')].entries())btn.hidden=i>crypt.wave;
  $('run-loot').hidden=false;
- $('gear-continue').disabled=true;
+ cryptBuildSalvage();cryptLootReady();
  cryptGearSlot(crypt.slot);
 }
 function cryptGearSlot(slot){
@@ -1351,6 +1445,8 @@ function cryptGearSlot(slot){
   card.style.setProperty('--gear-ink',d.color);
   card.querySelector('b').textContent=d.name+' '+label;
   card.querySelector('small').textContent=d.text;
+  const eq=crypt.gear[slot]===set;card.setAttribute('data-equipped',String(eq));
+  card.title=d.pair;
   card.setAttribute('aria-pressed','false');
  }
  $('gear-confirm').disabled=true;
@@ -1365,12 +1461,13 @@ function cryptChooseGear(set){
 function cryptEquip(){
  if(crypt.phase!=='reward'||!crypt.preview)return;
  crypt.gear[crypt.slot]=crypt.preview;
- $('gear-continue').disabled=!crypt.gear[cryptPieces[crypt.wave]];
+ cryptLootReady();
  cryptGearSlot(crypt.slot);
  $('announce').textContent='Equipped '+cryptGearSets[crypt.gear[crypt.slot]].name+' '+crypt.slot+'.';
 }
 function cryptContinue(){
- if(crypt.phase!=='reward'||!crypt.gear[cryptPieces[crypt.wave]])return;
+ if(crypt.phase!=='reward'||!cryptLootReady())return;
+ if(crypt.wave<2){crypt.stock.push(crypt.salvage);crypt.salvage=null;cryptBuildSatchel();}
  $('run-loot').hidden=true;
  if(crypt.wave===2){cryptEnd(true);return;}
  crypt.phase='travel';crypt.stamp=t;p.gait=0;cryptClearFX();
@@ -1404,7 +1501,8 @@ function cryptCastTime(i){return (CRYPT_SKILL[i].cast-(p.hero===2&&i===1?.05:0))
 function cryptForecast(i){
  const f=cryptTarget();if(!f)return '—';
  const s=cryptCastTime(i), eta=cryptEta(f.meter);
- if(cryptAlive().some(e=>{const x=cryptEta(e.meter);return x!==null&&x<s-1e-6&&!e.meter.move.heal;})&&!crypt.ward)return s.toFixed(2)+'s · Likely interrupted';
+ const hitsAhead=cryptAlive().filter(e=>{const x=cryptEta(e.meter);return x!==null&&x<s-1e-6&&!e.meter.move.heal;}).length;
+ if(hitsAhead>(crypt.ward?1:0))return s.toFixed(2)+'s · Likely interrupted';
  if(eta===null)return s.toFixed(2)+'s · Target waiting';
  if(f.meter.move.steeled)return s.toFixed(2)+'s · Cannot interrupt';
  if(s<=eta+1e-6)return s.toFixed(2)+'s · Beats target cast';
@@ -1418,7 +1516,7 @@ function cryptHud(){
   hudAttr($('wave-'+i),'aria-current',state==='active'?'step':'false');
  }
  const phase=crypt.phase;
- const names={clock:'Timeline running',choose:'Choose a skill',hero:'Hero strike',enemy:'Enemy move',reward:'Chamber cleared',travel:'Run to the next chamber',win:'Vault cleared',lose:'Expedition ended'};
+ const names={clock:'Timeline running',choose:'Choose a skill',hero:'Hero strike',enemy:'Enemy move',item:'Using a supply',reward:'Chamber cleared',travel:'Run to the next chamber',win:'Vault cleared',lose:'Expedition ended'};
  hudText('turn-counter','Chamber '+(crypt.wave+1)+' / '+cryptWaves.length);hudText('turn-phase',names[phase]);hudAttr($('turn-phase').parentElement?.parentElement,'data-phase',phase==='choose'?'player':phase);
  const f=cryptTarget();hudText('run-room',cryptWaves[crypt.wave].name);
  hudText('hero-intent',crypt.ward?(crypt.ward==='guard'?'Guard ready':'Phase Step ready')+' · lasts until the next attack':phase==='choose'?'Paused · choose a skill':phase==='hero'?'Attack resolving':phase==='travel'?'Take your spoils deeper':'');
@@ -1427,6 +1525,15 @@ function cryptHud(){
  hudText('run-selected',f?.hp?'Target: '+f.def.name+' · '+f.hp+' HP':'No active target');
  hudText('run-gem-count',crypt.gems+' / '+GEMMAX);
  for(let i=0;i<GEMMAX;i++)hudAttr($('gem-'+i),'data-full',String(i<crypt.gems));
+ for(const [i,k] of crypt.stock.entries()){
+  const el=$('supply-'+i),why=cryptLockItem(k);
+  hudAttr(el,'aria-disabled',String(Boolean(why)));hudAttr(el,'title',why||cryptItems[k].help);
+  hudAttr(el,'aria-label',cryptItems[k].name+' · '+(why||cryptItems[k].help));
+ }
+ const currentSet=Object.keys(cryptGearSets).find(k=>cryptBonus(k)>=2);
+ const projected=crypt.preview&&cryptBonus(crypt.preview)+(crypt.gear[crypt.slot]===crypt.preview?0:1)>=2?crypt.preview:null;
+ hudText('satchel-note',crypt.oil?'Weapon coated · +13 on next hit':crypt.stock.length?crypt.stock.length+' one-use '+(crypt.stock.length===1?'item':'items'):'Supplies drop after a chamber.');
+ hudText('loot-pair',projected?'Preview: '+cryptGearSets[projected].pair:currentSet?cryptGearSets[currentSet].pair:'Mix pieces or wear two from one set for a bonus.');
  const worn=cryptPieces.map(slot=>crypt.gear[slot]&&cryptGearSets[crypt.gear[slot]].name+' '+slot).filter(Boolean);
  hudText('run-loadout',worn.length?worn.join('  /  '):'Starter gear · nothing equipped');
  for(const [i,l] of cryptLanes().entries()){
