@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emberwatch Hunts · Lanterncross</title>
+<link rel="stylesheet" href="./hunt.css">
+<script src="./hunt-engine.js" defer></script><script src="./profile.js" defer></script><script src="./beasts.js" defer></script><script src="./hunters.js" defer></script><script src="./hunt.js" defer></script>
+</head>
+<body>
+<div class="wrap">
+<header class="brand">
+<div class="seal" aria-hidden="true">✦</div><div><span class="eyebrow">Emberwatch &ensp; / &ensp; Hunter’s Guild</span><h1>Emberwatch Hunts</h1></div>
+<span class="connection" id="connection" aria-live="polite">Offline · solo available</span>
+</header>
+<main>
+<div class="guildbar"><nav aria-label="Guild panels">
+<button class="tab is-current" data-tab="board">Hunt Board</button><button class="tab" data-tab="forge">Forge</button><button class="tab" data-tab="pack">Materials</button>
+</nav><div id="gearFlag" class="eyebrow gear-flag">Starter gear</div></div>
+<figure id="stage" class="stage">
+<canvas id="scene" width="1180" height="460" aria-label="Lanterncross village"></canvas>
+<div class="stage-chrome" aria-hidden="true"></div>
+<div class="stage-title"><span class="eyebrow" id="stageTag">Shared town</span><h2 id="stageTitle">Lanterncross</h2><p id="stageSub">The last hearth before the wilds.</p></div>
+<div id="movement" class="movement"><span>Walk: click the road or use WASD / arrow keys</span></div>
+<div id="battleTag" class="battle-tag" hidden></div>
+</figure>
+<div id="townUI" class="understage">
+<section id="board" class="panel" aria-labelledby="boardTitle">
+<div class="panel-top"><div><span class="eyebrow">Guild contracts</span><h2 id="boardTitle">Choose your quarry</h2></div><span class="label" id="pop">Offline</span></div>
+<div id="goalTown" class="forge-goal" hidden></div><div class="huntcards" id="huntcards"></div>
+<div class="partybox"><div><span class="eyebrow">Town notice</span><h3>Hunt together</h3><p id="partyHint">Join town to walk beside other hunters or post a party of up to four.</p></div><form id="onlineForm"><label for="hunterName" class="sr-only">Hunter name</label><input id="hunterName" maxlength="20" placeholder="Hunter name" autocomplete="nickname"><div class="join-controls"><button>Join town</button><button id="resumeHunter" type="button" hidden>Resume saved hunter</button><label class="remember" id="rememberWrap"><input id="rememberHunter" type="checkbox"> Remember hunter here</label></div></form></div>
+<form id="joinForm" class="join-form" hidden><label for="inviteInput">Party code</label><input id="inviteInput" maxlength="6" autocomplete="off" placeholder="ABC123"><button>Join party</button></form>
+<div id="parties"></div><div id="lobby" hidden></div>
+</section>
+<section id="forge" class="panel" aria-labelledby="forgeTitle" hidden><div class="panel-top"><div><span class="eyebrow">The Forge</span><h2 id="forgeTitle">Wear what you hunt</h2></div></div><p>Forge one piece at a time. Equip all three from a set to unlock its full boost.</p>
+<div class="kit-preview"><canvas id="kitCanvas" width="232" height="156" aria-label="Armor preview"></canvas><div><span class="eyebrow">Forge fitting</span><h3 id="kitName">Your equipped pieces</h3><p id="kitCopy">Previewing doesn’t change your equipped gear.</p><div class="card-buttons"><button data-do="preview-kit" data-kit="worn" aria-pressed="true">Worn</button><button data-do="preview-kit" data-kit="briar" aria-pressed="false">Thornbound</button><button data-do="preview-kit" data-kit="bell" aria-pressed="false">Bellforged</button></div></div></div><div id="recipes"></div></section>
+<section id="pack" class="panel" aria-labelledby="packTitle" hidden><div class="panel-top"><div><span class="eyebrow">Hunter’s Satchel</span><h2 id="packTitle">Materials</h2></div></div><div id="materials"></div></section>
+</div>
+<section id="battleUI" class="panel understage" aria-labelledby="battleTitle" hidden>
+<div class="panel-top"><div><span class="eyebrow">Turn-based hunt</span><h2 id="battleTitle">Read the hunt</h2></div><span id="battleRound" class="label">Turn 1</span></div>
+<div class="timeline-key" aria-hidden="true"><span>Initiative timeline</span><span>Later &nbsp; → &nbsp; Sooner</span><span>Time to impact</span></div><div id="timeline" class="timeline" aria-label="Initiative timeline"></div>
+<div id="goalBattle" class="forge-goal" hidden></div><div class="battle-grid"><div><h3>Mark a part</h3><div id="targets" class="targets"></div></div><div><h3>Choose a skill</h3><div id="actions" class="actions"></div></div></div>
+<div id="results" class="results" hidden></div>
+<details><summary>Battle journal</summary><ol id="journal"></ol></details>
+</section>
+<div id="notice" role="status"></div>
+</main>
+<footer>Emberwatch hunts prototype <span>·</span> Existing Hollow Crypt dungeon remains separate.</footer>
+</div>
+</body>
+</html>
