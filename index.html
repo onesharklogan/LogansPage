@@ -1,10 +1,10 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="emberwatch-build" content="duel-1"><title>Emberwatch • The Hollow Crypt</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="emberwatch-build" content="stance-1"><title>Emberwatch • The Hollow Crypt</title>
 <link rel="preload" href="./fonts/fell-english-sc.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face{font-family:"Fell Display";src:url("./fonts/fell-english-sc.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap;}
 @font-face{font-family:"Fell Text";src:url("./fonts/fell-english.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap;}
 
-:root{color-scheme:dark;--title-face:"Fell Display",Georgia,serif;--body-face:"Fell Text",Georgia,serif;--ink:#eee5d4;--dim:#b1adb7;--gold:#f5c27b;--line:#42453b;--panel:#191d17}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0,#242b28,#101312 72%);color:var(--ink);font:15px var(--body-face)}.wrap{max-width:1200px;margin:auto;padding:24px 24px 36px}header,.row,.hud,.commands,.units{display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{display:flex;align-items:center;gap:14px}.seal{display:grid;place-items:center;width:47px;height:47px;border:1px solid #997154;color:var(--gold);font-size:28px;background:#342431;transform:rotate(45deg);border-radius:9px}.seal span{transform:rotate(-45deg)}.eyebrow{font-size:10px;font-weight:800;letter-spacing:.22em;color:var(--gold);text-transform:uppercase}h1{margin:1px 0 0;font:700 clamp(27px,4vw,43px)/1 Georgia,serif;letter-spacing:-.035em}.badge{color:var(--dim);border:1px solid var(--line);border-radius:30px;padding:7px 11px;font-size:11px;white-space:nowrap}.choose{display:flex;gap:9px;flex-wrap:wrap;margin-top:17px}.choose label{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--dim)}select{color:var(--ink);background:#262035;border:1px solid #61536a;padding:7px;border-radius:6px;font:inherit}.frame{margin-top:10px;border:1px solid #595847;border-radius:14px;overflow:hidden;background:#171320;box-shadow:0 20px 65px #08070c8a}.arena{position:relative;background:#242039}canvas{display:block;width:100%;height:auto;aspect-ratio: 1000/445;touch-action:none;cursor:crosshair}.hud{position:absolute;inset:12px 14px auto;pointer-events:none;align-items:flex-start}.unit{width:min(226px,43%);padding:7px 9px;background:#151915e8;border:1px solid #66614a;border-radius:7px;font-size:12px;font-weight:bold}.unit small{color:#dbb5a0}.track{height:6px;background:#090910;margin-top:5px;border-radius:4px;overflow:hidden}.track i{display:block;height:100%;background:linear-gradient(90deg,#4a9b7f,#a4e0a1);width:100%;transition:width .13s}.enemy .track i{background:linear-gradient(90deg,#8c405a,#ef8190)}.energy{height:3px}.energy i{background:#70bded}.callout{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);padding:4px 10px;border-radius:5px;background:#17121ddb;pointer-events:none;white-space:nowrap;font-size:12px}.actions{padding:11px 13px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;background:#151915}.skill,button{border:1px solid #494154;background:#24291f;color:var(--ink);border-radius:8px;cursor:pointer}button:hover{border-color:#dbab72;background:#33283c}button:focus-visible{outline:2px solid #f5c27b;outline-offset:2px}.skill{position:relative;display:grid;grid-template-columns:29px 1fr auto;align-items:center;gap:5px;padding:9px;text-align:left;overflow:hidden;min-height:55px;isolation:isolate}.skill .sig{font-size:21px;color:#ffc785}.skill:nth-child(2) .sig{color:#f79c94}.skill:nth-child(3) .sig{color:#89e1e2}.skill:nth-child(4) .sig{color:#d8a8ff}.skill b{font-size:12px}.skill small{display:block;color:#b8b2c3;font-size:10px}.skill kbd{font:11px var(--body-face);background:#151915;border-radius:4px;padding:3px 6px}.skill .wash{position:absolute;inset:auto 0 0;height:0;background:#bd98f33b;z-index:-1}.skill[aria-disabled=true] .sig{opacity:.65}.foot{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:12px 14px;border-top:1px solid #424237;background:#20241d}.foot p,.notes p{margin:4px 0 0;color:var(--dim);font-size:12px}.foot button,header button,.dialog button{padding:8px 12px}.notes{padding:14px 2px}.mobile{display:none;gap:6px;margin-top:7px}.mobile button{min-height:40px;flex:1;touch-action:none}.overlay{position:absolute;inset:0;display:grid;place-items:center;background:#100d19a8}.overlay[hidden]{display:none}.dialog{max-width:90%;text-align:center;background:#1b1827;padding:17px 26px;border:1px solid #8f6c71;border-radius:11px}.dialog h2{font:700 30px Georgia;margin:6px}.dialog p{font-size:13px;color:var(--dim)}.dialog button{background:#68473f}.vis{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}@media(max-width:660px){.wrap{padding:15px 8px}.brand{gap:9px}.seal{width:30px;height:30px;font-size:19px}.badge{display:none}.hud{inset:4px 5px auto;gap:4px}.unit{font-size:10px;padding:4px 6px}.callout{font-size:9px;bottom:3px}.actions{padding:6px;gap:4px}.skill{grid-template-columns:1fr;text-align:center;padding:4px;min-height:51px;gap:0}.skill .sig{font-size:17px}.skill kbd,.skill small{display:none}.skill b{font-size:10px}.foot{padding:8px}.mobile{display:flex}.frame{margin-top:13px}.dialog{padding:4px 14px}.dialog h2{font-size:21px}.dialog p{margin:5px 0}.dialog button{padding:4px 9px}}
+:root{color-scheme:dark;--title-face:"Fell Display",Georgia,serif;--body-face:"Fell Text",Georgia,serif;--ink:#eee5d4;--dim:#b1adb7;--gold:#f5c27b;--line:#42453b;--panel:#191d17}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0,#242b28,#101312 72%);color:var(--ink);font:15px var(--body-face)}.wrap{max-width:1200px;margin:auto;padding:24px 24px 36px}header,.row,.hud,.commands,.units{display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{display:flex;align-items:center;gap:14px}.seal{display:grid;place-items:center;width:47px;height:47px;border:1px solid #997154;color:var(--gold);font-size:28px;background:#342431;transform:rotate(45deg);border-radius:9px}.seal span{transform:rotate(-45deg)}.eyebrow{font-size:10px;font-weight:800;letter-spacing:.22em;color:var(--gold);text-transform:uppercase}h1{margin:1px 0 0;font:700 clamp(27px,4vw,43px)/1 Georgia,serif;letter-spacing:-.035em}.badge{color:var(--dim);border:1px solid var(--line);border-radius:30px;padding:7px 11px;font-size:11px;white-space:nowrap}.choose{display:flex;gap:9px;flex-wrap:wrap;margin-top:17px}.choose label{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--dim)}select{color:var(--ink);background:#262035;border:1px solid #61536a;padding:7px;border-radius:6px;font:inherit}.frame{margin-top:10px;border:1px solid #595847;border-radius:14px;overflow:hidden;background:#171320;box-shadow:0 20px 65px #08070c8a}.arena{position:relative;background:#242039}canvas{display:block;width:100%;height:auto;aspect-ratio: 1000/445;touch-action:none;cursor:default}.hud{position:absolute;inset:12px 14px auto;pointer-events:none;align-items:flex-start}.unit{width:min(226px,43%);padding:7px 9px;background:#151915e8;border:1px solid #66614a;border-radius:7px;font-size:12px;font-weight:bold}.unit small{color:#dbb5a0}.track{height:6px;background:#090910;margin-top:5px;border-radius:4px;overflow:hidden}.track i{display:block;height:100%;background:linear-gradient(90deg,#4a9b7f,#a4e0a1);width:100%;transition:width .13s}.enemy .track i{background:linear-gradient(90deg,#8c405a,#ef8190)}.energy{height:3px}.energy i{background:#70bded}.callout{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);padding:4px 10px;border-radius:5px;background:#17121ddb;pointer-events:none;white-space:nowrap;font-size:12px}.actions{padding:11px 13px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;background:#151915}.skill,button{border:1px solid #494154;background:#24291f;color:var(--ink);border-radius:8px;cursor:pointer}button:hover{border-color:#dbab72;background:#33283c}button:focus-visible{outline:2px solid #f5c27b;outline-offset:2px}.skill{position:relative;display:grid;grid-template-columns:29px 1fr auto;align-items:center;gap:5px;padding:9px;text-align:left;overflow:hidden;min-height:55px;isolation:isolate}.skill .sig{font-size:21px;color:#ffc785}.skill:nth-child(2) .sig{color:#f79c94}.skill:nth-child(3) .sig{color:#89e1e2}.skill:nth-child(4) .sig{color:#d8a8ff}.skill b{font-size:12px}.skill small{display:block;color:#b8b2c3;font-size:10px}.skill kbd{font:11px var(--body-face);background:#151915;border-radius:4px;padding:3px 6px}.skill .wash{position:absolute;inset:auto 0 0;height:0;background:#bd98f33b;z-index:-1}.skill[aria-disabled=true] .sig{opacity:.65}.foot{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:12px 14px;border-top:1px solid #424237;background:#20241d}.foot p,.notes p{margin:4px 0 0;color:var(--dim);font-size:12px}.foot button,header button,.dialog button{padding:8px 12px}.notes{padding:14px 2px}.mobile{display:none;gap:6px;margin-top:7px}.mobile button{min-height:40px;flex:1;touch-action:none}.overlay{position:absolute;inset:0;display:grid;place-items:center;background:#100d19a8}.overlay[hidden]{display:none}.dialog{max-width:90%;text-align:center;background:#1b1827;padding:17px 26px;border:1px solid #8f6c71;border-radius:11px}.dialog h2{font:700 30px Georgia;margin:6px}.dialog p{font-size:13px;color:var(--dim)}.dialog button{background:#68473f}.vis{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}@media(max-width:660px){.wrap{padding:15px 8px}.brand{gap:9px}.seal{width:30px;height:30px;font-size:19px}.badge{display:none}.hud{inset:4px 5px auto;gap:4px}.unit{font-size:10px;padding:4px 6px}.callout{font-size:9px;bottom:3px}.actions{padding:6px;gap:4px}.skill{grid-template-columns:1fr;text-align:center;padding:4px;min-height:51px;gap:0}.skill .sig{font-size:17px}.skill kbd,.skill small{display:none}.skill b{font-size:10px}.foot{padding:8px}.mobile{display:flex}.frame{margin-top:13px}.dialog{padding:4px 14px}.dialog h2{font-size:21px}.dialog p{margin:5px 0}.dialog button{padding:4px 9px}}
 
 /* Keycaps stay legible during cooldown and on touch screens. */
 .skill{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:4px;min-height:76px;padding:7px 4px 8px;}
@@ -43,18 +43,17 @@ h1{font:400 clamp(29px,4.6vw,54px)/.90 var(--title-face);letter-spacing:.025em;c
 @media(max-width:660px){.turnbar{padding:6px 8px;gap:5px}.turnbadge{gap:4px;align-items:flex-start;flex-direction:column}.turnbadge strong{font-size:14px}.turnbar .intent{font-size:12px;max-width:62%}}
 </style>
 <div class="wrap"><header><div class="brand"><div class="seal" aria-hidden="true"><span>✦</span></div><div><div class="eyebrow">The Hollow Crypt • Turn-based duel</div><h1>Emberwatch</h1></div></div><div class="commands"><span class="badge">TURN-BASED DEMO</span><button id="sound" aria-pressed="false">Sound: Off</button></div></header>
-<div class="choose"><label>Hero <select id="hero"><option data-rig="0">Ashwarden</option><option data-rig="2">Cinder Witch</option></select></label><label>Encounter <select id="stage"><option value="king">Moss King</option><option value="sprout">Sprout Slime</option><option value="ember">Ember Slime</option></select></label></div><main class="frame"><div class="turnbar"><div class="turnbadge"><span id="turn-counter" class="eyebrow">Exploring</span><strong id="turn-phase">Approach the slime</strong></div><div id="enemy-intent" class="intent">Select a slime to begin a duel.</div></div><section class="arena" aria-label="The Hollow Crypt combat arena"><canvas id="arena" width="1000" height="445" aria-label="Side-view fantasy combat arena"></canvas><div class="hud">
+<div class="choose"><label>Hero <select id="hero"><option data-rig="0">Ashwarden</option><option data-rig="2">Cinder Witch</option></select></label><label>Encounter <select id="stage"><option value="king">Moss King</option><option value="sprout">Sprout Slime</option><option value="ember">Ember Slime</option></select></label></div><main class="frame"><div class="turnbar"><div class="turnbadge"><span id="turn-counter" class="eyebrow">Round 1</span><strong id="turn-phase">Your turn</strong></div><div id="enemy-intent" class="intent">Choose an action to begin.</div></div><section class="arena" aria-label="The Hollow Crypt combat arena"><canvas id="arena" width="1000" height="445" aria-label="Side-view fantasy combat arena"></canvas><div class="hud">
 <div class="unit"><div class="row"><span id="heroname">Ashwarden</span><small id="hp"></small></div><div class="track"><i id="health"></i></div><div class="track energy"><i id="focus"></i></div><div class="focus-note">Focus <span id="focus-number">35 / 100</span></div></div>
 <div class="unit enemy"><div class="row"><span id="enemyname">Moss King</span><small id="bhp"></small></div><div class="track"><i id="bosshealth"></i></div></div></div>
 <div id="message" class="callout">Click ground to move. Click the slime to engage.</div><div class="overlay" id="overlay" hidden><div class="dialog"><div class="eyebrow" id="resultLabel"></div><h2 id="result"></h2><p id="detail"></p><button id="again">Fight again</button></div></div></section>
 <div class="actions" aria-label="Combat skills">
 <button class="skill" data-skill="0" aria-keyshortcuts="1"><i class="wash" aria-hidden="true"></i><kbd aria-label="Key 1">1</kbd><span><b>Quick Slash</b><small>15 damage · +16 focus</small></span><span class="cool" aria-hidden="true"></span></button>
 <button class="skill" data-skill="1" aria-keyshortcuts="2"><i class="wash" aria-hidden="true"></i><kbd aria-label="Key 2">2</kbd><span><b id="special-name">Ember Cleave</b><small>56 damage · costs 35 focus</small></span><span class="cool" aria-hidden="true"></span></button>
-<button class="skill" data-skill="2" aria-keyshortcuts="3 Space"><i class="wash" aria-hidden="true"></i><kbd aria-label="Key 3">3</kbd><span><b>Phase Step</b><small>Move out of the attack zone</small></span><span class="cool" aria-hidden="true"></span></button>
+<button class="skill" data-skill="2" aria-keyshortcuts="3 Space"><i class="wash" aria-hidden="true"></i><kbd aria-label="Key 3">3</kbd><span><b>Phase Step</b><small>Evade the next attack in place</small></span><span class="cool" aria-hidden="true"></span></button>
 <button class="skill" data-skill="3" aria-keyshortcuts="4"><i class="wash" aria-hidden="true"></i><kbd aria-label="Key 4">4</kbd><span><b>Iron Guard</b><small>Take 2 damage · +35 focus on block</small></span><span class="cool" aria-hidden="true"></span></button>
 </div><div class="foot"><div><div class="eyebrow">Quest • The Hollow Crypt</div><p id="quest">Defeat the slime to claim the Cinder Crest.</p></div><button id="reset">Reset fight</button></div></main>
-<div class="mobile"><button id="left" aria-label="Move left">◀</button><button id="back" aria-label="Move toward back wall">▲</button><button id="target">Target</button><button id="front" aria-label="Move toward foreground">▼</button><button id="right" aria-label="Move right">▶</button></div>
-<section class="notes"><p><b>Start:</b> Click a slime to approach. Combat waits for your choice each turn. <b>Act:</b> Press 1–4 or tap a skill.</p><p><b>Reposition:</b> Click a spot on the floor to aim Phase Step, then press <b>3</b> or <b>Space</b>. The dashed ring shows where the next attack will land.</p></section><span id="announce" class="vis" role="status"></span></div>
+<section class="notes"><p><b>Choose one action:</b> Press 1–4 or tap a skill. Attackers slide in to strike and return to their marks. <b>Phase Step</b> evades in place.</p></section><span id="announce" class="vis" role="status"></span></div>
 <script>
 'use strict';
 const $=id=>document.getElementById(id), C=$('arena'), g=C.getContext('2d'), W=1000,H=445,Y=351;
@@ -98,63 +97,38 @@ const spec=[{cd:.63,d:.42,hit:.43,range:123,dmg:15},{cd:3.1,d:.78,hit:.53,range:
 let t=0,last=0,dx=0,dz=0,lastDepth=null,p,b,game,target,goal,fx,nums,tip,until,shake,hits,turns,audio=null,muted=true,lastMove=0,freeze=0,rings=[],trail=[],trailId=null,ballistics=[],specialFlare=[],stepEcho=[],duel; 
 const reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 const keys=new Set(), slots=[...document.querySelectorAll('.skill')];
-function reset(){p={hero:Number($('hero').selectedOptions?.[0]?.dataset?.rig??$('hero').selectedIndex),x:264,z:0,pursuit:false,charge:0,gait:0,run:0,pace:0,chain:0,haltAt:-99,hp:120,max:120,focus:35,f:1,a:null,cd:[0,0,0,0],inv:0,guard:0,queued:null,flash:0,blockAt:-100,hitAt:-100,walk:0};const e=enemies[$('stage').value];b={e,x:722,z:0,hp:e.hp,max:e.hp,f:-1,flash:0,hitAt:-100,walk:0,cast:null,next:0,active:false};game='ready';duel={phase:'ready',n:0,intent:null,aim:null,action:null,pending:null};target=false;goal=null;fx=[];nums=[];shake=0;freeze=0;rings=[];trail=[];trailId=null;ballistics=[];specialFlare=[];stepEcho=[];hits=0;turns=0;keys.clear();dx=0;dz=0;lastMove=0;lastDepth=null;$('overlay').hidden=true;$('heroname').textContent=$('hero').value;$('special-name').textContent=p.hero===2?'Cinder Spiral':'Ember Cleave';$('enemyname').textContent=e.name;$('quest').textContent='Defeat '+e.name+' to claim '+e.loot+'.';say('Click the slime to begin a duel.',1e4);hud();}
+function reset(){p={hero:Number($('hero').selectedOptions?.[0]?.dataset?.rig??$('hero').selectedIndex),x:355,z:0,pursuit:false,charge:0,gait:0,run:0,pace:0,chain:0,haltAt:-99,hp:120,max:120,focus:35,f:1,a:null,cd:[0,0,0,0],inv:0,guard:0,queued:null,flash:0,blockAt:-100,hitAt:-100,walk:0};const e=enemies[$('stage').value];b={e,x:677,z:0,hp:e.hp,max:e.hp,f:-1,flash:0,hitAt:-100,walk:0,cast:null,next:0,active:false};game='fight';duel={phase:'player',n:0,intent:null,action:null,slide:null,victory:false,defeat:false};target=true;goal=null;fx=[];nums=[];shake=0;freeze=0;rings=[];trail=[];trailId=null;ballistics=[];specialFlare=[];stepEcho=[];hits=0;turns=0;keys.clear();dx=0;dz=0;lastMove=0;lastDepth=null;$('overlay').hidden=true;$('heroname').textContent=$('hero').value;$('special-name').textContent=p.hero===2?'Cinder Spiral':'Ember Cleave';$('enemyname').textContent=e.name;$('quest').textContent='Defeat '+e.name+' to claim '+e.loot+'.';newTurn();hud();}
 function say(s,d=1.8){tip=s;until=t+d;$('message').textContent=s;}
-function engage(pending=null){
- if(game!=='ready')return;target=true;goal=null;game='fight';p.chain=0;
- duel.phase='approach';duel.pending=Number.isInteger(pending)?pending:null;b.f=p.x<b.x?-1:1;
- say('Closing in. Your turn begins when you reach the slime.',2.5);
-}
-function end(win){game=win?'win':'lose';goal=null;p.pursuit=false;duel.phase=game;duel.intent=null;duel.aim=null;b.cast=null;$('resultLabel').textContent=win?'Quest complete':'Encounter ended';$('result').textContent=win?'Crypt Cleared':'The Slime Wins';$('detail').textContent=win?'Loot earned: '+b.e.loot+' · +'+b.e.xp+' XP (this run)':'Try stepping out of the red area or guarding just before impact.';$('overlay').hidden=false;$('quest').textContent=win?'Complete • '+b.e.loot+' claimed • +'+b.e.xp+' XP':'Try again to claim '+b.e.loot+'.';$('announce').textContent=$('result').textContent;if(win)beep(590,.24,'sine',.09);}
+function end(win){game=win?'win':'lose';goal=null;p.pursuit=false;duel.phase=game;duel.intent=null;duel.slide=null;b.cast=null;$('resultLabel').textContent=win?'Quest complete':'Encounter ended';$('result').textContent=win?'Crypt Cleared':'The Slime Wins';$('detail').textContent=win?'Loot earned: '+b.e.loot+' · +'+b.e.xp+' XP (this run)':'Try Phase Step to evade, or Guard to turn a hit into Focus.';$('overlay').hidden=false;$('quest').textContent=win?'Complete • '+b.e.loot+' claimed • +'+b.e.xp+' XP':'Try again to claim '+b.e.loot+'.';$('announce').textContent=$('result').textContent;if(win)beep(590,.24,'sine',.09);}
 function newTurn(){
  if(game!=='fight')return;
- duel.phase='player';duel.n++;duel.action=null;duel.aim=null;duel.pending=null;
+ duel.phase='player';duel.n++;duel.action=null;duel.slide=null;
  p.a=null;p.guard=0;p.inv=0;p.cd.fill(0);b.cast=null;b.walk=0;
  const big=duel.n%3===0||b.hp/b.max<=.32;
- duel.intent=separation(p,b)>156?{type:'advance',label:'Advance · moves closer'}:{
-   type:'attack',big,x:arenaX(p.x,p.z,55),z:p.z,r:big?139:84,rz:big?.82:.53,
+ duel.intent={type:'attack',big,x:p.x,z:p.z,r:big?108:71,rz:big?.61:.46,
    label:big?'Seismic Splat · 35 damage':'Slime Bounce · 24 damage'};
  say('Choose one action. The slime will wait.',2);
 }
 function act(i){
- if(game==='ready'){if(i<2)engage(i);else say('Choose a slime to start a duel.');return;}
  if(game!=='fight'||duel.phase!=='player')return;
  if(i===1&&p.focus<35){say('Need 35 focus. Use Quick Slash or block a hit.');return;}
  duel.action=i;duel.phase='hero';p.cd.fill(0);p.a=null;
- if(i<2&&separation(p,b)>spec[i].range-6){duel.pending=i;return;}
- startHero(i);
-}
-function startHero(i){
- duel.pending=null;animateAction(i);
- if(!p.a)return;
- if(i===2){
-   const c=duel.intent, y=duel.aim??bestEscape(c);
-   const ax=y.x-p.x,az=y.z-p.z,d=Math.hypot(ax,az*zDistance)||1,dist=Math.min(159,d)/d;
-   p.a.fromX=p.x;p.a.fromZ=p.z;p.a.toZ=clamp(p.z+az*dist,zMin,zMax);
-   p.a.toX=arenaX(p.x+ax*dist,p.a.toZ);p.a.dir=Math.sign(ax);p.a.toZ=clamp(p.a.toZ,zMin,zMax);
- }
-}
-function bestEscape(c){
- if(c?.type!=='attack')return {x:arenaX(p.x+p.f*125,p.z),z:p.z};
- const options=[{x:p.x,z:zMin},{x:p.x,z:zMax},{x:arenaX(p.x-143,p.z),z:p.z},{x:arenaX(p.x+143,p.z),z:p.z}];
- return options.sort((a,b)=>Number(castContains(c,a))-Number(castContains(c,b))||separation(p,a)-separation(p,b))[0];
-}
-function aimStep(x,z){
- if(duel.phase!=='player')return;
- z=clamp(z,zMin,zMax);duel.aim={x:arenaX(x,z),z};
- say('Phase Step aimed. Press 3 to move there.',1.7);
+ if(i<2){
+  const d=Math.sign(b.x-p.x)||1;
+  duel.slide={phase:'in',home:p.x,toward:b.x-d*(i===1?98:81),start:t,d:.23};
+  p.f=d;
+ }else animateAction(i);
 }
 function enemyTurn(){
  if(game!=='fight')return;
- duel.phase='enemy';duel.aim=null;
- const plan=duel.intent;
- if(plan.type==='advance'){duel.enemyStart=t;say(b.e.name+' closes in.');return;}
- const duration=plan.big?.92:.68;
- b.cast={...plan,origin:b.x,originZ:b.z,start:t,end:t+duration,did:false};
- if(duel.action===3)p.guard=b.cast.end+.20;
+ duel.phase='enemy';
+ const plan=duel.intent,duration=plan.big?.83:.65;
+ b.cast={...plan,origin:b.x,originZ:b.z,landX:p.x-b.f*42,start:t,end:t+duration,did:false};
+ if(duel.action===3)p.guard=b.cast.end+.22;
+ if(duel.action===2)p.inv=b.cast.end+.17;
  say(plan.big?'Seismic Splat!':'Slime Bounce!',1.1);
 }
-function animateAction(i){if(game==='win'||game==='lose'||p.cd[i]>t)return;if(p.a){p.queued=i;return;}const s=spec[i],d=Math.sign(b.x-p.x)||p.f;if(i<2&&!target)engage();if(i<2&&separation(b,p)>s.range){goal={skill:i};say('Closing the distance…');return;}if(i===1&&p.focus<35){say('Need 35 focus. Land a slash or block a hit.');return;}goal=null;if(i<2)p.f=d;
+function animateAction(i){if(game==='win'||game==='lose'||p.cd[i]>t)return;if(p.a){p.queued=i;return;}const s=spec[i],d=Math.sign(b.x-p.x)||p.f;if(i<2&&separation(b,p)>s.range)return;if(i===1&&p.focus<35){say('Need 35 focus. Land a slash or block a hit.');return;}goal=null;if(i<2)p.f=d;
 p.cd[i]=t+s.cd;p.a={i,start:t,land:false,variant:i===0?p.chain++%3:0,fromRun:i===0&&t-p.haltAt<.23};
  if(i===0&&p.a.fromRun){
   p.a.entryFeet=[runningLeg(p.gait+.5,p.run,p.hero===2,-11),runningLeg(p.gait,p.run,p.hero===2,12)];
@@ -235,63 +209,32 @@ if(heavy){
  rings.push({x:b.x,y:Y+4,w:witch?107:86,rz:.47,z:b.z,age:0,d:.44,c});
  if(witch)beep(480,.29,'sine',.065,104);
 }
-beep(heavy?100:155,.15,'triangle',.13,52);if(!b.hp)end(true);}
-function enemyHit(){const c=b.cast;if(!c)return;burst(c.x,Y-8,'#b3a78b',c.big?36:14,castDepth(c));rings.push({x:c.x,y:Y+7,w:c.r,rz:castWidth(c),z:castDepth(c),age:0,d:.43,c:c.big?'#ed8166':'#deab7e'});shake=c.big?7:4;if(c.big)launchPhysics(c.x,castDepth(c),13,'slime',b.f);beep(79,.28,'triangle',.14,35);if(!castContains(c,p))return;if(p.inv>t){float(p.x,Y-124,'EVADE','#8ef4de',p.z);return;}const guard=p.guard>t,hit=guard?2:(c.big?35:24);p.hp=Math.max(0,p.hp-hit);p.flash=t+.23;if(!guard)p.hitAt=t;else{p.blockAt=t;launchPhysics(p.x+p.f*20,p.z,55,'guard',-p.f);freeze=Math.max(freeze,.045);burst(p.x+p.f*25,Y-64,'#e7caff',17,p.z);}float(p.x,Y-119,guard?'BLOCK':'−'+hit,guard?'#e0c3ff':'#ffa391',p.z);if(guard){p.focus=Math.min(100,p.focus+35);say('Blocked! +35 focus');}if(!p.hp)end(false);}
-function gaitStep(o,vx,vz,dt){
- const velocity=Math.hypot(vx,vz*zDistance);if(o===p){
-   const before=o.gait;
-   o.pace=mix(o.pace,velocity,1-Math.exp(-dt*17));
-   o.run=mix(o.run,clamp((o.pace-24)/178,0,1),1-Math.exp(-dt*(o.a?23:12)));
-   if(velocity>6){o.gait+=dt*velocity/(o.hero===2?137:158);o.walk+=dt*velocity*.045;
-    if(o.run>.52&&Math.floor(before*2)!==Math.floor(o.gait*2))scuff(o.x-o.f*10,o.z,o.charge>.45?5:3,o.f);}
-   else o.walk=0;
- }else if(velocity>5)o.walk+=dt*8;else o.walk=0;
- if(Math.abs(vx)>4)o.f=Math.sign(vx);
- o.z=clamp(o.z+vz*dt,zMin,zMax);o.x=arenaX(o.x+vx*dt,o.z,o===b?73:60);
-}
-function approach(o,q,dt,stop,speed){
- const d=separation(o,q),den=Math.max(1,d);if(d<=stop+2){gaitStep(o,0,0,dt);return true;}
- const v=Math.min(speed*clamp((d-stop)/53,.4,1),(d-stop)/Math.max(dt,.001));
- gaitStep(o,(q.x-o.x)/den*v,(q.z-o.z)/den*v*.88,dt);
- return false;
-}
-function update(dt){
- if(game==='win'||game==='lose')return;
- if(duel.phase==='ready'){
-  const kx=(keys.has('d')||keys.has('ArrowRight')?1:0)-(keys.has('a')||keys.has('ArrowLeft')?1:0)||dx;
-  const kz=(keys.has('s')||keys.has('ArrowDown')?1:0)-(keys.has('w')||keys.has('ArrowUp')?1:0)||dz;
-  if(kx||kz){const n=Math.hypot(kx,kz);goal=null;lastMove=kx/n;lastDepth=kz/n;gaitStep(p,kx/n*219,kz/n*1.55,dt);}
-  else if(goal){if(approach(p,goal,dt,3,220))goal=null;}else gaitStep(p,0,0,dt);
-  return;
- }
- if(duel.phase==='approach'||duel.phase==='hero'&&duel.pending!=null){
-  p.charge=mix(p.charge,1,1-Math.exp(-dt*9));
-  const stop=duel.pending===1?spec[1].range-26:105;
-  if(approach(p,b,dt,stop,mix(191,p.hero===2?286:329,p.charge))){
-   p.haltAt=t;if(p.charge>.22)scuff(p.x+p.f*12,p.z,9,p.f);p.charge=0;
-   if(duel.phase==='approach'){const next=duel.pending;newTurn();if(next!=null)act(next);}else startHero(duel.pending);
+beep(heavy?100:155,.15,'triangle',.13,52);if(!b.hp)duel.victory=true;}
+function enemyHit(){const c=b.cast;if(!c)return;burst(c.x,Y-8,'#b3a78b',c.big?36:14,castDepth(c));rings.push({x:c.x,y:Y+7,w:c.r,rz:castWidth(c),z:castDepth(c),age:0,d:.43,c:c.big?'#ed8166':'#deab7e'});shake=c.big?7:4;if(c.big)launchPhysics(c.x,castDepth(c),13,'slime',b.f);beep(79,.28,'triangle',.14,35);if(!castContains(c,p))return;if(p.inv>t){float(p.x,Y-124,'EVADE','#8ef4de',p.z);return;}const guard=p.guard>t,hit=guard?2:(c.big?35:24);p.hp=Math.max(0,p.hp-hit);p.flash=t+.23;if(!guard)p.hitAt=t;else{p.blockAt=t;launchPhysics(p.x+p.f*20,p.z,55,'guard',-p.f);freeze=Math.max(freeze,.045);burst(p.x+p.f*25,Y-64,'#e7caff',17,p.z);}float(p.x,Y-119,guard?'BLOCK':'−'+hit,guard?'#e0c3ff':'#ffa391',p.z);if(guard){p.focus=Math.min(100,p.focus+35);say('Blocked! +35 focus');}if(!p.hp)duel.defeat=true;}
+function update(){
+ if(game!=='fight'||duel.phase==='player')return;
+ if(duel.phase==='hero'){
+  const slide=duel.slide;
+  if(slide&&slide.phase!=='strike'){
+    const f=clamp((t-slide.start)/slide.d,0,1);
+    p.x=slide.phase==='in'?mix(slide.home,slide.toward,ease(f)):mix(slide.toward,slide.home,ease(f));
+    if(f<1)return;
+    if(slide.phase==='in'){slide.phase='strike';scuff(p.x+p.f*9,p.z,5,p.f);animateAction(duel.action);}
+    else{duel.slide=null;if(duel.victory)end(true);else enemyTurn();return;}
+  }
+  const a=p.a;if(!a){enemyTurn();return;}
+  const d=spec[a.i],f=clamp((t-a.start)/d.d,0,1);
+  if(a.i<2&&!a.land&&f>=d.hit){a.land=true;if(a.i===1&&p.hero===0)scuff(p.x+p.f*36,p.z,10,p.f);damageBoss(a);}
+  if(f>=1){
+   p.a=null;
+   if(slide){slide.phase='out';slide.start=t;slide.d=.22;}
+   else enemyTurn();
   }
   return;
  }
- p.charge*=Math.exp(-dt*14);gaitStep(p,0,0,dt);
- if(duel.phase==='player')return; // Decision time never consumes health, focus, or turns.
- if(duel.phase==='hero'){
-   const a=p.a;if(!a){enemyTurn();return;}
-   const s=spec[a.i],u=clamp((t-a.start)/s.d,0,1);
-   if(a.i===2){const f=ease(u);p.x=mix(a.fromX,a.toX,f);p.z=mix(a.fromZ,a.toZ,f);}
-   if(a.i<2&&!a.land&&u>=s.hit){
-    a.land=true;if(a.i===1&&p.hero===0)scuff(p.x+p.f*36,p.z,10,p.f);damageBoss(a);
-   }
-   if(u>=1&&game==='fight'){p.a=null;enemyTurn();}
-   return;
- }
- if(duel.phase==='enemy'){
-   if(duel.intent.type==='advance'){
-    if(t-duel.enemyStart>.81||approach(b,p,dt,106,149))newTurn();
-   }else if(b.cast){
-    if(t>=b.cast.end&&!b.cast.did){b.cast.did=true;enemyHit();}
-    if(game==='fight'&&b.cast&&t>=b.cast.end+.43)newTurn();
-   }
+ if(duel.phase==='enemy'&&b.cast){
+  if(t>=b.cast.end&&!b.cast.did){b.cast.did=true;enemyHit();}
+  if(t>=b.cast.end+.43){if(duel.defeat)end(false);else newTurn();}
  }
 }
 function poly(a,fill,stroke='#24192b',w=2){g.beginPath();g.moveTo(a[0],a[1]);for(let i=2;i<a.length;i+=2)g.lineTo(a[i],a[i+1]);g.closePath();if(fill){g.fillStyle=fill;g.fill();}if(stroke){g.lineWidth=w;g.strokeStyle=stroke;g.stroke();}}
@@ -442,6 +385,10 @@ function quickBody(f,witch,v){
 function lerpRear(lean,stride){return .48-lean*1.17+stride*.2;}
 function rig(o,B){const scale=B?1.25:1,edge=B?'#271925':'#111613',pal=heroes[p.hero],armor=pal.armor,light=pal.light,glow=pal.glow;let walk=o.walk?Math.sin(o.walk):0,bob=Math.sin(t*4+(B?1:0))*1.7, lean=o.walk?.14:0,arm=-.37,el=-.37,rear=.48,lift=0,fxa=0;
 let root=0,dip=0,stride=0,progress=0,wrist=0,turn=1,head=0,ground=null,locomotion=null;
+if(!B&&!o.a&&duel.slide?.phase&&duel.slide.phase!=='strike'){
+ const inwards=duel.slide.phase==='in',f=clamp((t-duel.slide.start)/duel.slide.d,0,1),weight=Math.sin(f*Math.PI);
+ lean=(inwards?.20:-.13)*weight;dip=weight*5;arm-=weight*.31;rear-=weight*.26;head=-lean*.3;turn=1-weight*.08;
+}
 if(!B&&!o.a&&o.run>.025){
  const w=o.hero===2,r=clamp(o.run,0,1),phase=o.gait,up=Math.sin(phase*Math.PI*2),pulse=Math.cos(phase*Math.PI*4);
  const attackLean=o.charge*(w?.14:.24),dir=Math.abs(lastMove)>.16?1:.70;
@@ -550,8 +497,8 @@ else{const idle=Math.sin(t*3.6);sx+=idle*.038;sy-=idle*.043;}
 let drawX=b.x;
 if(c){const f=clamp((t-c.start)/(c.end-c.start),0,1),jump=clamp((f-.49)/.51,0,1);
  if(!c.did&&f<.49){const prep=ease(f/.49);sx=mix(1,1.29,prep);sy=mix(1,.64,prep);}
- else if(!c.did){drawX=mix(c.origin??b.x,c.x,ease(jump));y=4*jump*(1-jump)*(c.big?110:65);sx=jump<.72?.81:mix(.81,1.40,(jump-.72)/.28);sy=jump<.72?1.24:mix(1.24,.56,(jump-.72)/.28);}
- else{const settle=clamp((t-c.end)/.51,0,1);drawX=mix(c.x,b.x,ease(settle));sx=kf(settle,[[0,1.4],[.28,.87],[.57,1.12],[1,1]]);sy=kf(settle,[[0,.54],[.28,1.12],[.57,.92],[1,1]]);}
+ else if(!c.did){drawX=mix(c.origin??b.x,c.landX??c.x,ease(jump));y=4*jump*(1-jump)*(c.big?24:13);sx=jump<.72?.81:mix(.81,1.40,(jump-.72)/.28);sy=jump<.72?1.24:mix(1.24,.56,(jump-.72)/.28);}
+ else{const settle=clamp((t-c.end)/.51,0,1);drawX=mix(c.landX??c.x,b.x,ease(clamp((t-c.end)/.43,0,1)));sx=kf(settle,[[0,1.4],[.28,.87],[.57,1.12],[1,1]]);sy=kf(settle,[[0,.54],[.28,1.12],[.57,.92],[1,1]]);}
 }
 if(!c&&b.hp){const recoil=Math.max(0,1-(t-b.hitAt)/.26);sx+=recoil*.18;sy-=recoil*.24;drawX-=b.f*recoil*5;}
 
@@ -585,7 +532,6 @@ if(duel.phase==='player'&&duel.intent?.type==='attack'){
  ell(x,y,rx,ry,'#b4525840');g.save();g.setLineDash([5,5]);g.beginPath();g.ellipse(x,y,rx,ry,0,0,Math.PI*2);
  g.strokeStyle='#dd8d7866';g.lineWidth=1.6;g.stroke();g.restore();
 }
-if(duel.phase==='player'&&duel.aim){const [x,y]=project(duel.aim.x,Y+5,duel.aim.z);g.strokeStyle='#9adbd3';g.lineWidth=1.6;g.beginPath();g.ellipse(x,y,9,5,0,0,Math.PI*2);g.stroke();line(x-3,y,x+3,y,'#a6e3de');line(x,y-2,x,y+2,'#a6e3de');}
 if(b.cast){
  const c=b.cast,k=clamp((t-c.start)/(c.end-c.start),0,1),z=castDepth(c),x=projectX(c.x,z),y=groundY(z)+5;
  const rx=c.r*depthScale(z),ry=castWidth(c)*zPixels;
@@ -593,11 +539,11 @@ if(b.cast){
  g.beginPath();g.ellipse(x,y,rx,ry,0,0,7);g.strokeStyle='#ff9d8e';g.lineWidth=2;g.stroke();
  if(!c.did){g.font='13px "Fell Display", Georgia, serif';g.fillStyle='#ffd0b3';g.textAlign='center';g.fillText(c.big?'SEISMIC SPLAT':'SLIME BOUNCE',x,clamp(y+ry+15,40,420));}
 }
-if(goal?.x!=null){const [x,y]=project(goal.x,Y+6,Z(goal));ell(x,y,9,4,'#efca7b77');}
-if(p.inv>t&&!reduced&&(!stepEcho.length||t-stepEcho.at(-1).t>.04)){const [x,y]=project(p.x,Y-22,p.z);stepEcho.push({x,y,z:p.z,t});}
+
+if(p.a?.i===2&&p.inv>t&&!reduced&&(!stepEcho.length||t-stepEcho.at(-1).t>.04)){const [x,y]=project(p.x,Y-22,p.z);stepEcho.push({x,y,z:p.z,t});}
  stepEcho=stepEcho.filter(v=>t-v.t<.22);
  for(const v of stepEcho){const k=clamp(1-(t-v.t)/.22,0,1);g.globalAlpha=k*.46;g.beginPath();g.ellipse(v.x,v.y+16,12*depthScale(v.z)+16*(1-k),5,0,0,Math.PI*2);g.lineWidth=1;g.strokeStyle='#c3eee6';g.stroke();}g.globalAlpha=1;
- if(p.inv>t){const [x,y]=project(p.x-(p.a?.dir||p.f)*30,Y-55,p.z);ell(x,y,38*depthScale(p.z),55*depthScale(p.z),'#5fe9e22b');}
+ if(p.inv>t){const [x,y]=project(p.x-p.f*7,Y-55,p.z);ell(x,y,38*depthScale(p.z),55*depthScale(p.z),'#5fe9e22b');}
 for(const r of rings){r.age+=dt;const k=clamp(r.age/r.d,0,1),[x,y]=project(r.x,r.y,Z(r));g.globalAlpha=(1-k)*.8;g.beginPath();g.ellipse(x,y,Math.max(3,r.w*depthScale(Z(r))*ease(k)),3+k*(r.rz??.27)*zPixels,0,0,7);g.strokeStyle=r.c;g.lineWidth=1+2*(1-k);g.stroke();}
 rings=rings.filter(r=>r.age<r.d);g.globalAlpha=1;
 stepBallistics(dt);drawBallistics(true);drawSpecials(dt);
@@ -606,48 +552,25 @@ if(p.z>=bz){enemy();hero();}else{hero();enemy();}drawTrail();drawBallistics(fals
 for(const f of fx){f.life-=dt;f.x+=f.dx*dt;f.y+=f.dy*dt;f.dy+=250*dt;g.globalAlpha=clamp(f.life*3,0,1);ell(f.x,f.y,f.s,f.s*.66,f.c);}fx=fx.filter(f=>f.life>0);g.globalAlpha=1;
 for(const n of nums){n.life-=dt;n.y-=dt*37;g.globalAlpha=clamp(n.life*3,0,1);g.font='23px "Fell Display", Georgia, serif';g.textAlign='center';g.lineWidth=4;g.strokeStyle='#211727';g.strokeText(n.s,n.x,n.y);g.fillStyle=n.c;g.fillText(n.s,n.x,n.y);}nums=nums.filter(n=>n.life>0);g.restore();g.globalAlpha=1;}
 function hud(){$('hp').textContent=p.hp+' / '+p.max;$('bhp').textContent=b.hp+' / '+b.max;$('health').style.width=p.hp/p.max*100+'%';$('bosshealth').style.width=b.hp/b.max*100+'%';$('focus').style.width=p.focus+'%';
-const phases={ready:'Approach the slime',approach:'Closing in',player:'Your turn',hero:'Your action',enemy:'Enemy turn',win:'Victory',lose:'Defeat'};
-const label=duel.n?'Round '+duel.n:'Exploring', phase=phases[duel.phase];
-const hint=duel.intent?'Next: '+duel.intent.label:duel.phase==='ready'?'Select a slime to begin a duel.':duel.phase==='approach'?'Run into range before choosing a skill.':duel.phase==='win'?'Loot secured.':duel.phase==='lose'?'The slime holds the crypt.':'';
+const phases={player:'Your turn',hero:'Your action',enemy:'Enemy turn',win:'Victory',lose:'Defeat'};
+const label='Round '+duel.n, phase=phases[duel.phase];
+const hint=duel.intent?'Next: '+duel.intent.label:duel.phase==='win'?'Loot secured.':duel.phase==='lose'?'The slime holds the crypt.':'';
 const set=(id,x)=>{const e=$(id);if(e.textContent!==x)e.textContent=x;};
 set('focus-number',Math.floor(p.focus)+' / 100');set('turn-counter',label);set('turn-phase',phase);set('enemy-intent',hint);$('turn-phase').parentElement?.parentElement?.setAttribute('data-phase',duel.phase);
 slots.forEach((el,i)=>{const unavailable=duel.phase!=='player'||(i===1&&p.focus<35);
  el.querySelector('.wash').style.height=duel.phase==='hero'&&duel.action===i?'70%':'0%';
  el.setAttribute('aria-disabled',String(unavailable));el.querySelector('.cool').textContent='';
 });
-if(until<t&&tip!==null){tip=null;$('message').textContent=duel.phase==='player'?'Your turn. Choose a skill.':duel.phase==='enemy'?'Enemy turn.':duel.phase==='ready'?'Click the slime to begin a duel.':'';}
+if(until<t&&tip!==null){tip=null;$('message').textContent=duel.phase==='player'?'Your turn. Choose a skill.':duel.phase==='enemy'?'Enemy turn.':'';}
 }
 function loop(ms){const dt=last?clamp((ms-last)/1000,0,.033):0;last=ms;const hold=!reduced&&freeze>0;freeze=Math.max(0,freeze-dt);if(!hold){t+=dt;update(dt);}draw(dt);hud();requestAnimationFrame(loop);}
-function point(e){const r=C.getBoundingClientRect();return [(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H];}
-C.addEventListener('pointerdown',e=>{
- if(game==='win'||game==='lose')return;
- const [x,y]=point(e),bz=slimeZ(),by=groundY(bz),bs=depthScale(bz);
- const c=b.cast,bx=c?c.did?mix(c.x,b.x,ease(clamp((t-c.end)/.51,0,1))):mix(c.origin??b.x,c.x,ease(clamp(((t-c.start)/(c.end-c.start)-.49)/.51,0,1))):b.x;
- const enemyClick=Math.abs(x-projectX(bx,bz))<69*bs*b.e.size&&y>by-143*bs&&y<by+9*bs;
- if(enemyClick){if(game==='ready')engage();return;}
- const z=clamp((y-Y)/zPixels,zMin,zMax),xw=arenaX(unprojectX(x,z),z);
- if(duel.phase==='player')aimStep(xw,z);else if(duel.phase==='ready')goal={x:xw,z};
+document.addEventListener('keydown',e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey||e.target instanceof HTMLSelectElement)return;
+ const map={'1':0,'2':1,'3':2,'4':3,' ':2};
+ if(e.key===' '&&e.target instanceof HTMLButtonElement)return;
+ if(e.key in map){e.preventDefault();if(!e.repeat)act(map[e.key]);}
 });
-const navKeys=['a','d','w','s','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'];
-document.addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey)return;const map={'1':0,'2':1,'3':2,'4':3,' ':2};if(e.key==='Tab'){if(e.target===document.body&&!e.shiftKey)engage();return;}if(e.key===' '&&e.target instanceof HTMLButtonElement)return;if(e.key in map){e.preventDefault();if(!e.repeat)act(map[e.key]);}
- let key=e.key.length===1?e.key.toLowerCase():e.key;if(navKeys.includes(key)&&!(e.target instanceof HTMLSelectElement)){
- e.preventDefault();if(duel.phase==='ready')keys.add(key);
- else if(duel.phase==='player'&&!e.repeat){
-  const x=key==='a'||key==='ArrowLeft'?-1:key==='d'||key==='ArrowRight'?1:0;
-  const z=key==='w'||key==='ArrowUp'?-1:key==='s'||key==='ArrowDown'?1:0;
-  aimStep(p.x+x*145,p.z+z*1.35);
- }}});
-document.addEventListener('keyup',e=>keys.delete(e.key.length===1?e.key.toLowerCase():e.key));window.addEventListener('blur',()=>{keys.clear();dx=0;dz=0;});
-slots.forEach((el,i)=>el.addEventListener('click',()=>act(i)));$('target').onclick=()=>engage();
-for(const [id,x,z] of [['left',-1,0],['right',1,0],['back',0,-1],['front',0,1]]){
- const e=$(id);let press=0;
- const nudge=()=>{if(duel.phase==='player'){aimStep(p.x+x*145,p.z+z*1.35);return;}
- if(duel.phase==='ready'){const depth=clamp(p.z+z*.40,zMin,zMax);goal={x:arenaX(p.x+x*70,depth),z:depth};}};
- e.onpointerdown=v=>{e.setPointerCapture(v.pointerId);press=t;dx=x;dz=z;};
- e.onpointerup=()=>{const tap=t-press<.14;dx=0;dz=0;if(tap)nudge();};
- e.onpointercancel=e.onlostpointercapture=()=>{dx=0;dz=0;};
- e.onclick=v=>{if(!v.detail)nudge();};
-}
+slots.forEach((el,i)=>el.addEventListener('click',()=>act(i)));
 $('reset').onclick=$('again').onclick=$('hero').onchange=$('stage').onchange=reset;$('sound').onclick=async()=>{muted=!muted;$('sound').textContent='Sound: '+(muted?'Off':'On');$('sound').setAttribute('aria-pressed',String(!muted));if(!muted){audio??=new AudioContext();await audio.resume();beep(380,.17,'sine',.04,520);}};
 reset();requestAnimationFrame(loop);
 
