@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="emberwatch-build" content="read-1"><title>Emberwatch • The Hollow Crypt</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="emberwatch-build" content="duel-polish-1"><title>Emberwatch • The Hollow Crypt</title>
 <link rel="preload" href="./fonts/fell-english-sc.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face{font-family:"Fell Display";src:url("./fonts/fell-english-sc.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap;}
@@ -153,7 +153,8 @@ function waitAgain(actor,v){
 }
 function openCommand(){
  const m=duel.meter.hero;m.v=CAST_LINE;m.state='choose';duel.phase='player';duel.n++;
- duel.ward=null;p.guard=0;p.inv=0;p.cd.fill(0);
+ // A new command is not an enemy hit; preserve the single readied defense.
+ p.cd.fill(0);
  say('Choose an action. The timeline is paused.',2.3);
  $('announce').textContent='Command '+duel.n+'. Your choice. '+enemyStatus().text;
 }
@@ -163,7 +164,7 @@ function act(i){
  const m=duel.meter.hero;duel.lastInterrupt=null;duel.action=i;duel.phase='clock';p.a=null;p.cd.fill(0);
  if(i===2||i===3){
    waitAgain('hero',i===3?.27:.15);duel.ward=i===3?'guard':'evade';
-   if(i===3)p.guard=Infinity;else p.inv=Infinity;
+   p.guard=i===3?Infinity:0;p.inv=i===2?Infinity:0;
    burst(p.x,Y-43,i===3?'#ceace9':'#9ce4dc',12,p.z);
    say(i===3?'Guard ready.':'Phase Step ready.',1.35);return;
  }
@@ -300,7 +301,7 @@ if(heavy){
  if(witch)beep(480,.29,'sine',.065,104);
 }
 beep(heavy?100:155,.15,'triangle',.13,52);if(!b.hp)duel.victory=true;else interrupt('enemy');}
-function enemyHit(){const c=b.cast;if(!c)return;burst(c.x,Y-8,'#b3a78b',c.big?36:14,castDepth(c));rings.push({x:c.x,y:Y+7,w:c.r,rz:castWidth(c),z:castDepth(c),age:0,d:.43,c:c.big?'#ed8166':'#deab7e'});shake=c.big?7:4;scuff(c.landX??c.x,castDepth(c),c.big?11:6,-b.f);if(c.big)launchPhysics(c.x,castDepth(c),13,'slime',b.f);beep(79,.28,'triangle',.14,35);if(!castContains(c,p))return;if(p.inv>t){float(p.x,Y-124,'EVADE','#8ef4de',p.z);return;}const guard=p.guard>t,hit=guard?2:(c.big?35:24);p.hp=Math.max(0,p.hp-hit);p.flash=t+.23;if(!guard)p.hitAt=t;else{p.blockAt=t;launchPhysics(p.x+p.f*20,p.z,55,'guard',-p.f);freeze=Math.max(freeze,.045);burst(p.x+p.f*25,Y-64,'#e7caff',17,p.z);}float(p.x,Y-119,guard?'BLOCK':'−'+hit,guard?'#e0c3ff':'#ffa391',p.z);if(guard){p.focus=Math.min(100,p.focus+35);say('Blocked! +35 focus');}if(!p.hp)duel.defeat=true;else if(!guard)interrupt('hero');}
+function enemyHit(){const c=b.cast;if(!c)return;burst(c.x,Y-8,'#b3a78b',c.big?36:14,castDepth(c));rings.push({x:c.x,y:Y+7,w:c.r,rz:castWidth(c),z:castDepth(c),age:0,d:.43,c:c.big?'#ed8166':'#deab7e'});shake=c.big?7:4;scuff(c.landX??c.x,castDepth(c),c.big?11:6,-b.f);if(c.big)launchPhysics(c.x,castDepth(c),13,'slime',b.f);beep(79,.28,'triangle',.14,35);if(!castContains(c,p)){c.result='missed';return;}if(p.inv>t){c.result='evaded';float(p.x,Y-124,'EVADE','#8ef4de',p.z);return;}const guard=p.guard>t,hit=guard?2:(c.big?35:24);c.result=guard?'blocked':'landed';p.hp=Math.max(0,p.hp-hit);p.flash=t+.23;if(!guard)p.hitAt=t;else{p.blockAt=t;launchPhysics(p.x+p.f*20,p.z,55,'guard',-p.f);freeze=Math.max(freeze,.045);burst(p.x+p.f*25,Y-64,'#e7caff',17,p.z);}float(p.x,Y-119,guard?'BLOCK':'−'+hit,guard?'#e0c3ff':'#ffa391',p.z);if(guard){p.focus=Math.min(100,p.focus+35);say('Blocked! +35 focus');}if(!p.hp)duel.defeat=true;else if(!guard)interrupt('hero');}
 function update(dt){
  if(game!=='fight'||duel.phase==='player')return;
  if(duel.phase==='clock'){tickMeter(dt);return;}
@@ -744,7 +745,7 @@ function enemyStatus(){
  if(duel.phase==='win')return {text:'Loot secured.',state:'result'};
  if(duel.phase==='lose')return {text:'The slime holds the crypt.',state:'result'};
  const c=b.cast||duel.intent;
- if(b.cast)return {text:c.did?c.label+' landed · Slime recovering':c.label+' incoming'+(c.steeled?' · Steeled':''),state:c.did?'recovery':'impact',steel:c.steeled};
+ if(b.cast)return {text:c.did?c.label+' '+(c.result||'ended')+' · Slime recovering':c.label+' incoming'+(c.steeled?' · Steeled':''),state:c.did?'recovery':'impact',steel:c.steeled};
  if(c&&duel.meter.enemy.state==='cast')return {text:c.label+(c.steeled?' · Steeled (cannot interrupt)':' · Casting'),state:'cast',steel:c.steeled};
  if(duel.lastInterrupt?.actor==='enemy')return {text:'Slime interrupted'+(duel.enemyInterrupts>=2?' · Next cast Steeled':''),state:'interrupt',steel:duel.enemyInterrupts>=2};
  if(duel.enemyInterrupts>=2)return {text:'Slime waiting · Next cast Steeled',state:'wait',steel:true};
@@ -753,8 +754,8 @@ function enemyStatus(){
 function heroStatus(){
  const m=duel.meter.hero;
  if(duel.phase==='win'||duel.phase==='lose')return '';
- if(duel.ward==='guard')return 'Hero guarding · Next hit reduced';
- if(duel.ward==='evade')return 'Hero evading · Next hit avoided';
+ if(duel.ward==='guard')return 'Guard ready · Next hit reduced';
+ if(duel.ward==='evade')return 'Phase Step ready · Next hit avoided';
  if(duel.phase==='hero')return heroName(duel.action)+' · '+(duel.slide?.phase==='out'?'Recovering':'Striking');
  if(m.state==='cast')return heroName(m.act)+' · Casting';
  if(duel.phase==='player')return 'Paused for your command';
