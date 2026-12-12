@@ -185,3 +185,85 @@
   }
   window.drawBeast=drawBeast;
 })();
+
+/* Lanterncross Moon Gate. Independent, input-free stage decoration. */
+(() => {
+ 'use strict';
+ window.drawTownPortal = function drawTownPortal(g,{x,y,size=1,time=0,near=false,reduced=false}={}) {
+   if(!g||![x,y,size,time].every(Number.isFinite)||size<=0)return false;
+   const PI=Math.PI, tide=reduced?.50:.50+.39*Math.sin(time*1.85), warm=near?1:.71;
+   const ink=(a,c,s='#182322',w=1.45)=>{
+    g.beginPath();g.moveTo(a[0],a[1]);for(let i=2;i<a.length;i+=2)g.lineTo(a[i],a[i+1]);g.closePath();
+    if(c){g.fillStyle=c;g.fill();}if(s){g.strokeStyle=s;g.lineWidth=w;g.stroke();}
+   };
+   function curve(a,c,w=1){g.beginPath();g.moveTo(a[0],a[1]);for(let i=2;i<a.length;i+=6)g.bezierCurveTo(...a.slice(i,i+6));g.strokeStyle=c;g.lineWidth=w;g.stroke();}
+   function line(a,c,w=1){g.beginPath();g.moveTo(a[0],a[1]);for(let i=2;i<a.length;i+=2)g.lineTo(a[i],a[i+1]);g.strokeStyle=c;g.lineWidth=w;g.stroke();}
+   function ellipse(x,y,a,b,c,s,w){g.beginPath();g.ellipse(x,y,a,b,0,0,PI*2);if(c){g.fillStyle=c;g.fill()}if(s){g.strokeStyle=s;g.lineWidth=w;g.stroke();}}
+   const gradient=(x,y,a,b,stops)=>{const c=g.createLinearGradient(x,y,a,b);stops.forEach(v=>c.addColorStop(...v));return c;};
+   function pool(x,y,rx,ry,stops){
+    g.save();g.translate(x,y);g.scale(rx,ry);const a=g.createRadialGradient(0,0,0,0,0,1);stops.forEach(v=>a.addColorStop(...v));g.fillStyle=a;g.fillRect(-1,-1,2,2);g.restore();
+   }
+   function arch(half,top,base){
+    g.beginPath();g.moveTo(-half,base);g.lineTo(-half,top+half*1.30);g.bezierCurveTo(-half,top+half*.84,-half*.44,top+half*.26,0,top);
+    g.bezierCurveTo(half*.44,top+half*.26,half,top+half*.84,half,top+half*1.30);g.lineTo(half,base);g.closePath();
+   }
+   g.save();g.translate(x,y);g.scale(size,size);g.lineJoin='round';g.lineCap='round';
+   ellipse(0,2,58,11,'#191c1bc8');ellipse(0,3,51,6,'#121d1fbb');
+   pool(0,3,57,15,[[0,near?'#86dab7a7':'#4e9f80a0'],[.45,'#3f806a55'],[1,'#1e423900']]);
+   ink([-50,4,-48,-2,-37,-10,39,-10,52,-3,53,2,43,7,-42,7],
+    gradient(-38,-7,40,5,[[0,'#7a8175'],[.38,'#586d63'],[.58,'#455850'],[1,'#333f3d']]),'#192525',2);
+   line([-46,1,-36,-5,38,-5,49,0],'#a7b09c88',1.12);
+   // Chipped stone ribs at the base are intentionally architectural, not another smoky hunt effect.
+   arch(41,-119,-6);g.fillStyle=gradient(-44,-99,43,-47,[[0,'#718681'],[.19,'#384c48'],[.47,'#65766a'],[.73,'#394d49'],[1,'#273a3b']]);g.fill();g.strokeStyle='#122725';g.lineWidth=2.9;g.stroke();
+   for(const s of [-1,1]){
+    const tile=(a,b,c)=>[s*a[0],a[1],s*b[0],b[1],s*c[0],c[1]];
+    for(let i=0;i<5;i++){
+     const py=-12-i*10, step=i===4?37:41;
+     line([s*(step-2),py,s*(step-11),py+1,s*(step-13),py+4],'#172c29bf',1.48);
+     line([s*(step-4),py-4,s*(step-9),py-5],'#b8bab078',.89);
+     ink(tile([step-1,py-3],[step-5,py-8],[step-5,py-3]),i%2?'#9da79865':'#1e3c3689',null);
+    }
+    const ribs=[[39,-66,31,-67],[34,-79,28,-81],[26,-92,20,-94],[15,-105,11,-107]];
+    for(const [a,b,c,d] of ribs){line([s*a,b,s*c,d,s*(c-2),d+3],'#202f2ebd',1.3);line([s*a,b-2,s*c,d-2],'#b7b8a285',.82);}
+    curve([s*39,-60,s*39,-78,s*18,-103,0,-118],s<0?'#a0ae9c89':'#a5b7aa5c',1.1);
+    line([s*38,-59,s*37,-11,s*43,-7],s<0?'#abb5a16f':'#8b9e9767',1.14);
+   }
+   arch(30,-103,-8);
+   g.fillStyle=gradient(0,-102,0,-5,[[0,'#142c30'],[.26,'#163e3d'],[.47,'#265e55'],[.77,'#153b37'],[1,'#0e282d']]);g.fill();
+   g.lineWidth=2;g.strokeStyle='#142829';g.stroke();
+   g.save();g.clip();
+   pool(0,-47,38,58,[[0,near?'#76c8a7a4':'#5aa08992'],[.48,'#397b729a'],[1,'#12262900']]);
+   pool(0,-50,19+2*tide,34,[[0,'#9cdbb65c'],[.5,'#77bca340'],[1,'#285d5900']]);
+   for(let i=0;i<6;i++){
+    const yo=-90+i*14,sw=reduced?3:Math.sin(time*.68+i*1.45)*5, bend=(i%2?-1:1)*(5.7+tide*2);
+    curve([-29,yo+1,-10,yo+bend+sw,6,yo-bend*.75+sw,29,yo+sw*.4],
+      i%2?'#76bcaa5f':'#c0ddac65',i===3?1.26:.79);
+   }
+   // Moving single glints give the threshold life without a pulse or screenwide bloom.
+   if(!reduced)for(let i=0;i<10;i++){
+    const f=(time*(.14+i%3*.028)+i*.19)%1;
+    const px=(i%2?-1:1)*((i*13)%23+1)+5*Math.sin(f*PI*1.35+i);
+    const py=-18-f*77;
+    const glow=.22+Math.sin(PI*f)*.48;
+    g.save();g.globalAlpha*=glow*warm;ellipse(px,py,i%3?.95:1.55,i%3?.85:1.3,'#cae2b3');g.restore();
+   }
+   g.restore();
+   arch(30,-103,-8);g.strokeStyle=near?'#a0dec39e':'#82b5a686';g.lineWidth=1.08;g.stroke();
+   curve([-20,-79,-9,-90,-5,-94,0,-97],'#b8d2b68b',.95);
+   // Inlaid lunar keystone, dents in the lips, and asymmetrical copper bells.
+   ink([-9,-112,-6,-120,0,-125,7,-120,10,-113,5,-107,-4,-107],
+     gradient(-6,-123,7,-106,[[0,'#a4c1b7'],[.39,'#6b9d89'],[.67,'#325d57'],[1,'#203e3d']]),'#203634',1.6);
+   g.beginPath();g.arc(-.2,-116,4.1,-.95,2.95);g.quadraticCurveTo(1,-113,1.9,-119.4);g.closePath();g.fillStyle='#c9e0b5';g.fill();
+   line([-8,-112,-4,-113,-3,-110],'#c7dac17e',.86);
+   for(const [side,dy] of [[-1,0],[1,3]]){
+    g.save();g.translate(side*45,-50+dy);g.rotate(reduced?0:(near?.085:.042)*Math.sin(time*1.73+side));
+    line([-side*10,-3,-side*4,-8,1,-8,4,-5,4,0],'#44342a',2.16);line([-side*9,-4,-side*4,-7,1,-7,4,-4],'#d0a5779d',.77);
+    ellipse(4,1.6,1.9,2.4,null,'#987a55',1.1);
+    ink([4,4,-.2,7,-1,13,-3,16,-1,18,9,18,11,16,9,13,8,7],
+     gradient(0,7,8,17,[[0,'#d3aa74'],[.33,'#8a6847'],[.65,'#705639'],[1,'#523d31']]),'#2d2928',1.2);
+    line([-2,16,10,16],'#deb17d',.87);ellipse(4,19,1.5,1.4,'#a98b62');g.restore();
+   }
+   if(near){line([-13,-5,0,-6,14,-5],'#c4e2b5b5',1.13);}
+   g.restore();return true;
+ };
+})();

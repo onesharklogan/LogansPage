@@ -2,8 +2,10 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const {once}=require('node:events');
+const pause=require('node:timers/promises').setTimeout;
 const {WebSocket}=require('ws');
 const {createGameServer}=require('./server.cjs');
+const P=require('./public/profile.js');
 
 function waitUntil(fn,timeout=3500){
  const until=Date.now()+timeout;
@@ -50,6 +52,8 @@ test('same-origin transport, input validation, party cap and authoritative hunt'
  a.send('gear',{gear:{chest:'moon'}});await a.expect('error',x=>/gear/.test(x.message));
  const look={crown:'briar',chest:'bell',mantle:'bell'};
  a.send('gear',{gear:look});await a.expect('error',x=>/earned piece/.test(x.message));
+ a.send('forge',{set:'briar',slot:'crown'});await a.expect('error',x=>/Walk to the blacksmith/.test(x.message));
+ a.send('move',{x:P.SMITH.x,y:P.SMITH.y});
  a.send('forge',{set:'briar',slot:'crown'});await a.expect('error',x=>/need the listed materials/.test(x.message));
  a.send('post',{boss:'bad'});await a.expect('error',x=>/Unknown hunt/.test(x.message));
  a.send('post',{boss:'briar'});
@@ -135,6 +139,8 @@ test('winning hunt produces server-earned drops; result survives reconnect and c
  const earned=(await a.expect('profile',x=>x.profile.wins.briar===1)).profile;
  assert.equal(earned.bag['briar-hide'],drop.find(x=>x.id==='briar-hide').qty);
  assert.ok(drop.length&&drop.some(x=>x.id==='briar-hide'&&x.qty>=2));
+ assert.equal(earned.bag['briar-soul'],5);assert.equal(drop.find(x=>x.id==='briar-soul').source,'soul');
+ assert.equal(earned.bag.coins,50+15*state.parts.filter(x=>x.broken).length);
  const close=once(a.ws,'close');a.ws.close();await close;
  const resumed=await dock('Ash',a.token);
  const after=(await resumed.expect('hunt')).state;
@@ -148,7 +154,7 @@ test('winning hunt produces server-earned drops; result survives reconnect and c
 test('online solo, optional AI, repeat salvage, forge, equip and real full-set bonus',async t=>{
  const {dock}=await fixture(t);
  const a=await dock('Forge Hunter');
- for(let run=0;run<4;run++){
+ for(let run=0;run<6;run++){
   const n=a.inbox.length;a.send('solo',{boss:'briar',buddy:run%2===1});
   let state=(await a.expect('hunt',x=>x.state?.boss==='briar',n)).state;
   assert.equal(state.players.length,run%2+1);
@@ -156,16 +162,29 @@ test('online solo, optional AI, repeat salvage, forge, equip and real full-set b
    const actor=state.players.find(p=>p.id===state.actorId), eta=state.intent.eta;
    const q=state.parts.find(x=>!x.broken), part=q?.id||'body', target=state.intent.area||state.intent.targetId===actor.id;
    const skill=eta<2&&target?(state.intent.area?'brace':'step'):actor.gems>=2&&eta>=4&&(q||state.intent.steeled)?'heavy':actor.gems>=3&&eta===3&&q&&!actor.pulseUsed?'pulse':'quick';
-   const count=a.inbox.length;a.send('act',{skill,part});
+   await pause(30);const count=a.inbox.length;a.send('act',{skill,part});
    state=(await a.expect('hunt',x=>x.state.id===state.id,count)).state;
   }
   assert.equal(state.outcome,'win');assert.ok(state.parts.every(x=>x.broken));
   await a.expect('profile',x=>x.profile.wins.briar===run+1);
   a.send('return');await a.expect('party',x=>x.party===null,a.inbox.length-1);
  }
- for(const slot of ['mantle','chest','crown']){
-  a.send('forge',{set:'briar',slot});
-  await a.expect('profile',x=>x.profile.gear[slot]==='briar');
+ const before=(await a.expect('profile',x=>x.profile.wins.briar===6)).profile;
+ assert.equal(before.bag['briar-soul'],30);assert.equal(before.bag.coins,480);
+ let seen=a.inbox.length;
+ a.send('forge',{set:'briar',slot:'chest'});
+ await a.expect('error',x=>/Walk to the blacksmith/.test(x.message),seen);
+ assert.ok(!a.inbox.slice(seen).some(x=>x.type==='profile'&&x.profile.owned['briar:chest']));
+ a.send('move',{x:P.SMITH.x,y:P.SMITH.y});
+ for(const [i,slot] of ['chest','mantle','crown'].entries()){
+  seen=a.inbox.length;a.send('forge',{set:'briar',slot});
+  const {profile}=await a.expect('profile',x=>x.profile.owned['briar:'+slot],seen);
+  assert.deepEqual(profile.gear,{});assert.equal(profile.bag['briar-soul']||0,30-10*(i+1));assert.equal(profile.bag.coins,480-100*(i+1));
+ }
+ a.send('move',{x:.2,y:.55});
+ for(const slot of ['chest','mantle','crown']){
+  seen=a.inbox.length;a.send('equip',{set:'briar',slot});
+  await a.expect('profile',x=>x.profile.gear[slot]==='briar',seen);
  }
  const count=a.inbox.length;a.send('solo',{boss:'bell'});
  const state=(await a.expect('hunt',x=>x.state?.boss==='bell',count)).state;
@@ -203,4 +222,87 @@ test('local online forge materials survive an actual server restart using a priv
   assert.equal((await a2.expect('party')).party,null);
   assert.deepEqual(errors,[]);
  }finally{if(app?.server.listening)await app.close();}
+});
+
+
+
+test('real-time pit scopes movement to its party and resumes the same arena on reconnect',async t=>{
+ const {dock}=await fixture(t,{graceMs:2200});
+ const a=await dock('Guest A'),b=await dock('Guest B'),c=await dock('In Town');
+ a.send('rename',{name:'Ash Scout'});
+ assert.equal((await a.expect('renamed')).name,'Ash Scout');await c.expect('town',m=>m.players.some(x=>x.name==='Ash Scout'));
+ a.send('post',{boss:'crow'});
+ const {party}=await a.expect('party',m=>m.party?.boss==='crow');
+ b.send('join',{code:party.code});await a.expect('party',m=>m.party?.players.length===2);
+ a.send('start');await a.expect('error',m=>/requires the fighting pit/.test(m.message));
+ const c0=c.inbox.length;a.send('start',{roam:true});
+ const {pit}=await a.expect('pit',m=>m.pit?.boss==='crow');
+ await b.expect('pit',m=>m.pit?.players.length===2);
+ assert.equal(pit.host,a.id);assert.equal(pit.buddy,false);assert.equal(pit.quarry,null);
+ assert.ok(pit.enemies.length>0);
+ const aSpawn=pit.players.find(x=>x.id===a.id).x;
+ await c.expect('town',m=>!m.players.some(x=>x.id===a.id||x.id===b.id)&&!m.parties.some(x=>x.code===party.code),c0);
+ c.send('join',{code:party.code});await c.expect('error',m=>/no longer open/.test(m.message));
+ a.send('forge',{set:'crow',slot:'chest'});await a.expect('error',m=>/Gear can only be changed in town/.test(m.message));
+ a.send('rename',{name:'Wrong Phase'});await a.expect('error',m=>/name in TOWN/.test(m.message));
+ a.send('dash',{dx:5,dy:0});await a.expect('error',m=>/valid dash/.test(m.message));
+ a.send('swing',{target:'wrong format'});await a.expect('error',m=>/valid target/.test(m.message));
+ const at=b.inbox.length;a.send('move',{x:.54,y:.8});
+ const moved=await b.expect('pit',m=>m.pit?.players.find(x=>x.id===a.id)?.x>aSpawn+.035,at);
+ assert.equal(moved.pit.id,pit.id);
+ const actorX=moved.pit.players.find(x=>x.id===a.id).x,dashAt=b.inbox.length;a.send('dash',{dx:1,dy:0});
+ await b.expect('pit',m=>m.pit?.players.find(x=>x.id===a.id)?.x>actorX+.075,dashAt);
+ a.send('swing',{target:pit.enemies[0].id});
+ assert.ok(!c.inbox.slice(c0).some(m=>m.type==='pit'||m.type==='walk'&&m.at.some(x=>x[0]===pit.players[0].sprite)));
+ const close=once(a.ws,'close');a.ws.close();await close;
+ const a2=await dock('New Name',a.token);
+ const saved=(await a2.expect('pit',m=>m.pit?.players.length===2)).pit;
+ assert.equal(saved.id,pit.id);assert.equal(saved.players.find(x=>x.id===a.id).name,'Ash Scout');
+ assert.equal(a2.name,'Ash Scout');
+ const i=a2.inbox.length;a2.send('return');
+ await a2.expect('pit',x=>x.pit===null,i);await a2.expect('town',x=>x.players.some(p=>p.id===a.id&&p.x===.44),i);
+ await b.expect('pit',m=>m.pit?.players?.length===1&&m.pit.host===b.id);
+ assert.ok(!c.inbox.some(m=>m.type==='hunt'||m.type==='pit'));
+});
+
+test('solo real-time Crow pit starts with flock, can add Moth, and returns to TOWN',async t=>{
+ const {dock}=await fixture(t);const a=await dock('Solo Scout');
+ a.send('solo',{boss:'crow',buddy:true});await a.expect('error',m=>/Unknown hunt/.test(m.message));
+ a.send('solo',{boss:'crow',buddy:true,roam:true});
+ const {pit}=await a.expect('pit',x=>x.pit?.boss==='crow');
+ assert.equal(pit.buddy,true);assert.equal(pit.quarry,null);assert.ok(pit.enemies.length>0);
+ assert.ok(pit.players.some(x=>x.buddy));
+ assert.ok(!a.inbox.some(x=>x.type==='hunt'));
+ const n=a.inbox.length;a.send('return');await a.expect('pit',x=>x.pit===null,n);
+ await a.expect('town',x=>x.players.some(p=>p.id===a.id&&p.x===.44),n);
+});
+
+
+test('server credits a terminal realtime receipt once; duplicate input and reconnect cannot pay again',async t=>{
+ const fake={
+  create({boss,players,id}){return {boss,id,outcome:null,players:players.map(p=>({...p,hp:40,rewards:[]})),parts:[],quarry:{hp:1}};},
+  snapshot(s){return structuredClone(s);},
+  step(s){return s;},
+  command(s,id,m){
+   if(m.type!=='swing'||s.outcome)return false;
+   s.outcome='win';s.quarry.hp=0;s.parts=[{material:'crow-crown',broken:true}];
+   for(const h of s.players)h.rewards=[{id:'crow-plume',qty:2},{id:'crow-crown',qty:1}];
+   return true;
+  }
+ };
+ const {dock}=await fixture(t,{pitEngine:fake});const a=await dock('Rook Scout');
+ a.send('solo',{boss:'crow',roam:true});
+ const {pit}=await a.expect('pit',x=>x.pit?.boss==='crow');
+ a.send('swing');a.send('swing');
+ const paid=(await a.expect('profile',x=>x.profile.wins.crow===1)).profile;
+ assert.equal(paid.bag['crow-soul'],5);assert.equal(paid.bag.coins,65);
+ const ending=(await a.expect('pit',x=>x.pit?.outcome==='win')).pit;
+ assert.equal(ending.id,pit.id);assert.equal(ending.players[0].rewards.find(x=>x.id==='crow-soul').source,'soul');
+ const close=once(a.ws,'close');a.ws.close();await close;
+ const a2=await dock('Rook Scout',a.token);
+ const p=(await a2.expect('profile')).profile;assert.deepEqual(p,paid);
+ await a2.expect('pit',x=>x.pit?.outcome==='win');
+ a2.send('swing');await a2.expect('error',x=>/no active fighting pit/.test(x.message));
+ a2.send('return');await a2.expect('pit',x=>x.pit===null);
+ assert.ok(!a2.inbox.some(x=>x.type==='profile'&&x.profile.wins.crow>1));
 });

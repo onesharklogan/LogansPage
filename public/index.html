@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Emberwatch Hunts · Lanterncross</title>
+<title>Emberwatch Hunts · TOWN</title>
 <link rel="stylesheet" href="./hunt.css">
-<script src="./hunt-engine.js" defer></script><script src="./profile.js" defer></script><script src="./beasts.js" defer></script><script src="./hunters.js" defer></script><script src="./hunt.js" defer></script>
+<script src="./hunt-engine.js" defer></script><script src="./profile.js" defer></script><script src="./beasts.js" defer></script><script src="./hunters.js" defer></script><script src="./pit-engine.js" defer></script><script src="./hunt.js" defer></script>
 </head>
 <body>
 <div class="wrap">
@@ -14,27 +14,30 @@
 </header>
 <main>
 <div class="guildbar"><nav aria-label="Guild panels">
-<button class="tab is-current" data-tab="board">Hunt Board</button><button class="tab" data-tab="forge">Forge</button><button class="tab" data-tab="pack">Materials</button>
+<button class="tab is-current" data-tab="board">TOWN</button><button class="tab" data-do="portal-nav">Hunt Gate</button><button class="tab bag-tab" id="inventoryButton" data-tab="pack" aria-controls="pack" aria-pressed="false"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M9 5V3h6v2M6 8l2-3h8l2 3 2 12H4zM5 12h14M10 11v4h4v-4M7 17h10"/></svg> Inventory</button>
 </nav><div id="gearFlag" class="eyebrow gear-flag">Starter gear</div></div>
 <figure id="stage" class="stage">
-<canvas id="scene" width="1180" height="460" aria-label="Lanterncross village"></canvas>
+<canvas id="scene" width="1180" height="460" aria-label="TOWN, shared starting area"></canvas>
 <div class="stage-chrome" aria-hidden="true"></div>
-<div class="stage-title"><span class="eyebrow" id="stageTag">Shared town</span><h2 id="stageTitle">Lanterncross</h2><p id="stageSub">The last hearth before the wilds.</p></div>
+<div class="stage-title"><span class="eyebrow" id="stageTag">Shared town</span><h2 id="stageTitle">TOWN</h2><p id="stageSub">Shared hearth and gateway to the wilds.</p></div>
 <div id="movement" class="movement"><span>Walk: click the road or use WASD / arrow keys</span></div>
+<button id="smithHotspot" class="landmark-hot smith-hot" data-do="smith">Blacksmith</button><button id="gateHotspot" class="landmark-hot gate-hot" data-do="portal-nav">Hunt Gate <span aria-hidden="true">→</span></button>
 <div id="battleTag" class="battle-tag" hidden></div>
 </figure>
 <div id="townUI" class="understage">
 <section id="board" class="panel" aria-labelledby="boardTitle">
-<div class="panel-top"><div><span class="eyebrow">Guild contracts</span><h2 id="boardTitle">Choose your quarry</h2></div><span class="label" id="pop">Offline</span></div>
-<div id="goalTown" class="forge-goal" hidden></div><div class="huntcards" id="huntcards"></div>
-<div class="partybox"><div><span class="eyebrow">Town notice</span><h3>Hunt together</h3><p id="partyHint">Join town to walk beside other hunters or post a party of up to four.</p></div><form id="onlineForm"><label for="hunterName" class="sr-only">Hunter name</label><input id="hunterName" maxlength="20" placeholder="Hunter name" autocomplete="nickname"><div class="join-controls"><button>Join town</button><button id="resumeHunter" type="button" hidden>Resume saved hunter</button><label class="remember" id="rememberWrap"><input id="rememberHunter" type="checkbox"> Remember hunter here</label></div></form></div>
+<div class="panel-top"><div><span class="eyebrow">Shared refuge</span><h2 id="boardTitle">Town square</h2></div><span class="label" id="pop">Offline</span></div>
+<div id="goalTown" class="forge-goal" hidden></div><p>Walk to the blacksmith to forge gear, or follow the road right to the Hunt Gate. Everyone starts in this TOWN.</p>
+<div class="partybox"><div><span class="eyebrow">Town notice</span><h3>Hunt together</h3><p id="partyHint">Find other hunters here. Join their posted hunt, or gather a party at the gate.</p></div><form id="onlineForm"><label for="hunterName" class="sr-only">Hunter name</label><input id="hunterName" maxlength="20" placeholder="Hunter name" autocomplete="nickname"><div class="join-controls"><button>Join town</button><button id="resumeHunter" type="button" hidden>Resume saved hunter</button><label class="remember" id="rememberWrap"><input id="rememberHunter" type="checkbox"> Remember hunter here</label></div></form><form id="renameForm" hidden><label for="renameName" class="sr-only">New hunter name</label><input id="renameName" maxlength="20" placeholder="New hunter name"><button>Rename</button></form></div>
 <form id="joinForm" class="join-form" hidden><label for="inviteInput">Party code</label><input id="inviteInput" maxlength="6" autocomplete="off" placeholder="ABC123"><button>Join party</button></form>
 <div id="parties"></div><div id="lobby" hidden></div>
 </section>
-<section id="forge" class="panel" aria-labelledby="forgeTitle" hidden><div class="panel-top"><div><span class="eyebrow">The Forge</span><h2 id="forgeTitle">Wear what you hunt</h2></div></div><p>Forge one piece at a time. Equip all three from a set to unlock its full boost.</p>
-<div class="kit-preview"><canvas id="kitCanvas" width="232" height="156" aria-label="Armor preview"></canvas><div><span class="eyebrow">Forge fitting</span><h3 id="kitName">Your equipped pieces</h3><p id="kitCopy">Previewing doesn’t change your equipped gear.</p><div class="card-buttons"><button data-do="preview-kit" data-kit="worn" aria-pressed="true">Worn</button><button data-do="preview-kit" data-kit="briar" aria-pressed="false">Thornbound</button><button data-do="preview-kit" data-kit="bell" aria-pressed="false">Bellforged</button></div></div></div><div id="recipes"></div></section>
-<section id="pack" class="panel" aria-labelledby="packTitle" hidden><div class="panel-top"><div><span class="eyebrow">Hunter’s Satchel</span><h2 id="packTitle">Materials</h2></div></div><div id="materials"></div></section>
+<section id="gate" class="panel" aria-labelledby="gateTitle" hidden><div class="panel-top"><div><span class="eyebrow">Beyond the moon gate</span><h2 id="gateTitle">Choose a fighting pit</h2></div><button data-tab="board">Back to TOWN</button></div><p>Walk, strike, and dodge in real time. The pit belongs to you and your party.</p><div class="huntcards" id="huntcards"></div></section>
+<section id="forge" class="panel" aria-labelledby="forgeTitle" hidden><div class="panel-top"><div><span class="eyebrow">TOWN Blacksmith</span><h2 id="forgeTitle">Maera Coalhand</h2></div><span class="label wallet" id="forgeWallet"></span></div><p id="smithHint">Bring the souls of your quarry and coin. Forge here, then equip from Inventory.</p>
+<div class="kit-preview"><canvas id="kitCanvas" width="232" height="156" aria-label="Armor preview"></canvas><div><span class="eyebrow">Forge fitting</span><h3 id="kitName">Your equipped pieces</h3><p id="kitCopy">Previewing doesn’t change your equipped gear.</p><div class="card-buttons"><button data-do="preview-kit" data-kit="worn" aria-pressed="true">Worn</button><button data-do="preview-kit" data-kit="crow" aria-pressed="false">Rookguard</button><button data-do="preview-kit" data-kit="briar" aria-pressed="false">Thornbound</button><button data-do="preview-kit" data-kit="bell" aria-pressed="false">Bellforged</button></div></div></div><div id="recipes"></div></section>
+<section id="pack" class="panel" aria-labelledby="packTitle" hidden><div class="panel-top"><div><span class="eyebrow">Hunter’s Satchel</span><h2 id="packTitle">Inventory</h2></div><span class="label wallet" id="packWallet"></span></div><div id="equipment"></div><details><summary>Materials and trophies</summary><div id="materials"></div></details></section>
 </div>
+<section id="pitUI" class="panel understage" aria-labelledby="pitTitle" hidden><div class="panel-top"><div><span class="eyebrow" id="pitTag">Private instance</span><h2 id="pitTitle">Fighting pit</h2></div><button data-do="exit-pit">Return to TOWN</button></div><p id="pitHelp">WASD or arrows to move. Left-click to swing, right-click to move, and Shift to dash. On touch, tap the ground to move or use the buttons.</p><div class="pit-bars" id="pitBars"></div><div class="pit-actions"><button class="primary" data-do="pit-swing">Swing</button><button data-do="pit-dash">Dash / Evade</button></div><div id="pitTargets" class="pit-parts" hidden></div><div id="pitResult" class="results" hidden></div></section>
 <section id="battleUI" class="panel understage" aria-labelledby="battleTitle" hidden>
 <div class="panel-top"><div><span class="eyebrow">Turn-based hunt</span><h2 id="battleTitle">Read the hunt</h2></div><span id="battleRound" class="label">Turn 1</span></div>
 <div class="timeline-key" aria-hidden="true"><span>Initiative timeline</span><span>Later &nbsp; → &nbsp; Sooner</span><span>Time to impact</span></div><div id="timeline" class="timeline" aria-label="Initiative timeline"></div>
@@ -44,7 +47,7 @@
 </section>
 <div id="notice" role="status"></div>
 </main>
-<footer>Emberwatch hunts prototype <span>·</span> Existing Hollow Crypt dungeon remains separate.</footer>
+<footer>Emberwatch Hunts <span>·</span> TOWN playtest</footer>
 </div>
 </body>
 </html>

@@ -1,30 +1,23 @@
-# Emberwatch Hunts: Lanterncross
+# Emberwatch Hunts: TOWN and fighting pits
 
-A standalone work-in-progress for Emberwatch's monster hunt loop. It does not modify the published Hollow Crypt dungeon.
+A browser hunting playtest. It does not modify the separate Hollow Crypt demo.
 
-## Run on your computer
+## Play
 
-Requires Node.js 20 or newer. On Windows, extract the ZIP, then double-click `Start-Emberwatch-Windows.cmd` and open the address it prints. The first run installs the WebSocket dependency. Or, from this folder:
+The hosted playtest is [Emberwatch Hunts](https://emberwatch-hunts-playtest.onrender.com/). It opens in the shared **TOWN** with a hunter name; rename in the town notice if you like. Two players can go to the same URL, have one post a co-op hunt at the gate, join it from the other window, and start when ready. The instance belongs only to that party. Up to four hunters can join. A separate browser profile or private window is best for testing two clients yourself, since a duplicated tab can inherit a reconnect token.
 
-```
-npm ci
-npm start
-```
+To run the package locally, install Node 20+, then use `npm ci` and `npm start`, or double-click `Start-Emberwatch-Windows.cmd` on Windows. Open **http://localhost:3030**. The included offline builder `node build-offline.cjs` creates an HTML file for solo or AI Buddy runs without installing a server on the playing machine.
 
-Open **http://localhost:3030**. You can play offline (solo or **AI Buddy**) without joining the online town, or click **Join town**. To test co-op on the same computer, open a separate browser or private/incognito window at the same address, join with a different name, then post a hunt in one window and join it from the other. The host starts the fight. A regular second tab opened by duplicating the first tab may inherit its reconnect token; a separate browser context avoids this.
+The local server stores profiles in a private `.emberwatch-save` folder by default, while completed offline rewards live in browser storage. Don’t publish local saves. Set `EMBERWATCH_SAVE_DIR` to an empty value to disable disk saves. The free hosted playtest has no durable online storage, so online progress and active pits can reset if the service restarts. No game account is required.
 
-This package is not publicly hosted. The optional single-file solo edition opens directly and does not include co-op or require Node.js. The default launcher only listens on this computer. A public test would need its own explicitly approved, HTTPS-enabled host (and a production persistence plan). The local single-player forge uses browser storage. For the single-file edition, use the same browser and file location; moving the file or changing browsers can lose access to its save. The normal local server stores online nicknames, inventory, and equipped armor in a private `.emberwatch-save` folder; active hunts do not survive a restart. Check **Remember hunter here** when joining and choose **Resume saved hunter** from this browser later. Treat access to that browser as access to its hunter. Don’t publish the save folder. Set `EMBERWATCH_SAVE_DIR` to a private directory to move it, or set it to an empty value to turn off disk saves. A hosted machine with temporary storage cannot guarantee saves across redeploys. Neither mode needs accounts. No data goes into the original dungeon.
+## Hunt, craft, equip
 
-## Hunt loop
+1. Walk through the portal at the right edge of **TOWN** or click **Hunt Gate** to walk there. Choose **The Carrion Rookery** or **The Drowned Belfry**, then solo, AI Buddy, or co-op.
+2. In a pit, **WASD** or **arrow keys** move, **left click** swings, and **Shift** dashes with a brief evade window. Right-click ground to move; on touch, tap ground to move and use the swing and dash buttons. Watch the warning zones. Mark a part to break it for a guaranteed drop.
+3. Beat four Cave Crows to draw out the Crowned Crow, or take on Bellmaw in the Belfry. Wins pay five souls from that monster and 50 coins, plus 15 coins per broken part. Parts and rare materials are used for advanced pieces.
+4. Walk up to Maera Coalhand, the blacksmith in TOWN. A **Rookguard Coat** costs **10 Crow Souls and 100 coins**. Forge a piece, then choose **Equip** from the backpack **Inventory** (I). Three matching pieces activate that set's full effect. Forging does not auto-equip.
 
-* Break important parts first. Briarback’s Barkplate absorbs body hits; its Thorn Crown powers Thorn Rush. Bellmaw’s Bell Crest and Cinder Wing power its big attacks.
-* Read the target and beats on the timeline. Quick Slash can interrupt before impact. Gem Pulse buys time without giving up your action. Phase Step evades one direct hit; Brace protects against a sweep.
-* Every win gives common materials. A break guarantees its part; otherwise each unbroken part has a 14% fallback chance. The rare roll is 8% with no parts broken, 15% with one, and 22% with both. After three wins in a row without the rare, the next win awards it if it does not roll normally.
-* Select **Track recipe** at the forge to see a missing part on the board and preselect that target in battle. The reward screen names base salvage, guaranteed breaks, bonus drops, and the rare guarantee, then links back to your recipe. Moth tries to break the tracked part before finishing the hunt.
-* At the forge, preview either complete armor set without changing your loadout, then craft and wear a crown, chestpiece, and mantle. The Thornbound full set adds HP and strengthens Brace. Bellforged speeds up Breakstrike, increases damage to parts, and strengthens Gem Pulse. You can mix pieces, but full set boosts require all three matching.
-* The village supports arrow keys/WASD and click or tap on the road. In a hunt, tap its marked silhouette or use the part buttons to target a break. Skill buttons or number keys 1–5 map to the five shown commands. AI Buddy is optional and takes its own turns.
-
-Tests: `npm test` covers combat, loot, crafting, and WebSocket behavior. Preview artwork and characters are original. The bundled open-font files are IM Fell English and IM Fell English SC.
+Tests: `npm test` covers both combat engines, crafting, reward claims and WebSocket behavior. Artwork and characters are original. Bundled fonts: IM Fell English and IM Fell English SC.
 
 ## Optional: test with a second device on trusted home Wi‑Fi
 
