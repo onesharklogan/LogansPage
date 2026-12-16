@@ -1,0 +1,312 @@
+diff --git a/components/daily-dashboard.tsx b/components/daily-dashboard.tsx
+index c59c6d3..15dce4a 100644
+--- a/components/daily-dashboard.tsx
++++ b/components/daily-dashboard.tsx
+@@ -7,6 +7,8 @@ import AppHeader from './app-navigation';
+ import DailyWeight from './daily-weight';
+ import DailyPositivity from './daily-positivity';
+ import DreamJournal from './dream-journal';
++import {DailyDraw} from './daily-draw';
++import drawStyles from './daily-draw.module.css';
+ import ImprovementsNotes from './improvements-notes';
+ import HourlyReminders from './hourly-reminders';
+ import LoadingIndicator from './loading-indicator';
+@@ -37,6 +39,8 @@ function HoldDelete({title,disabled,onDelete}:{title:string;disabled:boolean;onD
+ 
+ export default function DailyDashboard({weightEnabled=false,positivityEnabled=false,dreamJournalEnabled=false,personalOnly=false,initialChakraTime}:{weightEnabled?:boolean;positivityEnabled?:boolean;dreamJournalEnabled?:boolean;personalOnly?:boolean;initialChakraTime?:number}={}){
+  const [data,setData]=useState<Snapshot|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[category,setCategory]=useState<string|null>(null),[title,setTitle]=useState(''),[editing,setEditing]=useState<Task|null>(null);
++ const [dashboardView,setDashboardView]=useState<'daily'|'draw'>('daily');
++ const drawOpen=personalOnly&&dashboardView==='draw';
+  const [chakraViewedDate,setChakraViewedDate]=useState<string|null>(null);
+  const checklist=useRef<HTMLElement|null>(null),hourlyChecklist=useRef<HTMLElement|null>(null);
+  const showLatestHistory=useCallback((element:HTMLDivElement|null)=>{if(element)element.scrollLeft=element.scrollWidth;},[]);
+@@ -76,6 +80,12 @@ export default function DailyDashboard({weightEnabled=false,positivityEnabled=fa
+  </button>});
+  const incompleteCards=cards.filter(card=>!card.complete),completedCards=cards.filter(card=>card.complete);
+  return <div className={styles.page}><AppHeader section="DAILY DASHBOARD" current="/" personalOnly={personalOnly} className={chakra?styles.chakraHeader:undefined} headerTheme={chakra?.id} brandMark={chakra?<DailyChakraMark focus={chakra}/>:undefined} brandLabel={chakra?`Home · Chakra focus: ${chakra.name}`:undefined} brandSubtitle={chakra?.name}><LearnerAccountControl personalOnly={personalOnly}/></AppHeader><main className={styles.main}>
++ {personalOnly&&data&&<nav className={drawStyles.switcher} aria-label="Daily Balance sections">
++   <button type="button" aria-pressed={!drawOpen} onClick={()=>setDashboardView('daily')}>Daily</button>
++   <button type="button" aria-pressed={drawOpen} onClick={()=>setDashboardView('draw')}>Draw</button>
++ </nav>}
++ {drawOpen&&data&&<DailyDraw/>}
++ <div hidden={drawOpen&&!!data}>
+  {data&&<>
+  <div className={styles.hero}><div><h1>Balanced Day Goals</h1><p>Make a great day by completing the elements of a great day.</p></div>{!personalOnly&&<a className={styles.training} href="/training">PATC <span aria-hidden="true">↗</span></a>}</div>
+  <div className={styles.toolbar}><div className={styles.dateControls}><button type="button" aria-label="Previous day" disabled={!data||busy||data.date<='2020-01-01'} onClick={()=>data&&void load(shift(data.date,-1))}>←</button><label>Date<input type="date" value={data?.date||''} min="2020-01-01" max={data?.today} disabled={!data||busy} onChange={e=>e.target.value&&void load(e.target.value)}/></label><button type="button" aria-label="Next day" disabled={!data||busy||data.date>=data.today} onClick={()=>data&&void load(shift(data.date,1))}>→</button><button disabled={!data||busy} onClick={()=>void load()}>Today</button></div><span className={styles.saveState} role="status">{busy?'Syncing…':''}</span></div>
+@@ -104,5 +114,5 @@ export default function DailyDashboard({weightEnabled=false,positivityEnabled=fa
+  {positivityEnabled&&<div hidden={!data}><DailyPositivity owner={data?.context} date={data?.date} csrf={token.current} dayChanged={!!clock&&data?.date===data?.today&&clock.day!==data?.today}/></div>}
+  {dreamJournalEnabled&&<div hidden={!data}><DreamJournal owner={data?.context} today={clock?.day??data?.today} csrf={token.current}/></div>}
+  <div hidden={!data}><ImprovementsNotes/></div>
+- </main></div>;
++ </div></main></div>;
+ }
+diff --git a/components/daily-draw-art.ts b/components/daily-draw-art.ts
+new file mode 100644
+index 0000000..452ae76
+--- /dev/null
++++ b/components/daily-draw-art.ts
+@@ -0,0 +1,99 @@
++export interface SketchPath { d:string; fill:string; stage:1|2|3 }
++export interface NatureSketch {
++ id:string; title:string; caption:string; background:string;
++ steps: readonly [string,string,string]; paths:readonly SketchPath[];
++}
++const sketch = (id:string,title:string,background:string,steps:readonly [string,string,string], ...paths:readonly (readonly [1|2|3,string,string])[]): NatureSketch => ({
++ id,title,background,caption:steps[0],steps,paths:paths.map(([stage,fill,d])=>({stage,fill,d})),
++});
++export const natureSketches: readonly NatureSketch[] = [
++ sketch('acorn','Acorn','#f6edda',['Block in a pointed oval.','Add a shallow cap and a bent stem.','Mark a few scales on the cap.'],
++ [1,'#bd794c','M72 63 Q120 41 168 63 Q163 114 121 138 Q77 118 72 63Z'],
++ [2,'#876249','M68 63 Q66 23 119 24 Q169 23 173 63 Q120 77 68 63Z'],
++ [2,'none','M119 24 Q121 13 136 11'],
++ [3,'none','M86 42 Q94 50 103 40 Q113 50 123 39 Q134 49 144 41 Q153 49 160 43 M84 54 Q94 63 103 53 Q113 63 124 52 Q133 61 144 52 Q151 60 159 53']),
++ sketch('mushroom','Woodland Mushroom','#f4ead6',['Start with a wide umbrella cap.','Drop a short curved stem beneath it.','Add spots and a few short gill lines.'],
++ [2,'#ded2a7','M105 82 Q110 108 98 132 Q118 144 141 132 Q129 110 136 82Z'],
++ [1,'#c97356','M42 88 Q49 29 111 23 Q171 18 197 86 Q123 108 42 88Z'],
++ [3,'#f5dda9','M65 76 Q70 62 81 62 Q93 65 85 75 Q77 81 65 76Z M104 49 Q108 35 125 39 Q137 49 122 53 Q111 55 104 49Z M145 76 Q151 61 169 69 Q176 77 162 81Z'],
++ [3,'none','M111 97 L114 109 M123 98 L123 114 M132 98 L129 108']),
++ sketch('fern','Fern Frond','#edf0dc',['Draw one long, curved center line.','Build leaflets outward in pairs.','Finish with small upper leaflets and slim veins.'],
++ [1,'none','M58 142 Q122 111 167 18'],
++ [2,'#80a575','M81 127 Q51 126 41 104 Q69 105 81 127Z M100 112 Q66 103 59 77 Q88 86 100 112Z M119 92 Q89 80 87 53 Q113 68 119 92Z M81 127 Q106 101 139 110 Q116 133 81 127Z M100 112 Q127 84 163 86 Q140 112 100 112Z M119 92 Q145 62 176 66 Q157 91 119 92Z'],
++ [3,'#99b683','M137 68 Q114 55 116 32 Q137 47 137 68Z M145 55 Q160 31 185 29 Q170 53 145 55Z M157 37 Q145 23 153 10 Q161 21 157 37Z'],
++ [3,'none','M82 123 L60 113 M99 110 L77 92 M118 91 L102 70 M111 106 L145 94 M127 85 L156 73']),
++ sketch('snail','Garden Snail','#f4ebdc',['Start with a round shell.','Add a long foot and two feelers.','Follow a spiral into the shell and give it an eye.'],
++ [2,'#a6b683','M35 120 Q62 110 77 96 Q133 112 155 99 Q161 73 177 73 Q193 72 196 88 Q201 104 219 115 Q216 127 196 130 L62 133 Q35 132 35 120Z'],
++ [1,'#dfa672','M69 89 A44 42 0 1 1 157 89 A44 42 0 0 1 69 89Z'],
++ [2,'none','M174 76 L165 50 M186 77 L192 49'],
++ [3,'none','M148 93 Q141 120 109 117 Q82 113 82 87 Q81 64 104 60 Q126 57 133 76 Q138 93 122 101 Q105 108 98 94 Q94 82 104 76 Q113 73 118 79'],
++ [3,'#435544','M185 90 a2.5 2.5 0 1 0 5 0 a2.5 2.5 0 1 0 -5 0']),
++ sketch('duck','Pond Duck','#e6eff0',['Sketch a horizontal oval with a pointed tail.','Place a round head and small bill.','Add a wing, eye and short ripples.'],
++ [1,'#ba9b73','M42 78 Q68 95 87 82 Q119 66 166 85 Q184 117 147 128 Q69 147 42 78Z'],
++ [2,'#668c77','M136 64 A26 26 0 1 1 188 64 A26 26 0 0 1 136 64Z'],
++ [2,'#ddaa4e','M182 65 Q196 62 216 69 Q203 78 181 76Z'],
++ [3,'#a88462','M71 97 Q114 83 146 105 Q116 127 71 97Z'],
++ [3,'#40564c','M167 57 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0'],
++ [3,'none','M39 144 H88 M98 145 H153 M158 137 H200']),
++ sketch('pine','Young Pine','#eaf0df',['Draw the top from a loose triangle.','Stack two wider branch layers beneath.','Add a trunk, then a few short twig marks.'],
++ [3,'#b68f6a','M112 119 L127 119 L129 148 H110Z'],
++ [2,'#587e67','M120 57 Q83 104 54 128 Q117 138 186 128 Q155 106 120 57Z'],
++ [2,'#75967a','M120 36 Q93 79 65 104 Q121 112 174 104 Q148 79 120 36Z'],
++ [1,'#96ac87','M120 11 Q102 47 79 74 Q121 82 161 74 Q138 47 120 11Z'],
++ [3,'none','M96 61 l10 -6 M128 61 l9 7 M89 93 l13 -4 M140 93 l14 4 M82 117 l15 -3 M151 116 l13 4']),
++ sketch('ladybug','Ladybug','#f5ebdb',['Draw a rounded beetle shell.','Add a small head and two antennae.','Divide the shell and place the spots.'],
++ [2,'#666956','M92 52 Q90 21 120 19 Q152 21 148 53Z'],
++ [1,'#d77461','M120 41 Q163 41 172 86 Q178 128 120 143 Q63 128 68 87 Q77 41 120 41Z'],
++ [2,'none','M105 24 L95 11 M135 24 L145 11'],
++ [3,'none','M120 42 V141 M71 78 L55 69 M68 100 L51 101 M78 118 L61 129 M169 78 L185 69 M172 100 L189 101 M162 118 L179 129'],
++ [3,'#65634d','M87 77 a7 7 0 1 0 14 0 a7 7 0 1 0 -14 0 M94 109 a6 6 0 1 0 12 0 a6 6 0 1 0 -12 0 M139 77 a7 7 0 1 0 14 0 a7 7 0 1 0 -14 0 M134 109 a6 6 0 1 0 12 0 a6 6 0 1 0 -12 0']),
++ sketch('hills','Hills at Sunrise','#f7eed9',['Mark two low hills.','Place a sun just above the ridge.','Add a walking path and just a few sun rays.'],
++ [2,'#f2c370','M94 59 A26 26 0 1 1 146 59 A26 26 0 1 1 94 59Z'],
++ [1,'#a0b893','M14 112 Q63 46 115 70 Q157 82 211 126 L211 140 H14Z'],
++ [1,'#75977f','M45 139 Q89 103 139 92 Q187 79 226 110 V140Z'],
++ [3,'#d3c4a1','M82 140 Q118 118 155 106 Q143 118 107 140Z'],
++ [3,'none','M120 20 V12 M89 34 L82 27 M151 34 L158 27 M82 57 H71 M157 57 H169']),
++ sketch('oyster','Scallop Shell','#f3e8dd',['Start with a fan shape.','Tuck a small hinge underneath.','Draw several curving lines toward the hinge.'],
++ [1,'#dfaa91','M118 137 Q50 111 43 71 Q40 48 61 43 Q62 27 84 31 Q92 14 110 25 Q124 13 138 25 Q159 17 169 34 Q191 32 194 49 Q211 55 199 81 Q179 117 118 137Z'],
++ [2,'#bc8878','M103 129 L96 142 Q118 151 142 142 L135 129Z'],
++ [3,'none','M61 43 Q68 97 120 135 M84 31 Q87 91 120 135 M110 25 Q104 77 120 135 M138 25 Q145 79 120 135 M169 34 Q160 93 120 135 M194 49 Q177 106 120 135']),
++ sketch('dragonfly','Dragonfly','#e5efeb',['Begin with a slim body and long tail.','Add two pairs of long wings.','Finish with eyes and a few simple wing veins.'],
++ [2,'#afcdd0','M111 58 Q59 20 29 35 Q37 62 107 70Z M109 73 Q49 64 37 89 Q66 108 111 81Z M129 58 Q181 20 211 35 Q203 62 133 70Z M131 73 Q191 64 203 89 Q174 108 129 81Z'],
++ [1,'#6b9e88','M120 33 Q108 38 110 61 Q108 94 119 143 Q131 117 131 61 Q134 39 120 33Z'],
++ [3,'#768e74','M105 42 A8 7 0 1 1 121 42 A8 7 0 1 1 105 42Z M120 42 A8 7 0 1 1 136 42 A8 7 0 1 1 120 42Z'],
++ [3,'none','M108 65 Q71 48 40 43 M110 77 Q82 82 50 87 M132 65 Q169 48 200 43 M130 77 Q158 82 190 87 M113 88 H128 M115 100 H126 M117 112 H124']),
++ sketch('bird','Perched Songbird','#f4ead9',['Shape the body like a tilted egg.','Add a beak, tail and two feet.','Draw the folded wing, eye and a branch.'],
++ [2,'#9b876a','M75 92 L27 89 Q38 115 83 110Z'],
++ [1,'#b8a584','M60 88 Q82 63 120 64 Q116 28 152 26 Q190 29 185 67 Q181 113 134 125 Q79 129 60 88Z'],
++ [2,'#d0a15a','M183 44 L209 54 L184 63Z'],
++ [2,'none','M121 124 l-5 13 13 0 M138 122 l-4 15 13 0'],
++ [3,'#988972','M74 88 Q101 71 145 81 Q121 114 74 88Z'],
++ [3,'#42504a','M160 46 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0'],
++ [3,'none','M63 139 Q121 133 184 140 M84 137 l-9 -10 M161 138 l12 -10']),
++ sketch('flower','Wild Daisy','#eef0dd',['Draw a small round center.','Make a ring of long petals.','Pull down a stem and add two simple leaves.'],
++ [3,'none','M122 77 Q117 110 123 147'],
++ [3,'#87a879','M121 127 Q89 121 86 104 Q109 106 121 127Z M121 139 Q144 114 161 118 Q154 138 121 139Z'],
++ [2,'#fff5dc','M109 60 Q80 19 99 16 Q113 16 121 56 Q125 13 143 19 Q156 27 132 59 Q170 35 178 50 Q185 61 140 69 Q187 80 174 93 Q164 103 136 79 Q159 124 139 122 Q129 121 122 84 Q112 123 98 117 Q88 109 111 79 Q74 101 67 88 Q63 75 106 69 Q64 61 69 48 Q79 34 109 60Z'],
++ [1,'#e5ba63','M104 70 A17 15 0 1 1 138 70 A17 15 0 1 1 104 70Z'],
++ [3,'none','M113 67 h2 M120 63 h2 M126 70 h2 M118 75 h2 M130 76 h1']),
++ sketch('frog','Pond Frog','#e7eedf',['Start with one broad, rounded body.','Place the eyes high and tuck in the legs.','Add a small smile, pupils and a lily pad.'],
++ [3,'#9ebc84','M37 130 Q77 106 164 111 Q198 114 199 133 Q180 149 89 148 Q54 146 37 130Z'],
++ [2,'#79a97e','M79 104 Q53 83 44 101 Q40 122 79 128 L100 119Z M161 104 Q187 83 196 101 Q200 122 161 128 L140 119Z'],
++ [1,'#93b685','M69 104 Q66 66 104 56 Q119 50 136 56 Q173 63 172 104 Q169 131 120 132 Q75 132 69 104Z'],
++ [2,'#d7d99a','M76 69 A18 18 0 1 1 112 69 A18 18 0 1 1 76 69Z M128 69 A18 18 0 1 1 164 69 A18 18 0 1 1 128 69Z'],
++ [3,'#465c4b','M91 65 a3 5 0 1 0 6 0 a3 5 0 1 0 -6 0 M143 65 a3 5 0 1 0 6 0 a3 5 0 1 0 -6 0'],
++ [3,'none','M98 94 Q120 111 142 94 M80 126 l-11 7 M160 126 l11 7']),
++ sketch('snowy-mountain','Snowy Peak','#e5edf0',['Draw one large uneven triangle.','Cut a zigzag across the top for snow.','Finish with a few ridge lines and a cloud.'],
++ [1,'#8c9c9e','M21 135 Q57 102 86 66 L118 22 L154 73 Q187 111 220 135Z'],
++ [2,'#f8f4e7','M86 66 L118 22 L154 73 L140 66 L128 78 L118 64 L104 75 L99 63Z'],
++ [3,'none','M91 83 Q68 110 54 127 M131 85 Q147 112 170 128 M21 53 Q33 40 48 46 Q58 30 72 43 Q90 43 92 53Z']),
++ sketch('maple','Maple Leaf','#f5eadc',['Block in a wide leaf with five big points.','Add a stem and trace the jagged silhouette.','Draw a few veins outward from the base.'],
++ [1,'#cc7858','M120 121 L87 122 L91 107 L55 83 L75 76 L65 50 L95 61 L99 39 L111 51 L121 16 L133 52 L146 40 L149 63 L177 50 L167 77 L186 83 L152 108 L155 122Z'],
++ [2,'none','M120 121 Q119 135 126 147 M75 76 l11 6 M155 85 l12 -8'],
++ [3,'none','M120 121 L121 31 M121 106 Q101 88 77 63 M121 107 Q147 89 165 63 M95 98 L82 98 M146 98 L158 98']),
++ sketch('beach-stones','Stacked Beach Stones','#eee9df',['Make one large, flattened oval.','Stack two smaller uneven ovals on it.','Add light marks to show the rounded surfaces.'],
++ [1,'#ad9f8a','M49 123 Q58 98 105 99 Q176 94 192 122 Q185 142 123 144 Q65 145 49 123Z'],
++ [2,'#839b98','M68 96 Q68 77 107 65 Q146 56 168 86 Q167 105 125 106 Q84 111 68 96Z'],
++ [2,'#c0ab92','M97 61 Q96 42 117 29 Q139 21 149 47 Q153 66 120 70 Q104 71 97 61Z'],
++ [3,'none','M112 42 Q120 36 130 38 M84 88 Q100 81 119 80 M142 82 L151 87 M63 124 Q89 115 112 120 M149 130 L173 125']),
++];
+diff --git a/components/daily-draw.module.css b/components/daily-draw.module.css
+new file mode 100644
+index 0000000..95b35ce
+--- /dev/null
++++ b/components/daily-draw.module.css
+@@ -0,0 +1,19 @@
++.panel{--draw-ink:#302e24;--draw-soft:#685644;width:100%;max-width:49rem;margin:1rem auto 0;padding:clamp(1rem,3vw,1.8rem);border:1px solid #d2bfa4;border-radius:1.25rem;background:#f8f1df;color:var(--draw-ink);box-shadow:0 8px 28px #44372118}
++.header{display:grid;gap:.4rem;margin-bottom:1rem}
++.header h2,.header p{margin:0}
++.header h2{font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.08;letter-spacing:-.025em}
++.header p{line-height:1.46;color:var(--draw-soft)}
++.header .kicker{font-weight:700;font-size:.75rem;text-transform:uppercase;letter-spacing:.085em;color:#66533c}
++.reference,.step{margin:0;min-width:0}
++.reference{max-width:29rem;margin-inline:auto}
++.drawing{display:block;width:100%;height:auto;aspect-ratio:3/2;border:1px solid #d7c5aa;border-radius:.75rem}
++.reference figcaption{margin:.38rem 0 1.15rem;font-size:.8rem;text-align:center;color:var(--draw-soft)}
++.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem}
++.step figcaption{font-size:.82rem;line-height:1.45;margin-top:.4rem}
++.step figcaption span{display:inline-grid;place-items:center;width:1.25rem;height:1.25rem;margin-right:.15rem;background:#e9dabc;color:#483e30;border-radius:50%;font-weight:750}
++.loading{padding:1rem 0}
++@media(max-width:480px){.steps{grid-template-columns:1fr}.step{display:grid;grid-template-columns:minmax(0,42%) 1fr;align-items:center;gap:.55rem}.step figcaption{margin:0}}
++.switcher{display:flex;gap:.45rem;margin:0 0 1.1rem}
++.switcher button{min-height:44px;padding:.55rem 1.15rem;border:1px solid #ae9b72;border-radius:999px;background:#fff8e7;color:#443c2d;font-weight:700;cursor:pointer}
++.switcher button[aria-pressed=true]{background:#4a5034;border-color:#4a5034;color:#fffdf3}
++.switcher button:focus-visible{outline:3px solid #857249;outline-offset:3px}
+diff --git a/components/daily-draw.tsx b/components/daily-draw.tsx
+new file mode 100644
+index 0000000..e94538a
+--- /dev/null
++++ b/components/daily-draw.tsx
+@@ -0,0 +1,63 @@
++"use client";
++
++import { useEffect, useState } from "react";
++import { natureSketches, type NatureSketch } from "./daily-draw-art";
++import { getDailyDrawing } from "../lib/learner/daily-draw-date.mjs";
++import styles from "./daily-draw.module.css";
++
++function Drawing({ subject, stage }: { subject: NatureSketch; stage?: 1 | 2 | 3 }) {
++  const pencil = stage !== undefined;
++  return (
++    <svg viewBox="0 0 240 160" role="img"
++      aria-label={pencil ? `${subject.title}: ${subject.steps[stage - 1]}` : `${subject.title}, color reference`}
++      className={styles.drawing} style={{ background: pencil ? "#fbf6e9" : subject.background }}>
++      {subject.paths.filter(path => !stage || path.stage <= stage).map((path, i) =>
++        <path key={i} d={path.d} fill={pencil ? "none" : path.fill}
++          stroke={pencil ? (path.stage < stage ? "#716b61" : "#302d2a") : "#3d382d"}
++          strokeWidth={pencil ? 1.35 : 1.05} strokeLinecap="round" strokeLinejoin="round" />)}
++    </svg>
++  );
++}
++
++export function DailyDraw() {
++  const [today, setToday] = useState<ReturnType<typeof getDailyDrawing> | null>(null);
++  useEffect(() => {
++    const update = () => {
++      const next = getDailyDrawing(new Date(), natureSketches.length);
++      setToday(current => current?.day === next.day ? current : next);
++    };
++    update();
++    const interval = window.setInterval(update, 15_000);
++    document.addEventListener("visibilitychange", update);
++    window.addEventListener("focus", update);
++    return () => {
++      window.clearInterval(interval);
++      document.removeEventListener("visibilitychange", update);
++      window.removeEventListener("focus", update);
++    };
++  }, []);
++
++  if (!today) return <p className={styles.loading} role="status">Opening today’s sketch…</p>;
++  const subject = natureSketches[today.index];
++  return (
++    <section className={styles.panel} aria-labelledby="daily-draw-title">
++      <header className={styles.header}>
++        <p className={styles.kicker}>Daily nature sketch · {today.label}</p>
++        <h2 id="daily-draw-title">{subject.title}</h2>
++        <p>{subject.caption}</p>
++      </header>
++      <figure className={styles.reference}>
++        <Drawing subject={subject} />
++        <figcaption>Today’s reference</figcaption>
++      </figure>
++      <div className={styles.steps}>
++        {([1, 2, 3] as const).map((stage) => (
++          <figure className={styles.step} key={stage}>
++            <Drawing subject={subject} stage={stage} />
++            <figcaption><span>{stage}</span> {subject.steps[stage - 1]}</figcaption>
++          </figure>
++        ))}
++      </div>
++    </section>
++  );
++}
+diff --git a/lib/learner/daily-draw-date.mjs b/lib/learner/daily-draw-date.mjs
+new file mode 100644
+index 0000000..aaeade1
+--- /dev/null
++++ b/lib/learner/daily-draw-date.mjs
+@@ -0,0 +1,13 @@
++const chicagoDay = new Intl.DateTimeFormat("en-CA", {
++  timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit",
++});
++const headingDate = new Intl.DateTimeFormat("en-US", {
++  timeZone: "America/Chicago", weekday: "long", month: "long", day: "numeric",
++});
++export function getDailyDrawing(now, count) {
++  const parts = chicagoDay.formatToParts(now);
++  const number = (type) => Number(parts.find(p => p.type === type)?.value);
++  const anchor = Date.UTC(2026, 11, 16);
++  const day = (Date.UTC(number("year"), number("month") - 1, number("day")) - anchor) / 86_400_000;
++  return { day, index: ((day % count) + count) % count, label: headingDate.format(now) };
++}
+diff --git a/tests/daily-draw.test.mjs b/tests/daily-draw.test.mjs
+new file mode 100644
+index 0000000..9b7858b
+--- /dev/null
++++ b/tests/daily-draw.test.mjs
+@@ -0,0 +1,32 @@
++import {test} from 'node:test';
++import assert from 'node:assert/strict';
++import {readFileSync} from 'node:fs';
++import {getDailyDrawing} from '../lib/learner/daily-draw-date.mjs';
++import {natureSketches} from '../components/daily-draw-art.ts';
++
++test('one nature challenge per Chicago date, rotating at local midnight in winter and summer',()=>{
++  const size=natureSketches.length;
++  for(const [before,midnight,later] of [
++    ['2026-12-16T05:59:59Z','2026-12-16T06:00:00Z','2026-12-17T05:59:59Z'],
++    ['2027-07-03T04:59:59Z','2027-07-03T05:00:00Z','2027-07-04T04:59:59Z'],
++  ]){
++    const a=getDailyDrawing(new Date(before),size),b=getDailyDrawing(new Date(midnight),size),c=getDailyDrawing(new Date(later),size);
++    assert.equal(b.day,a.day+1);
++    assert.notEqual(b.index,a.index);
++    assert.deepEqual(b,c);
++  }
++});
++test('all catalog subjects are unique and have three progressively detailed stages',()=>{
++  assert.ok(natureSketches.length>=14);
++  assert.equal(new Set(natureSketches.map(s=>s.id)).size,natureSketches.length);
++  for(const sketch of natureSketches){
++    assert.ok(sketch.title&&sketch.caption&&sketch.steps.length===3);
++    assert.deepEqual([...new Set(sketch.paths.map(path=>path.stage))].sort(),[1,2,3],sketch.id);
++  }
++});
++test('the Draw switch remains inside the personal dashboard and does not remount the hidden daily cards',()=>{
++  const code=readFileSync(new URL('../components/daily-dashboard.tsx',import.meta.url),'utf8');
++  assert.match(code,/personalOnly&&data&&<nav/);
++  assert.match(code,/drawOpen&&data&&<DailyDraw\/>/);
++  assert.match(code,/<div hidden=\{drawOpen&&!!data\}>/);
++});
+diff --git a/tests/daily-r28-loading-cards.test.mjs b/tests/daily-r28-loading-cards.test.mjs
+index 48480c3..c4428a1 100644
+--- a/tests/daily-r28-loading-cards.test.mjs
++++ b/tests/daily-r28-loading-cards.test.mjs
+@@ -5,7 +5,8 @@ const read=p=>readFileSync(new URL('../components/'+p,import.meta.url),'utf8');
+ test('Daily Balance retains the header, gates empty controls and distinguishes load errors',()=>{
+  const ui=read('daily-dashboard.tsx');
+  assert.doesNotMatch(ui,/Saved to your account · Chicago time|Tasks count equally within each category/);
+- assert.match(ui,/<AppHeader section="DAILY DASHBOARD".*\n \{data&&<>\n <div className=\{styles.hero\}/);
++ assert.match(ui,/<AppHeader section="DAILY DASHBOARD".*<main className=\{styles.main\}>/);
++ assert.match(ui,/<div hidden=\{drawOpen&&!!data\}>\n \{data&&<>\n <div className=\{styles.hero\}/);
+  assert.match(ui,/role="alert" className=\{styles.error\}.*>Refresh<\/button>/);
+  assert.match(ui,/!data\?\(!error&&<div className=\{styles.empty\} role="status"><LoadingIndicator/);
+  assert.match(ui,/<div hidden=\{!data\}><ImprovementsNotes\/><\/div>/);

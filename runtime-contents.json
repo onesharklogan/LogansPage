@@ -326,8 +326,23 @@
   },
   {
     "path": "components/daily-dashboard.tsx",
-    "bytes": 23099,
-    "sha256": "e687e657940483bd764751b077bd9f3cbbf43ef5b0c528a922a0cd6993c244d4"
+    "bytes": 23701,
+    "sha256": "a0a2749d97210af381effb9328ac040a9b81fd5fc9452c74c1eaabb3fecfb4bb"
+  },
+  {
+    "path": "components/daily-draw-art.ts",
+    "bytes": 9848,
+    "sha256": "9f625488a7627988464c6d2dfb37845cd9caa4a1f34ab7e2da2773ccae4b014f"
+  },
+  {
+    "path": "components/daily-draw.module.css",
+    "bytes": 1786,
+    "sha256": "1a497992fd92ab7c74a834000caa285d6ac42481abfe33ac78e41c5170041c9e"
+  },
+  {
+    "path": "components/daily-draw.tsx",
+    "bytes": 2616,
+    "sha256": "0fb5c3c4a31f5674e6920401c6ad7dec86b726d5f114ad8b81bca4caa2e0a5b9"
   },
   {
     "path": "components/daily-pnl.module.css",
@@ -1078,6 +1093,11 @@
     "path": "lib/learner/client.mjs",
     "bytes": 120,
     "sha256": "07da608cd8448f32251e6cd4c6bcea4df67f141b8a52f1609b9feb5729367ed5"
+  },
+  {
+    "path": "lib/learner/daily-draw-date.mjs",
+    "bytes": 680,
+    "sha256": "cdc44b125b5ecb40c2bd60480b23aa2fd9dfe30ddbfe88bff8e9bd18c2ec6323"
   },
   {
     "path": "lib/learner/daily-hourly.mjs",
@@ -6080,6 +6100,11 @@
     "sha256": "dfc2ee80f9d82684a18dce0f4d16a78af73637da08aeb8bdf511c3f39856e646"
   },
   {
+    "path": "tests/daily-draw.test.mjs",
+    "bytes": 1617,
+    "sha256": "9c5aac0eab02131bf9c7c223fcaac488fef47e80c62aa475d7fe91e71d4ba2d7"
+  },
+  {
     "path": "tests/daily-history-diagnostics.test.mjs",
     "bytes": 4100,
     "sha256": "09731653c5e5c31a57a05a094ae23e9a7b40bfcfd815c55207cb8f1a457f1b30"
@@ -6136,8 +6161,8 @@
   },
   {
     "path": "tests/daily-r28-loading-cards.test.mjs",
-    "bytes": 1770,
-    "sha256": "8217f7c21bd774a2af22d5240a32b5f0eb4c4933a484941df4d92ef03cf5c026"
+    "bytes": 1857,
+    "sha256": "fc121df25be61869f72db1fe276cf44bb1f7cf0f4ee8e629096a62e8d2e80e9a"
   },
   {
     "path": "tests/daily-revision11-ui.test.mjs",
