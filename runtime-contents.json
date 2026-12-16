@@ -331,18 +331,18 @@
   },
   {
     "path": "components/daily-draw-art.ts",
-    "bytes": 9848,
-    "sha256": "9f625488a7627988464c6d2dfb37845cd9caa4a1f34ab7e2da2773ccae4b014f"
+    "bytes": 15098,
+    "sha256": "660ec7c63d534b881ed7ae3a65917c8f52e9fd2b32c3f4b2dc85e6c5650cbe06"
   },
   {
     "path": "components/daily-draw.module.css",
-    "bytes": 1786,
-    "sha256": "1a497992fd92ab7c74a834000caa285d6ac42481abfe33ac78e41c5170041c9e"
+    "bytes": 2293,
+    "sha256": "fd69a04684f4aac5ea6deb5fdca44cebc29a2ebe2d445b309e2672b40836a32e"
   },
   {
     "path": "components/daily-draw.tsx",
-    "bytes": 2616,
-    "sha256": "0fb5c3c4a31f5674e6920401c6ad7dec86b726d5f114ad8b81bca4caa2e0a5b9"
+    "bytes": 3454,
+    "sha256": "d57d7b25e48e596ede5aa38c9a1d20062f381c0b9317c644b204649553133524"
   },
   {
     "path": "components/daily-pnl.module.css",
@@ -5660,6 +5660,46 @@
     "sha256": "44e06641bda35f517445117ae2d38893175765e81e5ea4a77503fdfa44a3794b"
   },
   {
+    "path": "public/draw-references/acadia.webp",
+    "bytes": 290528,
+    "sha256": "f1f43dc3ae53974ce53efdbdc7b0b9adb46e417237be3070658c0f31ba419327"
+  },
+  {
+    "path": "public/draw-references/arch2.webp",
+    "bytes": 226050,
+    "sha256": "967043962c8f05bd65fda3ab4fe1338847c5e715fbb122d7148cf3f67d208a1c"
+  },
+  {
+    "path": "public/draw-references/badlands.webp",
+    "bytes": 216440,
+    "sha256": "1158edbc299a3dba517d7115e80c7b5259d6e18f2653a3878569bf517efb6101"
+  },
+  {
+    "path": "public/draw-references/basalt.webp",
+    "bytes": 104816,
+    "sha256": "b05e4dbe91a6bf0ab1116b0b50fd85fcb944b376e592416d0bd2a11d04de30d5"
+  },
+  {
+    "path": "public/draw-references/cliffs.webp",
+    "bytes": 146906,
+    "sha256": "51b8baeae6220d0793a1237aeb5525ccf72189bfb4380544e609ee72332e3702"
+  },
+  {
+    "path": "public/draw-references/pine.webp",
+    "bytes": 88848,
+    "sha256": "b5c1c61f569802cbf6b6d3b81710d9751ea7a24dee8bf46a4fc927e003725d36"
+  },
+  {
+    "path": "public/draw-references/rocktree.webp",
+    "bytes": 210142,
+    "sha256": "2aa5b7888740d3b65464f483488ec611bb2c9d7179a35c9822e33a1f115f4b6b"
+  },
+  {
+    "path": "public/draw-references/tunnel.webp",
+    "bytes": 153766,
+    "sha256": "6ffa4d879dce7c0e7bcc707862121d304cd0bdd9b56b670e9bfbd844f2ea3d69"
+  },
+  {
     "path": "public/editor/index.html",
     "bytes": 276953,
     "sha256": "7e953ef75b2a252fef2f9cf3f85f8bb4c498c559579de455f26b3824e4fa34cd"
@@ -6101,8 +6141,8 @@
   },
   {
     "path": "tests/daily-draw.test.mjs",
-    "bytes": 1617,
-    "sha256": "9c5aac0eab02131bf9c7c223fcaac488fef47e80c62aa475d7fe91e71d4ba2d7"
+    "bytes": 2444,
+    "sha256": "6b55721be044227091f623982ad6ee1d6da40f5ae2286bcb19dec8cb08d7875c"
   },
   {
     "path": "tests/daily-history-diagnostics.test.mjs",

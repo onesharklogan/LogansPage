@@ -4,7 +4,7 @@ cd "$(dirname "$0")"
 # Add pattern expectations and compact verified chart archives without changing existing records.
 echo '8ef5a9dd8ca4fd914ada28e1252842a7ddba617053c4b18694097f41ee003ccf  training-center-source.tar.gz' | sha256sum --check --status
 echo '69917e260166a62a494a02c651144c26d4851bbb02dbd9668ce7d64842d38335  training-center-overlay.tar.gz' | sha256sum --check --status
-echo 'fa47cce0c2d7f8cb1f6d0111c1ef4f06f9ca342667ea76768dccefcb07529f86  runtime-contents.json' | sha256sum --check --status
+echo 'b19b67a61c2593acfc7499b320aa2fb73ba0d3c005d8e6aff3f6e11bc5d5d57d  runtime-contents.json' | sha256sum --check --status
 echo 'a3b614ab06c3740c380b0f035a56d44ce2725343335409fc0c5456d350ef6b0c  training-center-calendar.tar.gz' | sha256sum --check --status
 echo 'f024dca3519a6e3e75f8fd693aa4569a3815b223ee05d1499216323d8c819941  training-center-full-previews.tar.gz' | sha256sum --check --status
 echo '463ef694cd9e33f56a2eecebcc0b469d4e2b1f9bf5ebb524156f905beadeed0c  training-center-encyclopedia.tar.gz' | sha256sum --check --status
@@ -178,6 +178,8 @@ echo '623ddce774f3136843ca514efcc69b08857add60c1f35b06bdd0e3f899065f0b  daily-ph
 git apply --whitespace=error daily-philosophy.patch
 echo '0b86b7e34fa55caf79ef4c42430de9fd612090ccf62f5825112e755e0f29d300  daily-draw-r65.patch' | sha256sum --check --status
 git apply --directory=training-center-app --whitespace=error daily-draw-r65.patch
+echo '0bbb28e3fb9cfef99a448c461ab052b86dda53b4e8ecedaee2a176a0605e8c80  daily-draw-photo-v2.patch' | sha256sum --check --status
+git apply --directory=training-center-app --whitespace=error daily-draw-photo-v2.patch
 node --input-type=module <<'VERIFY'
 import fs from 'node:fs';import crypto from 'node:crypto';
 const expected=JSON.parse(fs.readFileSync('runtime-contents.json','utf8'));
